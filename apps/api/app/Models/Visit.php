@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\VisitStatus;
+use Carbon\CarbonImmutable;
+use Database\Factories\VisitFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Service days are calendar dates with no time zone. The property's zone turns them into instants.
+ *
+ * @property VisitStatus $status
+ * @property CarbonImmutable $scheduled_date
+ * @property CarbonImmutable $window_start
+ * @property CarbonImmutable $window_end
+ * @property CarbonImmutable|null $completed_at
+ */
+#[Fillable([
+    'customer_id', 'pro_id', 'property_id', 'status', 'service', 'original_date', 'scheduled_date',
+    'window_start', 'window_end', 'last_move', 'version', 'completed_at',
+])]
+class Visit extends Model
+{
+    /** @use HasFactory<VisitFactory> */
+    use HasFactory, HasUlids;
+
+    protected function casts(): array
+    {
+        return [
+            'status' => VisitStatus::class,
+            'original_date' => 'immutable_date:Y-m-d',
+            'scheduled_date' => 'immutable_date:Y-m-d',
+            'window_start' => 'immutable_date:Y-m-d',
+            'window_end' => 'immutable_date:Y-m-d',
+            'last_move' => 'array',
+            'version' => 'integer',
+            'completed_at' => 'immutable_datetime',
+        ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function pro(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pro_id');
+    }
+
+    /** @return BelongsTo<Property, $this> */
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
+
+    public function isCustomer(User $user): bool
+    {
+        return $this->customer_id === $user->id;
+    }
+
+    /** True only for the visit's current pro. A released pro is no longer one. */
+    public function isPro(User $user): bool
+    {
+        return $this->pro_id !== null && $this->pro_id === $user->id;
+    }
+}
