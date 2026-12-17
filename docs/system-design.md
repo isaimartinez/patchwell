@@ -210,6 +210,7 @@ erDiagram
     USERS {
         bigint id PK
         string role "customer or pro"
+        string brand "not null, default patchwell"
     }
     PROPERTIES {
         bigint id PK
@@ -271,7 +272,7 @@ erDiagram
     }
 ```
 
-Three tables stand apart: `analytics_events` (`name`, `user_id`, `brand`, `properties`, `occurred_at`), `idempotency_keys` (`user_id`, `key`, `fingerprint`, `status_code`, `body`), and the ones Laravel and Pennant create.
+Four tables stand apart: `analytics_events` (`name`, `user_id`, `brand`, `properties`, `occurred_at`), `idempotency_keys` (`user_id`, `key`, `fingerprint`, `status_code`, `body`), `handoffs` (`visit_id`, `user_id`, `reason`, `via`, `created_at`: each time a customer asked for a person, added in #12), and the ones Laravel and Pennant create.
 
 | Constraint or index | What it protects |
 | --- | --- |
@@ -304,7 +305,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 
 | Method and path | Who | Result |
 | --- | --- | --- |
-| `POST /auth/token` | Anyone | 201 with a token. Seeded users only |
+| `POST /auth/token` | Anyone | 201 with a token and the user. Body `{ "email" }` of a seeded user; anything else is 422 |
 | `DELETE /auth/token` | Both | 204 |
 | `GET /visits` | Both | 200, own visits, next date first, 20 per page with a cursor |
 | `GET /visits/{visit}` | Both | 200 with the visit, its last move and its latest proposal |
@@ -345,6 +346,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
       ]
     },
     "last_move": null,
+    "notice": null,
     "allowed_actions": ["accept_proposal", "decline_proposal", "message_assistant", "request_person"],
     "blocked_actions": [{ "action": "change_date", "code": "proposal_open", "label": "Answer Sam's dates first" }]
   }
@@ -362,6 +364,8 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 // POST /visits/{visit}/assistant/messages -> 200
 { "data": { "reply": "Saturday works for Sam. Want to switch?", "draft": { "id": "01kcq41", "from": {}, "to": {}, "expires_at": "..." }, "handed_off": false } }
 ```
+
+`notice` is `null`, or `{ "code", "label" }` with the code `date_passed` (row 12, worked out from the date), `completed` or `cancelled` (row 13), so the app never compares dates. The customer's view has `pro`, the pro's view has `customer`. An action missing from both lists does not exist yet and is not shown.
 
 Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a proposal. The client sends back one it received and never builds a date.
 
