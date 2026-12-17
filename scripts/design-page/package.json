@@ -1,0 +1,14 @@
+{
+  "name": "design-page",
+  "private": true,
+  "type": "module",
+  "description": "Builds docs/system-design.html from docs/system-design.md",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "marked": "^18.4.2",
+    "mermaid": "^13.0.0"
+  }
+}
