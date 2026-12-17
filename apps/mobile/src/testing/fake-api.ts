@@ -72,6 +72,7 @@ export function visit(overrides: Partial<Visit> = {}, role: Role = 'customer'): 
   return {
     id: 'v1',
     status: 'scheduled',
+    status_label: 'Confirmed',
     service: 'Lawn mowing',
     scheduled_date: { date: '2027-01-14', label: 'Thursday, January 14' },
     window: { start: '2027-01-14', end: '2027-01-15', label: 'Jan 14 to 15' },

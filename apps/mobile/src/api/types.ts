@@ -16,6 +16,8 @@ export type BlockedAction = { action: string; code: string; label: string };
 export type Visit = {
   id: string | number;
   status: VisitStatus;
+  /** The status in words, written by the server. */
+  status_label: string;
   service: string;
   scheduled_date: { date: string; label: string };
   window: { start: string; end: string; label: string };

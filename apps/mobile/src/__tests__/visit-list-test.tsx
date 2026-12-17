@@ -38,6 +38,16 @@ it('draws each of the customer’s visits from the labels the API sent', async (
   expect(screen.getByText('Completed')).toBeOnTheScreen();
 });
 
+it('draws the status in the words the API sent', async () => {
+  fakeApi({
+    'GET /visits': page([visit({ status: 'needs_pro', status_label: 'Finding you a new pro' })]),
+  });
+  await openList(morgan);
+
+  expect(await screen.findByText('Finding you a new pro')).toBeOnTheScreen();
+  expect(screen.queryByText('Looking for a pro')).toBeNull();
+});
+
 it('shows the pro who the visit is for', async () => {
   fakeApi({ 'GET /visits': page([visit({}, 'pro')]) });
   await openList(dana);

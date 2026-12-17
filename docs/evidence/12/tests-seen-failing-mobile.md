@@ -82,3 +82,9 @@ Each test was run against an empty stub before the code was written. Commands ru
 | visit list: keeps the rows when a refresh fails (changed after the first run: refetch started inside act without awaiting it) | `npx jest src/__tests__/visit-list-test.tsx` (seen failing with the old list logic, then restored) | Unable to find an element with text: We couldn’t refresh your visits. |
 | visit list: keeps the rows when the next page fails, and tries again | `npx jest src/__tests__/visit-list-test.tsx` (seen failing again with the old list logic) | Received <Text>We couldn’t load your visits. Nothing about them has changed.</Text> (expected none) |
 | motion: the sheet fades out over duration.quick when it closes (reduced motion off and on) | `npx jest src/__tests__/motion-test.tsx` (seen failing after the fix with the overlay removed at once, then restored) | Unable to find an element with testID: ask-person-overlay |
+
+## Status label (the owner's answer to the review's open question)
+
+| Test | Command | Failure |
+| --- | --- | --- |
+| visit list: draws the status in the words the API sent (new) | `npx jest src/__tests__/visit-list-test.tsx -t "words the API sent"` | Unable to find an element with text: Finding you a new pro |

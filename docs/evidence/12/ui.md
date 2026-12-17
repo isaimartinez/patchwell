@@ -6,7 +6,7 @@ The app (Expo web, `npm --prefix apps/mobile run web`) in Chrome, inside a 390 Ã
 | --- | --- | --- |
 | 1. One button per sample person; tapping signs in and opens the list | pass | `1-sign-in.png` (before the fixes), `2-list-customer.png` |
 | 2. Own visits, next date first; a pro sees their visits | pass: Dec 18, Dec 23, then Dec 14, 11 and 7, for Morgan and for Dana | `2-list-customer.png`, `2-list-pro.png` |
-| 3. The visit drawn from the server's labels and actions | pass, with one open question: the status words ("Confirmed") are written in the app, because the API sends no status label (see `review-app.md`) | `5-cancelled.png`, `6-past-cutoff.png` |
+| 3. The visit drawn from the server's labels and actions | pass. The status words come from the API's `status_label` (added after the review, at the owner's choice). To prove it, the page changed one label in the response, and the app drew the changed words (run at 23:44 UTC on the API at `6ad7ad3`) | `3-status-label-from-api.png`, `5-cancelled.png`, `6-past-cutoff.png` |
 | 4. Someone else's or a missing visit | pass: "This visit isn't available." with a way back, at once, with no retries | `4-not-available.png` |
 | 5. Row 12: "Nobody came" with only "Ask for a person"; pro read only. Row 13 read only | pass | `5-row-12-customer.png`, `5-row-12-pro.png` (before the fixes), `5-completed-customer.png` (before the fixes), `5-cancelled.png` |
 | 6. Row 2: "Change the date" greyed, with the API's reason under it | pass | `6-past-cutoff.png` |

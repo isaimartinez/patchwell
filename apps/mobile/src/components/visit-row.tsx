@@ -11,17 +11,18 @@ const noticeTone: Record<NonNullable<Visit['notice']>['code'], Tone> = {
   cancelled: 'off',
 };
 
-const statusTag: Record<Visit['status'], { tone: Tone; label: string }> = {
-  scheduled: { tone: 'ok', label: 'Confirmed' },
-  needs_pro: { tone: 'wait', label: 'Looking for a pro' },
-  completed: { tone: 'ok', label: 'Completed' },
-  cancelled: { tone: 'off', label: 'Cancelled' },
+/** Only the colour comes from the status; the words come from the API. */
+const statusTone: Record<Visit['status'], Tone> = {
+  scheduled: 'ok',
+  needs_pro: 'wait',
+  completed: 'ok',
+  cancelled: 'off',
 };
 
-/** The notice the API wrote wins; otherwise the status in a word. */
+/** The notice the API wrote wins; otherwise the API's status label. */
 export function VisitTag({ visit }: { visit: Visit }) {
   if (visit.notice) return <Tag tone={noticeTone[visit.notice.code]} label={visit.notice.label} />;
-  return <Tag {...statusTag[visit.status]} />;
+  return <Tag tone={statusTone[visit.status]} label={visit.status_label} />;
 }
 
 /** Who else is on the visit, as the API named them. */
