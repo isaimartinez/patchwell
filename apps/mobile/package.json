@@ -44,8 +44,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web --port 8081",
     "build:web": "expo export --platform web",
-    "lint": "expo lint -- --max-warnings 0",
-    "format": "expo lint -- --fix",
+    "lint": "eslint . --max-warnings 0",
+    "format": "eslint . --fix",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "test": "jest --ci"
   },
