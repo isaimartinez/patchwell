@@ -2,7 +2,7 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 1, done once its pull requests are merged. Next: Phase 2.
+**Current phase:** 1 is done. Next: Phase 2.
 **Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
 
 ## Done
@@ -11,12 +11,12 @@ Every session starts by reading this file and `CLAUDE.md`.
 - Phase 0 research: `docs/research/product-notes.md`.
 - Initiative picked on 2026-12-17: **the reschedule handshake** (option A in the notes).
 - Visual identity: `docs/design/identity.md`.
-- Phase 1, each in its own pull request. They count as done when merged, in this order:
+- Phase 1, each in its own pull request, all merged on 2026-12-17:
   - #5: ADR 0001, the stack, and Laravel notes for a Node developer.
   - #6: system design, **approved by the project owner on 2026-12-17**, also as a page in `docs/system-design.html`.
   - #7: Laravel API scaffold with CI. No features.
   - #8: Expo app scaffold with CI. No features. Opened on web only, so iOS and Android are unverified.
-  - #9: guardrails. `CLAUDE.md`, the quality gate, the permission rules and the guard hook. Merge it after the other four, because it contains them.
+  - #9: guardrails. `CLAUDE.md`, the quality gate, the permission rules and the guard hook. After the merge, a new desktop session was seen blocked by the hook (`docs/agent-log.md`).
   - #11: the product screens, `docs/design/screens.html`, **approved by the project owner on 2026-12-17**.
 - Tickets, **approved by the project owner on 2026-12-17** as GitHub issues #12 to #18 (see Decisions).
 
@@ -73,5 +73,4 @@ These were the input for the system design. If they differ, the design wins.
 - The product questions still open are in section 15 of the system design.
 
 ## Next step
-1. The project owner merges the Phase 1 pull requests in the order above and updates the main checkout. Then try one blocked command in a new session (`gh pr merge --help`): it must be refused.
-2. Start Phase 2 in a new session: skills, subagents and skill evals. Read `CLAUDE.md`, this file and the local brief first.
+1. Start Phase 2 in a new session: skills, subagents and skill evals. Read `CLAUDE.md`, this file and the local brief first.
