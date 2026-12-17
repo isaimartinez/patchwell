@@ -1,9 +1,21 @@
 /* global afterEach */
+const { onlineManager } = require('@tanstack/react-query');
+const { cleanup } = require('@testing-library/react-native');
 const { queryClient } = require('@/query');
+const { clearSession } = require('@/session');
 
-// The app has one query client. Each test starts with it empty, and a failed request is not retried,
-// so the error state shows at once.
+// The app has one query client, and each test starts with it empty. Tests keep the app's own retry
+// rules but do not wait between tries.
+const defaults = queryClient.getDefaultOptions();
 queryClient.setDefaultOptions({
-  queries: { ...queryClient.getDefaultOptions().queries, retry: false, gcTime: Infinity },
+  queries: { ...defaults.queries, gcTime: Infinity, retryDelay: 0 },
+  mutations: { ...defaults.mutations, retryDelay: 0 },
 });
-afterEach(() => queryClient.clear());
+// Each test also starts signed out and online. The screen is unmounted first, so signing out
+// does not update a screen that is going away.
+afterEach(async () => {
+  await cleanup();
+  clearSession();
+  queryClient.clear();
+  onlineManager.setOnline(true);
+});
