@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -28,5 +31,14 @@ class AppServiceProvider extends ServiceProvider
 
         // Adding days to a date returns a new date and never changes the original.
         Date::use(CarbonImmutable::class);
+
+        // Section 11. Limits are read on each request, so tests can lower them.
+        foreach (['reads', 'changes'] as $kind) {
+            RateLimiter::for($kind, fn (Request $request) => Limit::perMinute(config()->integer("patchwell.rate_limits.{$kind}"))
+                ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        }
+
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(config()->integer('patchwell.rate_limits.login'))
+            ->by((string) $request->ip()));
     }
 }
