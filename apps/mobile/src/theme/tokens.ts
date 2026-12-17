@@ -47,6 +47,8 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, '2xl': 32, '3xl': 4
 
 export const radius = { sm: 6, md: 12, lg: 16, patch: 20 } as const;
 
+export const border = { control: 1.5, strong: 2 } as const;
+
 export const size = { touch: 48, control: 56, dateChip: 104 } as const;
 
 export const elevation = {

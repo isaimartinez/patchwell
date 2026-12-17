@@ -1,15 +1,14 @@
-import {
-  AtkinsonHyperlegibleNext_400Regular,
-  AtkinsonHyperlegibleNext_600SemiBold,
-  AtkinsonHyperlegibleNext_700Bold,
-} from '@expo-google-fonts/atkinson-hyperlegible-next';
-import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque';
+import { AtkinsonHyperlegibleNext_400Regular } from '@expo-google-fonts/atkinson-hyperlegible-next/400Regular';
+import { AtkinsonHyperlegibleNext_600SemiBold } from '@expo-google-fonts/atkinson-hyperlegible-next/600SemiBold';
+import { AtkinsonHyperlegibleNext_700Bold } from '@expo-google-fonts/atkinson-hyperlegible-next/700Bold';
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { queryClient, watchAppFocus } from '@/query';
 import { colors } from '@/theme/tokens';
@@ -23,8 +22,9 @@ export default function RootLayout() {
     AtkinsonHyperlegibleNext_700Bold,
     BricolageGrotesque_700Bold,
   });
-  // If a font fails to load, the app still opens with the system font.
-  const ready = loaded || error !== null;
+  // If a font fails to load, the app still opens with the system font. The web never waits, because
+  // it has no splash screen to cover a blank page.
+  const ready = Platform.OS === 'web' || loaded || error !== null;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

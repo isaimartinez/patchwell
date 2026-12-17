@@ -6,7 +6,11 @@
     "orientation": "portrait",
     "scheme": "patchwell",
     "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.patchwell.app"
+    },
     "android": {
+      "package": "com.patchwell.app",
       "predictiveBackGestureEnabled": false
     },
     "web": {

@@ -55,6 +55,9 @@
     "setupFiles": [
       "<rootDir>/jest-setup.js"
     ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest-setup-after-env.js"
+    ],
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"
     },
