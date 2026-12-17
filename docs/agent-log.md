@@ -26,3 +26,39 @@ What the agents got wrong, how it was caught, and what changed. Newest entry las
 - **What went wrong:** before pushing a branch, the agent scanned it for private terms and relied on `set -e` to stop if anything matched. The scan did report matches, and the push went ahead anyway. In the agent's shell, `set -e` has no effect.
 - **How it was caught:** the agent read the output after the push. The matches were false positives: the pattern also matched part of the public account name. A second scan with an exact pattern, first shown to fail on a term that exists, found nothing private.
 - **What changed:** a check that must block runs as its own script with an explicit exit code, and is seen failing before it is trusted. The Phase 1 guard hook has to cover this case, because a check inside a longer command is easy to skip by accident.
+
+## 2026-12-17: fonts that were not the chosen ones
+
+- **What went wrong:** the first page with design directions loaded its fonts from the network. The preview blocked them and showed fallback fonts, so the directions were not being compared as designed.
+- **How it was caught:** the agent asked the browser which fonts had loaded (`document.fonts`) instead of trusting how the page looked.
+- **What changed:** pages made for review embed their fonts and need no network.
+
+## 2026-12-17: a contrast claim that did not cover everything on the page
+
+- **What went wrong:** the identity board said its text met WCAG AA, while a small label on the `border` swatch had a contrast of 3.97, below the 4.5 it needs.
+- **How it was caught:** by reading the screenshot. The automatic check passed, because it only tests the pairs on its list.
+- **What changed:** a passing check is reported with what it covers. Screens are also looked at, not only measured.
+
+## 2026-12-17: an animation labeled faster than it was
+
+- **What went wrong:** the stitch animation was labeled 280 ms, and the whole sequence took 400 ms, above the project's 300 ms limit.
+- **How it was caught:** by measuring it in the browser.
+- **What changed:** the timing was brought under the limit. Motion is measured from start to end of the sequence, not per step.
+
+## 2026-12-17: the latest version of one package, matched to the wrong SDK
+
+- **What went wrong:** the agent read React Native's latest version from npm (0.89) and told the project owner that the app would use it. The stable Expo SDK, 58, uses 0.88. Version 0.89 belongs to an SDK that is still in beta.
+- **How it was caught:** by reading Expo's own version table before writing the stack decision. The required Node version was the same, so nothing had to be redone.
+- **What changed:** versions come from the framework that pins them, not from each package's latest release.
+
+## 2026-12-17: a code sample marked "ran" that was not the code that ran
+
+- **What went wrong:** the Laravel notes showed a shortened version of a tested model and marked it as run. The shortening dropped a field from the allowed list, so the sample stored nothing in that column.
+- **How it was caught:** a reviewing agent ran the sample exactly as printed.
+- **What changed:** "(ran)" applies to the printed text. A sample that is shortened is run again.
+
+## 2026-12-17: a design that let two people win the same race
+
+- **What went wrong:** the first draft of the system design said conflicts were covered. They were not: a customer moving a visit and a pro offering dates at the same moment could both succeed, leaving a moved visit with an open proposal for its old date. A deadline could also fall after one of the offered dates. Several screens needed data that no endpoint returned.
+- **How it was caught:** four reviewing agents, each with one concern, read the draft, and others tried to refute every finding. They confirmed 60 of 63, some of which repeat each other. The race was reproduced on PostgreSQL. SQLite hides it.
+- **What changed:** every action now goes through the visit's version number, the deadline takes the offered dates into account, and race tests run on PostgreSQL in CI.
