@@ -69,6 +69,7 @@ const steps = [
   { name: 'repo guard tests', dir: '.', command: ['/usr/bin/env', 'python3', '.claude/hooks/guard_test.py'] },
   { name: 'repo private terms', dir: '.', command: ['scripts/scan-private.sh', base] },
   { name: 'repo design page', dir: '.', command: ['node', 'scripts/design-page/build.mjs', '--check'] },
+  { name: 'repo skill evals', dir: '.', command: ['evals/run.sh', '--static'] }, // no model: checkers and skill files
 ];
 
 function git(...args) {
