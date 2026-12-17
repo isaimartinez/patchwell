@@ -1,0 +1,14 @@
+# Patchwell mobile
+
+Expo SDK 58 (React Native 0.88) with expo-router. One app for customers and pros, on iOS, Android and web. Needs Node 24.
+
+```bash
+npm ci
+npm run web        # http://localhost:8081
+npm test
+npm run lint       # `npm run format` fixes what it can
+npm run typecheck
+npm run build:web  # static build in dist/
+```
+
+Colors, type and motion live in `src/theme` and come from `docs/design/identity.md`.
