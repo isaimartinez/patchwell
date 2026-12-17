@@ -30,6 +30,18 @@ Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates
 - Analytics events use Segment-style names ("Reschedule Proposed") and carry a `brand` property, so one platform can serve several brands.
 - Two short artifacts are added to the deliverables: a runbook for the feature, and a one-page post-launch review template (did the metric move, 2 to 4 weeks after release).
 
+## Design rules for the scheduling assistant
+Input for the system design in Phase 1.
+
+1. **Moving a visit is one operation**, not a cancel followed by a booking. The old date is released only once the new one is secured, in the same database transaction. If anything fails, the original visit stands.
+2. **The server decides who is asking.** Identity comes from the session. The model never supplies a user id, and it can only reach that user's visits.
+3. **The model picks from what it was given.** Dates come from an availability tool and are sent back exactly as received. The server rejects anything else.
+4. **The server writes the date labels.** Every date reaches the model with its weekday already written, so it never works one out.
+5. **The confirmation is enforced by the API, not by the prompt.** The assistant can only create a draft. A tap from the customer turns it into a change.
+6. **Errors are a short, fixed list of codes**, each with a next step for the model. Raw server messages are not passed on.
+7. **A success message needs proof.** The assistant says a visit was moved only when the API returns the moved visit.
+8. **One set of tools for every channel.** Text first. Voice and outside assistants could use the same tools later, and are out of scope for the demo.
+
 ## Environment (checked 2026-12-17)
 - PHP and Composer: not installed. Needs approval before installing (Phase 1, step 0).
 - Node: 23.11.0, 24.24.0 and 25.2.1 are available through asdf, but none is selected, so `node` fails until a `.tool-versions` file is added.
