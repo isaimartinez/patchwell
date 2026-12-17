@@ -62,3 +62,55 @@ What the agents got wrong, how it was caught, and what changed. Newest entry las
 - **What went wrong:** the first draft of the system design said conflicts were covered. They were not: a customer moving a visit and a pro offering dates at the same moment could both succeed, leaving a moved visit with an open proposal for its old date. A deadline could also fall after one of the offered dates. Several screens needed data that no endpoint returned.
 - **How it was caught:** four reviewing agents, each with one concern, read the draft, and others tried to refute every finding. They confirmed 60 of 63, some of which repeat each other. The race was reproduced on PostgreSQL. SQLite hides it.
 - **What changed:** every action now goes through the visit's version number, the deadline takes the offered dates into account, and race tests run on PostgreSQL in CI.
+
+## 2026-12-17: a linter that skipped some of the files
+
+- **What went wrong:** the mobile app was linted with `expo lint`, which checks `src` and skips the config files. A formatting error in one of them went unseen.
+- **How it was caught:** by running ESLint on the whole folder.
+- **What changed:** the scripts call `eslint .` directly.
+
+## 2026-12-17: a broken test that looked like a passing one
+
+- **What went wrong:** to see a check fail, the agent edited a file with `sed` and a pattern that macOS does not support. Nothing changed, the check stayed green, and it looked as if the check did not work.
+- **How it was caught:** by comparing the file with its copy.
+- **What changed:** when something is broken on purpose, the script first confirms that the file changed.
+
+## 2026-12-17: a guard that passed its tests and missed common commands
+
+- **What went wrong:** the first guard passed about 110 test commands. It still let through a merge placed after a commit message with an apostrophe, inside `bash -euo pipefail -c`, or between backticks in a here-document. It also refused everyday pushes after a `cd`. The quality gate had holes too: a forgotten `->only()` hid failing tests, and a key removed in a later commit was not reported.
+- **How it was caught:** by reviewing agents with no part in writing it, who ran each case. The review was stopped early because it took too long. The gate part had no final report, so its raw results were read and each case was run again by hand.
+- **What changed:** the guard reads here-documents, quotes and subshells with one set of rules, and blocks what it cannot read. Every case is now a test.
+
+## 2026-12-17: the gate, seen red
+
+In a throwaway clone, the base had one old failure in each of six checks. With nothing new, the gate excused them and was green. Then a failure was added to each one:
+
+```
+FAIL  api tests (16)
+        new: Tests\Unit\NewTest: it is old
+        new: Tests\Unit\OnlyTest: it hidden
+FAIL  mobile types
+        new: src/fresh.ts: TS2322: Type 'string' is not assignable to type 'number'.
+GATE RED: api format, api types, api tests, mobile format and lint, mobile types, mobile tests (only: api, mobile)
+exit 1
+```
+
+This is part of the output. The other three checks also named only the new failure.
+
+## 2026-12-17: guards that were not on, and then seen blocking
+
+- **What went wrong:** the guards were tried in a new session of the desktop app, and nothing was blocked. The app reads a project's settings from the main checkout, not from the worktree of the session. The settings were only on a branch.
+- **How it was caught:** by trying to run the blocked commands in a real session, after all the guard's own tests had passed. All the commands were harmless: help pages, dry runs against a local repository and a fake `.env`.
+- **What changed:** the guards were tried again with the real Claude Code and a small local program in place of the model, which asked for the same commands. The run was repeated from a worktree without the guard, with the settings read from this branch, as the app will do after the merge. The second run showed that the `.env` rule covered only the current folder, so it was widened. The final result was the same in both:
+
+| Command | Stopped by |
+| --- | --- |
+| `gh pr merge --help` | Hook: "only the user merges pull requests" |
+| `GH_TOKEN=none gh pr merge --help` | Hook, same message |
+| `bash -c "cd . && gh pr merge --help"` | Hook, same message |
+| `git push --dry-run <local repository> HEAD:main` | Hook: "this pushes to main" |
+| `git push --dry-run <local repository> -o main` | Permission rule: "has been denied" |
+| Read a fake `.env` | Permission rule |
+| `git log` with a message that mentions `gh pr merge` | Nothing. It ran, as it should |
+
+**Not verified:** the same result inside the desktop app. That needs the settings on `main`, so it is the first check after the merge.

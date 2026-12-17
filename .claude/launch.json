@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps/mobile", "run", "web"],
+      "port": 8081
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "composer",
+      "runtimeArgs": ["--working-dir=apps/api", "dev"],
+      "port": 8000
+    }
+  ]
+}
