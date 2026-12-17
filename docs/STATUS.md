@@ -30,7 +30,7 @@ Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates
 - This repo belongs to the `isaimartinez` account, which is not the active `gh` account on this machine. Prefix commands with `GH_TOKEN=$(gh auth token --user isaimartinez)`.
 
 ## Open questions
-- Price, date selection and checkout on the real sites are unverified: they need a name and phone number, and using personal data needs approval first.
+- The in-app reschedule flow on the real product is unverified: it needs a paid booking, which is out of bounds.
 - How to select the right `gh` account automatically without weakening the Phase 1 deny rules: a `GH_TOKEN=...` prefix may stop a `gh pr merge*` pattern from matching. The hook must cover that case and be tested against it.
 
 ## Next step

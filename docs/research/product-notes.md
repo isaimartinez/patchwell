@@ -1,13 +1,14 @@
 # Product research: lawn care marketplaces
 
-Researched on 2026-12-17 as a prospective customer, using public pages only. Products: LawnStarter, Lawn Love and Home Gnome. Screenshots are kept out of this repository; this file holds written conclusions.
+Researched on 2026-12-17 as a prospective customer, up to the payment screen. Nothing was booked and no account was created. Products: LawnStarter, Lawn Love and Home Gnome. Screenshots are kept out of this repository; this file holds written conclusions.
 
 ## What was and was not checked
 
 | Area | Status |
 | --- | --- |
 | Landing page to price request, all three sites | Walked in a browser, with a public museum's address |
-| Price, date selection, account and checkout | **Unverified.** All three sites ask for a name and phone number before showing a price, and no personal data was submitted |
+| LawnStarter price, date selection and checkout screen | Walked with the project owner's consent. Stopped before entering an email or a card |
+| Lawn Love and Home Gnome after the contact step | **Unverified** |
 | Policies (fees, rescheduling, minimums) | Read in the LawnStarter help center and FAQ |
 | Pro sign-up and job flow | Read on public pages only. No pro account was created |
 | In-app behavior | **Unverified.** Inferred from help articles and reviews |
@@ -20,7 +21,10 @@ Researched on 2026-12-17 as a prospective customer, using public pages only. Pro
 2. After an address is picked, the same form adds two required fields: name and phone number.
 3. Submitting without them shows a "required" error. No price is shown.
 4. The alternative entry point opens a form with name, address and phone. Its small print includes consent to marketing contact by automated systems and acceptance of the terms.
-5. Everything after that (price, date, account, payment) is unverified.
+5. A loading screen says the lawn is being measured from satellite images (seen by the project owner, not captured).
+6. **Plan and price.** For the test address: $73.70 per visit weekly, $77 every two weeks, $77 monthly. Weekly is preselected and marked as recommended. The earliest start date is two days out. A $3.99 Trust & Safety fee per visit appears in small print under the total. This screen says the frequency can always be changed later, and neither it nor its FAQ mentions the three-visit minimum.
+7. **Account and payment, on one screen.** Name, email, card and acceptance of the terms. There is no way to create an account or look around the app without a card. The three-visit minimum, the long grass fee and the 48-hour rule are listed here, below the card fields and the terms checkbox.
+8. The walk stopped here. Taxes were not shown up to this point.
 
 ### Customer, Lawn Love and Home Gnome
 Same pattern: address first, then name and phone appear. Home Gnome asks for the service before the address. Lawn Love also publishes starting prices per service for a 5,000 sq ft property.
@@ -70,11 +74,11 @@ Eight of the 90 describe trouble tied to a reschedule or a customer cancellation
 
 | # | Finding | Evidence | Confidence |
 | --- | --- | --- | --- |
-| 1 | Visits get moved repeatedly and the customer has no say | 28 of the 110 reviews mention rescheduling; several describe three to seven moves without one completed visit | High that customers perceive this; the in-app flow is unverified |
+| 1 | Visits get moved repeatedly and the customer has no say | 28 of the 110 reviews mention rescheduling; several describe three to seven moves without one completed visit | High that customers perceive this; the in-app flow is unverified, because it needs a paid booking |
 | 2 | A customer's reschedule request can expire without a notification | Appointment FAQ and Scheduling FAQ | High for the documented policy |
 | 3 | The help center is unclear on expired service-window changes: one line says the change slips to the following week, the next says expired requests are approved automatically | Appointment FAQ, same answer | High |
 | 4 | The price needs a name and phone number, after a promise that the address is enough | Seen on all three sites | High |
-| 5 | The promise of no contracts and free cancellation sits next to a three-visit minimum for mowing | LawnStarter FAQ, Home Gnome FAQ | High |
+| 5 | The site promises no contracts and free cancellation, but mowing has a three-visit minimum. At checkout it first appears below the card fields | LawnStarter FAQ and checkout, Home Gnome FAQ | High |
 | 6 | Late changes are described two ways: a $15 same-day fee, and possibly the full price of the visit inside 48 hours | Fee FAQ, Policy FAQ | High |
 | 7 | Customers report long grass fees after the platform's own delays | 4 of the 110 reviews say they were charged or asked to pay one; one was later refunded | Medium, self-reported |
 | 8 | Pros say rescheduling for rain hurts their ranking | Pro reviews. No official page with the scoring rules was found | Medium, self-reported |
