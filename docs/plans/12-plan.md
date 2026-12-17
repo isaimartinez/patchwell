@@ -1,6 +1,6 @@
 # Plan for #12: See your visits
 
-Status: waiting for approval
+Status: approved by the owner on 2026-12-17 ("Approved, one PR"). The owner later chose two PRs, the API first, then the app. The plan is unchanged.
 
 ## Summary
 The API gets its foundations (problem+json errors, rate limits, idempotency, analytics), the tables for users, properties, visits and pro days, sign-in for seeded people, the two visit reads, and "Ask for a person". The app gets sign-in, both visit lists and the visit screen, drawn only from what the API sends, with loading, empty, error and offline states. One PR, API and app together, as the ticket asks.

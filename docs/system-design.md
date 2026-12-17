@@ -384,6 +384,7 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 | Status | Code | When |
 | --- | --- | --- |
 | 400 | `idempotency_key_required` | Header missing |
+| 400 | `bad_request` | Any other client error without a code of its own |
 | 401 | `unauthenticated` | No valid token |
 | 403 | `wrong_role` | A customer calls a pro action, or the reverse |
 | 404 | `not_found` | Missing, or it belongs to someone else. The two look the same |
@@ -395,10 +396,12 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 | 409 | `visit_changed` | The visit or its proposal changed after the draft was made, or during this request |
 | 409 | `visit_not_movable` | No pro, final state, or past the cutoff |
 | 409 | `draft_closed` | Draft confirmed, discarded or past its 15 minutes |
+| 405 | `method_not_allowed` | The path exists, the method does not |
 | 422 | `validation_failed` | Bad input |
 | 422 | `idempotency_key_reused` | Same key, different request |
 | 429 | `rate_limited` | With `Retry-After` |
 | 503 | `assistant_unavailable` | The model failed, gave no answer or took too long, or the assistant is switched off |
+| 500 | `server_error` | Anything unexpected. The body never carries the exception's message |
 
 ### Idempotency
 
