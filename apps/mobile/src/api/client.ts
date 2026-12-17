@@ -1,0 +1,79 @@
+import { randomUUID } from 'expo-crypto';
+
+import { ApiError } from '@/api/errors';
+import type { Page, Problem, Session, Visit } from '@/api/types';
+import { clearSession, getSession, setSession } from '@/session';
+
+export { ApiError, isNetworkError } from '@/api/errors';
+
+const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1';
+
+/** One per tap. Retries of that tap send the same key, so the API returns the saved response. */
+export function newIdempotencyKey() {
+  return randomUUID();
+}
+
+type Options = { body?: unknown; idempotencyKey?: string };
+
+async function request<T>(method: string, path: string, options: Options = {}): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  const token = getSession()?.token;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
+
+  const response = await fetch(baseUrl + path, {
+    method,
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+
+  if (!response.ok) {
+    const problem: Problem = await response.json().catch(() => ({}));
+    if (response.status === 401) clearSession();
+    const retryAfter = Number(response.headers.get('retry-after'));
+    throw new ApiError(
+      response.status,
+      problem.code ?? 'unknown',
+      problem.title ?? '',
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+      problem.visit ?? null,
+    );
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export const api = {
+  async signIn(email: string): Promise<Session> {
+    const { data } = await request<{ data: Session }>('POST', '/auth/token', { body: { email } });
+    const session = { token: data.token, user: data.user };
+    setSession(session);
+    return session;
+  },
+
+  async signOut(): Promise<void> {
+    try {
+      await request<void>('DELETE', '/auth/token');
+    } finally {
+      clearSession();
+    }
+  },
+
+  listVisits(cursor?: string): Promise<Page<Visit>> {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+    return request<Page<Visit>>('GET', `/visits${query}`);
+  },
+
+  async getVisit(id: string): Promise<Visit> {
+    const { data } = await request<{ data: Visit }>('GET', `/visits/${encodeURIComponent(id)}`);
+    return data;
+  },
+
+  async requestPerson(id: string, idempotencyKey: string): Promise<void> {
+    await request<unknown>('POST', `/visits/${encodeURIComponent(id)}/handoff`, {
+      body: { reason: 'asked_for_person' },
+      idempotencyKey,
+    });
+  },
+};

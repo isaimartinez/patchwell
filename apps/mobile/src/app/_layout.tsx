@@ -10,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-import { queryClient, watchAppFocus } from '@/query';
+import { queryClient, watchAppFocus, watchOnline } from '@/query';
 import { colors } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
@@ -31,6 +31,7 @@ export default function RootLayout() {
   }, [ready]);
 
   useEffect(watchAppFocus, []);
+  useEffect(watchOnline, []);
 
   if (!ready) return null;
 

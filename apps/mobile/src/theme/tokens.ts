@@ -51,6 +51,9 @@ export const border = { control: 1.5, strong: 2 } as const;
 
 export const size = { touch: 48, control: 56, dateChip: 104 } as const;
 
+/** What a sheet dims behind it: `text` at half strength, as on the screens page. */
+export const veil = { color: colors.text, opacity: 0.5 } as const;
+
 export const elevation = {
   card: '0 1px 0 rgba(35,26,44,0.10), 0 6px 18px -8px rgba(35,26,44,0.22)',
   sheet: '0 -2px 24px rgba(35,26,44,0.24)',
