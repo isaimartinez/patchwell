@@ -4,6 +4,7 @@ use App\Models\ProDay;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 // Constraints from docs/system-design.md, section 6. They hold even when the code has a bug.
 
@@ -33,4 +34,9 @@ it('gives every user the patchwell brand unless told otherwise', function () {
     $id = DB::table('users')->insertGetId(['name' => 'N', 'email' => 'n@patchwell.test', 'password' => 'x']);
 
     expect(DB::table('users')->find($id))->brand->toBe('patchwell')->role->toBe('customer');
+});
+
+it('stores when a handoff was made, and nothing about updates', function () {
+    expect(Schema::hasColumn('handoffs', 'created_at'))->toBeTrue()
+        ->and(Schema::hasColumn('handoffs', 'updated_at'))->toBeFalse();
 });

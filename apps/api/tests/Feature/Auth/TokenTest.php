@@ -39,8 +39,9 @@ it('answers 401 when signing out without a token', function () {
     $this->deleteJson('/api/v1/auth/token')->assertUnauthorized()->assertJson(['code' => 'unauthenticated']);
 });
 
-it('allows 5 sign-ins a minute from one address', function () {
+it('allows 5 sign-ins a minute per person and address', function () {
     User::factory()->create(['email' => 'morgan@patchwell.test']);
+    User::factory()->pro()->create(['email' => 'dana@patchwell.test']);
 
     foreach (range(1, 5) as $attempt) {
         $this->postJson('/api/v1/auth/token', ['email' => 'morgan@patchwell.test'])->assertCreated();
@@ -50,4 +51,7 @@ it('allows 5 sign-ins a minute from one address', function () {
         ->assertTooManyRequests()
         ->assertHeader('Retry-After')
         ->assertJson(['code' => 'rate_limited']);
+
+    // Switching to another sample person on the same machine still works.
+    $this->postJson('/api/v1/auth/token', ['email' => 'dana@patchwell.test'])->assertCreated();
 });

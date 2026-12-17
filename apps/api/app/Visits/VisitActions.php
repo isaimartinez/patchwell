@@ -34,14 +34,9 @@ final class VisitActions
             return new ActionSet($allowed);
         }
 
-        if ($this->datePassed($visit, $now)) { // Row 12
-            $day = DateLabels::day($visit->scheduled_date);
-
-            return new ActionSet($allowed, [new BlockedAction(
-                VisitAction::ChangeDate,
-                BlockedReason::DatePassed,
-                "{$day} has passed, so the date can no longer be changed here. A person can still help.",
-            )]);
+        // Row 12: only "Ask for a person". The notice `date_passed` says why, so no button is greyed.
+        if ($this->datePassed($visit, $now)) {
+            return new ActionSet($allowed);
         }
 
         if ($now->greaterThanOrEqualTo($cutoff = $this->customerCutoff($visit))) { // Row 2

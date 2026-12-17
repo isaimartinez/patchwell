@@ -8,5 +8,4 @@ namespace App\Enums;
 enum BlockedReason: string
 {
     case PastCutoff = 'past_cutoff';
-    case DatePassed = 'date_passed';
 }

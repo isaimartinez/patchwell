@@ -15,7 +15,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained();
             $table->string('reason');
             $table->string('via'); // buttons or assistant
-            $table->timestamps();
+            $table->timestamp('created_at');
         });
     }
 

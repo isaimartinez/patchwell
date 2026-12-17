@@ -17,6 +17,8 @@ class Handoff extends Model
 {
     use HasUlids;
 
+    public const UPDATED_AT = null;
+
     protected function casts(): array
     {
         return [

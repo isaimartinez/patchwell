@@ -18,7 +18,7 @@ final class HandoffResource extends JsonResource
             'id' => $this->id,
             'visit_id' => $this->visit_id,
             'reason' => $this->reason->value,
-            'created_at' => $this->created_at?->toIso8601ZuluString(),
+            'created_at' => $this->created_at->toIso8601ZuluString(),
         ];
     }
 }

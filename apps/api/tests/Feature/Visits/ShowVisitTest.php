@@ -107,12 +107,9 @@ it('tells the customer nobody came once the day is over in the property\'s zone 
     $this->getJson("/api/v1/visits/{$visit->id}")
         ->assertJsonPath('data.status', 'scheduled')
         ->assertJsonPath('data.notice', ['code' => 'date_passed', 'label' => 'Nobody came on Monday, December 14'])
+        // Only "Ask for a person". The notice says why, so "Change the date" is not shown at all.
         ->assertJsonPath('data.allowed_actions', ['request_person'])
-        ->assertJsonPath('data.blocked_actions', [[
-            'action' => 'change_date',
-            'code' => 'date_passed',
-            'label' => 'Monday, December 14 has passed, so the date can no longer be changed here. A person can still help.',
-        ]]);
+        ->assertJsonPath('data.blocked_actions', []);
 });
 
 it('shows the pro a passed date read only (row 12)', function () {

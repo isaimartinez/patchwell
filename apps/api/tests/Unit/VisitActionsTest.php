@@ -35,7 +35,7 @@ it('decides the actions for each row and side', function (string $status, string
     'row 2, customer' => ['scheduled', '2026-12-19', Role::Customer, ['request_person'], ['change_date:past_cutoff']],
     'row 2 on the day, customer' => ['scheduled', '2026-12-17', Role::Customer, ['request_person'], ['change_date:past_cutoff']],
     'row 2, pro' => ['scheduled', '2026-12-19', Role::Pro, [], []],
-    'row 12, customer' => ['scheduled', '2026-12-16', Role::Customer, ['request_person'], ['change_date:date_passed']],
+    'row 12, customer' => ['scheduled', '2026-12-16', Role::Customer, ['request_person'], []],
     'row 12, pro' => ['scheduled', '2026-12-16', Role::Pro, [], []],
     'row 13 completed, customer' => ['completed', '2026-12-10', Role::Customer, [], []],
     'row 13 completed, pro' => ['completed', '2026-12-10', Role::Pro, [], []],
