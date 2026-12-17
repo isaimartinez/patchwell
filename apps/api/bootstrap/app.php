@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,4 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // One body for every 404, so it does not tell a missing record from someone else's.
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            return $e->getStatusCode() === 404 && $request->is('api/*')
+                ? response()->json(['message' => 'Not found.'], 404)
+                : null;
+        });
     })->create();

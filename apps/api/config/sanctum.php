@@ -50,7 +50,7 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => 60 * 24 * 30, // 30 days
 
     /*
     |--------------------------------------------------------------------------
@@ -77,6 +77,9 @@ return [
     | request. You may change the middleware listed below as required.
     |
     */
+
+    // Tokens only, no cookies, so there is no /sanctum/csrf-cookie route.
+    'routes' => false,
 
     'middleware' => [
         'authenticate_session' => AuthenticateSession::class,
