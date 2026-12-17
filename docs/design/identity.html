@@ -160,7 +160,7 @@ input[aria-invalid=true]{border:2px solid var(--error)}
   <tr><td>bodyStrong</td><td>17 / 26, bold</td><td style="font-weight:700">Thursday stays booked.</td></tr>
   <tr><td>button</td><td>18 / 24, semibold</td><td style="font-weight:600;font-size:18px">Move to Saturday</td></tr>
   <tr><td>label</td><td>16 / 20, semibold</td><td style="font-weight:600;font-size:16px">Gate code</td></tr>
-  <tr><td>small</td><td>15 / 22, regular</td><td class="small">Between 8 and 11 am</td></tr>
+  <tr><td>small</td><td>15 / 22, regular</td><td class="small">Lawn mowing with Dana</td></tr>
   </tbody></table></div>
 </section>
 
@@ -181,7 +181,7 @@ input[aria-invalid=true]{border:2px solid var(--error)}
       <div class="card"><span class="tag wait"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#clock"/></svg>Waiting for you</span><h3>Dana can’t make Thursday</h3><p>Rain is expected all day. Pick a new date. Thursday stays booked until the new one is set.</p></div>
       <div class="chips" role="group" aria-label="Date chips">
         <button class="chip" aria-pressed="true">Sat<span class="num">10</span><small><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#check"/></svg>Picked</small></button>
-        <button class="chip" aria-pressed="false">Mon<span class="num">12</span><small>8–11 am</small></button>
+        <button class="chip" aria-pressed="false">Mon<span class="num">12</span><small>April</small></button>
         <button class="chip" disabled>Tue<span class="num">13</span><small>Taken</small></button>
       </div>
       <div class="tags"><span class="tag ok"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#check"/></svg>Confirmed</span><span class="tag wait"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#clock"/></svg>Waiting</span><span class="tag bad"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#alert"/></svg>Not moved</span></div>
@@ -205,9 +205,9 @@ input[aria-invalid=true]{border:2px solid var(--error)}
   <h2>Voice</h2>
   <p class="lead">A steady neighbor. Says what happened, then what to do, and always says what still stands.</p>
   <div class="voice">
-    <div><h3>Confirmations</h3><dl><dt>The visit moved</dt><dd>Done. Dana is coming Saturday, April 10, 8 to 11 am.</dd><dt>The pro sent dates</dt><dd>Dates sent. Thursday stays booked until Morgan picks one.</dd></dl></div>
+    <div><h3>Confirmations</h3><dl><dt>The visit moved</dt><dd>Done. Dana is coming Saturday, April 10.</dd><dt>The pro sent dates</dt><dd>Dates sent. Thursday stays booked until Morgan picks one.</dd></dl></div>
     <div><h3>Errors</h3><dl><dt>The date was taken</dt><dd>That date was just taken. Your Thursday visit still stands, so pick another when you’re ready.</dd><dt>No connection</dt><dd>You’re offline, so nothing changed. Thursday still stands. Try again when you have signal.</dd></dl></div>
-    <div><h3>Scheduling assistant</h3><dl><dt>It prepared a change</dt><dd>Here’s the change: Thursday, April 8 moves to Saturday, April 10, 8 to 11 am. Nothing moves until you confirm.</dd><dt>It can’t help</dt><dd>I can’t change that here. I can pass this chat to a person, so you won’t have to repeat it.</dd></dl></div>
+    <div><h3>Scheduling assistant</h3><dl><dt>It prepared a change</dt><dd>Here’s the change: Thursday, April 8 moves to Saturday, April 10. Nothing moves until you confirm.</dd><dt>It can’t help</dt><dd>I can’t change that here. I can pass this chat to a person, so you won’t have to repeat it.</dd></dl></div>
   </div>
 </section>
 </main>
@@ -229,7 +229,7 @@ const spring=(k,c,m=1)=>{let x=0,v=0,last=0;const dt=1e-4,xs=[];for(let t=0;t<1;
 root.style.setProperty('--spring-press',spring(700,44));root.style.setProperty('--spring-settle',spring(420,34));
 const ic=n=>`<svg viewBox="0 0 20 20" aria-hidden="true"><use href="#${n}"/></svg>`;
 const day=(d,n,c='',x='')=>`<div class="date ${c}">${d}<span class="num">${n}</span>${x}</div>`;
-const mini='Saturday, 8 to 11 am';
+const mini='Saturday, April 10';
 const M=[
 ['Press','Scales to 0.97 in 150 ms and springs back. Reduced: no scale, the color changes at once.',`<div class="btn main a-press" style="min-height:48px;display:grid;place-items:center;max-width:180px">Move it</div>`,`<div class="btn main a-tint" style="min-height:48px;display:grid;place-items:center;max-width:180px">Move it</div>`],
 ['Enter','Fades in and rises 8 px in 240 ms. Reduced: fades in 150 ms.',`<div class="mini a-enter fade">${mini}</div>`],
@@ -249,7 +249,7 @@ document.querySelectorAll('.mo').forEach(m=>m.querySelector('button').onclick=()
     const p=s.querySelector('.a-press,.a-tint');if(p&&reduced){p.style.background=css('primaryPressed');setTimeout(()=>p.style.background='',150)}
     if(s.querySelector('.a-exit')){clearTimeout(s.t);s.t=setTimeout(()=>s.classList.remove('go'),900)}
   })});
-document.querySelector('.kit .chips').onclick=e=>{const t=e.target.closest('.chip:not(:disabled)');if(!t)return;e.currentTarget.querySelectorAll('.chip:not(:disabled)').forEach(c=>{const on=c===t;c.setAttribute('aria-pressed',on);c.querySelector('small').innerHTML=on?ic('check')+'Picked':'8–11 am'})};
+document.querySelector('.kit .chips').onclick=e=>{const t=e.target.closest('.chip:not(:disabled)');if(!t)return;e.currentTarget.querySelectorAll('.chip:not(:disabled)').forEach(c=>{const on=c===t;c.setAttribute('aria-pressed',on);c.querySelector('small').innerHTML=on?ic('check')+'Picked':'April'})};
 </script>
 </body>
 </html>
