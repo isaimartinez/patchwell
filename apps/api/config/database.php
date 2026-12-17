@@ -38,10 +38,13 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
+            // Wait up to 5 seconds for another writer instead of failing at once.
+            'busy_timeout' => 5000,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // Take the write lock when the transaction starts. With DEFERRED, two
+            // writers failed with "database is locked" in a trial (see ADR 0001).
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [
