@@ -2,7 +2,7 @@
 
 Picked on 2026-12-17 from three directions. The board that shows these tokens running is [`identity.html`](identity.html). Open it in any browser; it needs no network.
 
-This file covers the identity only. Product screens come later, after the system design is approved.
+This file covers the identity only. The product screens are in [`screens.html`](screens.html), built from these tokens.
 
 ## Idea
 
@@ -187,7 +187,7 @@ A steady neighbor. Says what happened, then what to do.
 
 1. Start with the fact. The reason comes next, in a few words.
 2. Always say what still stands. People fear losing the visit they already had.
-3. Write full dates with the weekday: "Saturday, April 10, 8 to 11 am".
+3. Write full dates with the weekday: "Saturday, April 10". Visits have a day, not an arrival time, so never add hours.
 4. The button says what it does: "Move to Saturday", not "Submit".
 5. No exclamation marks, no "oops", no blame, no jokes about problems.
 6. Use people's names. Use "they" unless the person has stated their pronouns.
@@ -196,7 +196,7 @@ A steady neighbor. Says what happened, then what to do.
 
 | Say | Not |
 |---|---|
-| Done. Dana is coming Saturday, April 10, 8 to 11 am. | Success! Your request has been processed. |
+| Done. Dana is coming Saturday, April 10. | Success! Your request has been processed. |
 | Dates sent. Thursday stays booked until Morgan picks one. | Your proposal was submitted. |
 
 Say "Done" only when the change is saved.
@@ -216,8 +216,8 @@ It sounds like the rest of the app. It does not pretend to be a person.
 
 | Moment | Say |
 |---|---|
-| It prepared a change | Here's the change: Thursday, April 8 moves to Saturday, April 10, 8 to 11 am. Nothing moves until you confirm. |
-| It needs one detail | Saturday or Sunday? Dana has both mornings open. |
+| It prepared a change | Here's the change: Thursday, April 8 moves to Saturday, April 10. Nothing moves until you confirm. |
+| It needs one detail | Saturday or Sunday? Dana has both days open. |
 | The date does not work | Dana isn't free that Sunday. Saturday, April 10 and Monday, April 12 are open. |
 | It can't help | I can't change that here. I can pass this chat to a person, so you won't have to repeat it. |
 
