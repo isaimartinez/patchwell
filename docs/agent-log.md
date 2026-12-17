@@ -20,3 +20,9 @@ What the agents got wrong, how it was caught, and what changed. Newest entry las
 - **How it was caught:** the project owner asked whether there was anywhere else to look.
 - **What it also exposed:** a finding that rested on the customer help center alone (unanswered reschedule requests expire) is contradicted by the pro help center (they are accepted automatically). The finding was rewritten.
 - **What changed:** before marking something "unverified", check store listings, official videos and the help center of every role. On a two-sided product, check a policy on both sides before calling it a finding.
+
+## 2026-12-17: a pre-push check that could not stop the push
+
+- **What went wrong:** before pushing a branch, the agent scanned it for private terms and relied on `set -e` to stop if anything matched. The scan did report matches, and the push went ahead anyway. In the agent's shell, `set -e` has no effect.
+- **How it was caught:** the agent read the output after the push. The matches were false positives: the pattern also matched part of the public account name. A second scan with an exact pattern, first shown to fail on a term that exists, found nothing private.
+- **What changed:** a check that must block runs as its own script with an explicit exit code, and is seen failing before it is trusted. The Phase 1 guard hook has to cover this case, because a check inside a longer command is easy to skip by accident.
