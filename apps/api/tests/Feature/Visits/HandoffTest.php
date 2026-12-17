@@ -1,6 +1,8 @@
 <?php
 
+use App\Actions\RequestPerson;
 use App\Analytics\Analytics;
+use App\Enums\HandoffReason;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Facades\DB;
@@ -88,8 +90,23 @@ it('keeps neither the handoff nor the key when the event cannot be written', fun
     Sanctum::actingAs($visit->customer);
     $this->mock(Analytics::class)->shouldReceive('record')->andThrow(new RuntimeException('analytics is down'));
 
-    ($this->ask)($visit)->assertServerError();
+    ($this->ask)($visit)
+        ->assertServerError()
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJson(['code' => 'server_error'])
+        ->assertDontSee('analytics is down');
 
     $this->assertDatabaseCount('handoffs', 0);
     $this->assertDatabaseCount('idempotency_keys', 0);
+});
+
+it('writes the handoff and its event in one transaction of its own', function () {
+    $visit = Visit::factory()->on('2026-12-24')->create();
+    $visit->load(['property', 'customer', 'pro']);
+    $this->mock(Analytics::class)->shouldReceive('record')->andThrow(new RuntimeException('analytics is down'));
+
+    expect(fn () => app(RequestPerson::class)->handle($visit, $visit->customer, HandoffReason::AskedForPerson))
+        ->toThrow(RuntimeException::class, 'analytics is down');
+
+    $this->assertDatabaseCount('handoffs', 0);
 });

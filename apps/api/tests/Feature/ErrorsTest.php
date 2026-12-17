@@ -18,6 +18,10 @@ beforeEach(function () {
         Route::post('/api/v1/test/validate', fn (Request $request) => $request->validate(['email' => ['required', 'email']]));
         Route::get('/api/v1/test/read', fn () => 'ok')->middleware('throttle:reads');
         Route::post('/api/v1/test/change', fn () => 'ok')->middleware('throttle:changes');
+        Route::get('/api/v1/test/broken', fn () => throw new RuntimeException('secret detail of the failure'));
+        Route::get('/api/v1/test/bad', fn () => abort(400, 'secret detail of the bad request'));
+        Route::get('/api/v1/test/teapot', fn () => abort(418));
+        Route::get('/api/v1/test/unavailable', fn () => abort(502));
     });
 });
 
@@ -89,3 +93,35 @@ it('counts changes apart from reads, per user', function () {
     Sanctum::actingAs($second);
     $this->postJson('/api/v1/test/change')->assertOk();
 });
+
+it('answers 500 server_error for an unexpected failure, without its message', function () {
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->getJson('/api/v1/test/broken')
+        ->assertInternalServerError()
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertExactJson(['type' => 'urn:patchwell:problem:server_error', 'title' => 'Something went wrong on our side.', 'status' => 500, 'code' => 'server_error'])
+        ->assertDontSee('secret detail');
+});
+
+it('answers server_error for any other 5xx', function () {
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->getJson('/api/v1/test/unavailable')
+        ->assertStatus(502)
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJson(['status' => 502, 'code' => 'server_error']);
+});
+
+it('answers bad_request for a 4xx without a code of its own', function (string $path, int $status) {
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->getJson($path)
+        ->assertStatus($status)
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJson(['status' => $status, 'code' => 'bad_request'])
+        ->assertDontSee('secret detail');
+})->with([
+    'abort(400)' => ['/api/v1/test/bad', 400],
+    'abort(418)' => ['/api/v1/test/teapot', 418],
+]);

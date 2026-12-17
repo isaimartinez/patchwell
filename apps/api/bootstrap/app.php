@@ -5,6 +5,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -35,23 +36,28 @@ return Application::configure(basePath: dirname(__DIR__))
             ? Problem::response(422, 'validation_failed', ['errors' => $e->errors()])
             : null);
 
-        // One body for every 404, so it does not tell a missing record from someone else's.
-        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
-            if (! $request->is('api/*')) {
+        // Everything else. One body for every 404, so it does not tell a missing record from
+        // someone else's. A failure never shows its message: it is in the log, not the response.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if (! $request->is('api/*') || $e instanceof HttpResponseException) {
                 return null;
             }
 
-            $code = match ($e->getStatusCode()) {
-                403 => 'wrong_role',
-                404 => 'not_found',
-                405 => 'method_not_allowed',
-                429 => 'rate_limited',
-                default => null,
+            $status = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500;
+            $code = match (true) {
+                $status === 403 => 'wrong_role',
+                $status === 404 => 'not_found',
+                $status === 405 => 'method_not_allowed',
+                $status === 429 => 'rate_limited',
+                $status >= 500 => 'server_error',
+                default => 'bad_request',
             };
 
             /** @var array<string, string> $headers */
-            $headers = array_intersect_key($e->getHeaders(), array_flip(['Retry-After', 'Allow']));
+            $headers = $e instanceof HttpExceptionInterface
+                ? array_intersect_key($e->getHeaders(), array_flip(['Retry-After', 'Allow']))
+                : [];
 
-            return $code === null ? null : Problem::response($e->getStatusCode(), $code, headers: $headers);
+            return Problem::response($status, $code, headers: $headers);
         });
     })->create();

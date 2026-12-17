@@ -22,6 +22,8 @@ final class Problem
         'visit_not_movable' => 'This visit can no longer be changed.',
         'validation_failed' => 'Some of the data is not valid.',
         'rate_limited' => 'Too many requests. Try again in a minute.',
+        'bad_request' => 'This request cannot be handled.',
+        'server_error' => 'Something went wrong on our side.',
     ];
 
     /**
