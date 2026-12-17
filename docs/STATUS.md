@@ -20,6 +20,7 @@ Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates
 ## Decisions
 - GitHub created the first commit on `main` (a stub README). Everything after that reaches `main` through a PR merged by a human.
 - Screenshots of real products stay in `docs/research/private/`. Only written conclusions are published.
+- Everything on GitHub is written in English: docs, code, comments, commits, issues, PRs and evidence. Chat with the agent may be in Spanish; nothing from it is published in Spanish.
 
 ## Environment (checked 2026-12-17)
 - PHP and Composer: not installed. Needs approval before installing (Phase 1, step 0).
