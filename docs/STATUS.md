@@ -2,7 +2,7 @@
 
 Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates it).
 
-**Current phase:** 0 is done once its PR is merged. Next is Phase 1, in a new session.
+**Current phase:** 0 is done. Next is Phase 1, in a new session.
 **Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
 
 ## Done
@@ -24,6 +24,9 @@ Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates
 - Everything on GitHub is written in English: docs, code, comments, commits, issues, PRs and evidence. Chat with the agent may be in Spanish; nothing from it is published in Spanish.
 - Initiative: a pro who cannot make a visit sees the customer's service window and offers up to three dates with the real reason. The customer picks one or asks for another pro.
 - Metric: share of moved visits completed within 7 days of the original date. Guardrail: median time from proposal to confirmed date.
+- A new feature is built on top of the handshake: the **scheduling assistant** (option F in the notes). It prepares a change through the same API as the buttons, and the customer confirms it.
+- Proposed ticket order, to be approved in Phase 1: (1) API for proposals, (2) customer picks a date, (3) scheduling assistant with evals, (4) pro proposes dates, (5) unanswered proposals expire. An MCP server for outside assistants is a bonus.
+- Tickets 1 and 2 are the minimum demo for Sunday. Ticket 3 is the next priority, ahead of 4 and 5, because it is the new feature to show.
 - Analytics events use Segment-style names ("Reschedule Proposed") and carry a `brand` property, so one platform can serve several brands.
 - Two short artifacts are added to the deliverables: a runbook for the feature, and a one-page post-launch review template (did the metric move, 2 to 4 weeks after release).
 
@@ -34,6 +37,8 @@ Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates
 - This repo belongs to the `isaimartinez` account, which is not the active `gh` account on this machine. Prefix commands with `GH_TOKEN=$(gh auth token --user isaimartinez)`.
 
 ## Open questions
+- The assistant needs a model API key, created and paid for by the project owner and kept in `.env`. Tests and CI use a fake model, so they need no key. Evals use the real one.
+- The pass bar for the assistant's evals. To set in the system design, before the first run.
 - What the customer sees when a pro moves a visit is unverified: it is described in the pro help center, but no screen was found.
 - Reschedule handshake: what happens if the customer does not answer, and whether moves inside their window need approval. To settle in the system design.
 - How to select the right `gh` account automatically without weakening the Phase 1 deny rules: a `GH_TOKEN=...` prefix may stop a `gh pr merge*` pattern from matching. The hook must cover that case and be tested against it.

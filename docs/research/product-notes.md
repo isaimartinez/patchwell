@@ -95,6 +95,21 @@ Eight of the 90 describe trouble tied to a reschedule or a customer cancellation
 | 7 | Customers report long grass fees after the platform's own delays | 4 of the 110 reviews say they were charged or asked to pay one; one was later refunded | Medium, self-reported |
 | 8 | Moving a visit for rain can lower a pro's completion rate, and so can a customer cancelling the service | Pro help center (weather and tier articles), matching the pro reviews | High |
 
+## Where the product is heading
+
+The sections above describe what hurts today. This one looks at what the company says it will build, from its public job postings, and at what a competitor already shipped.
+
+| Signal | Source | Confidence |
+| --- | --- | --- |
+| The customer app, pro onboarding and job distribution were rebuilt over the last two years. Next: more service categories, dynamic pricing and AI features at scale | Quality engineer posting, official careers site, open on 2026-12-17 | High |
+| AI agents that act, not only answer: skip, reschedule or book inside a conversation, hand off to a person, and accept requests from a customer's own assistant. Errors on reschedules, skips and bookings must stay under a set bar | AI agents product manager posting, read on Built In, which removed it on 2026-11-16 | Medium: the role may be filled or changed |
+| Scheduling is a named problem: customers try to skip or reschedule a visit and get it wrong | Consumer experience product manager posting, dated 2026-12-02, read on an aggregator | Medium |
+| Nobody formally owns whether visits are completed on time. A new role will | Service delivery operations posting, official careers site, open on 2026-12-17 | High |
+| Cross-sell runs on a recommendation model that already exists | Data scientist posting, official careers site, open on 2026-12-17 | High |
+| Angi launched an app inside ChatGPT on 2026-03-04. The announcement covers finding and hiring a pro, and says nothing about managing a visit that is already booked | Angi press release | High |
+
+**What users say about AI.** No review asking for an assistant was found. In the 780 saved reviews, 6 complain about automated or AI support (4 customers, 2 pros), all with one star: it went in circles or did not address the problem. The case for an assistant comes from the company's direction, not from user demand.
+
 ## Opportunities
 
 | | Opportunity | Metric it would move | Side | Size |
@@ -104,8 +119,9 @@ Eight of the 90 describe trouble tied to a reschedule or a customer cancellation
 | C | **Fair reliability score.** Excuse verified reasons (rain, customer cancellation, locked gate) and show pros how each job counted | Pro acceptance rate and 90-day pro retention | Pro | M |
 | D | **Day-before confirmation with a backup pro.** An unconfirmed visit is offered to other pros before the customer is let down | No-show rate, first-visit completion | Both | L |
 | E | **Long grass fee protection.** Waive the fee when the delay came from the platform or the pro | Fee disputes, first-month cancellations | Both | S |
+| F | **Scheduling assistant (new feature).** The customer says what they need in their own words. The assistant finds dates that work for both sides and prepares the change, and the customer confirms with one tap | Share of schedule changes completed without a person; guardrail: wrong changes | Both | M on its own, S on top of A |
 
-## Recommendation: A, the reschedule handshake
+## Recommendation: A, the reschedule handshake, then F on top of it
 
 - **It targets the most common complaint** in the sample, and the same event hurts both sides: the customer gets a date they did not choose, and the pro loses standing for guessing wrong.
 - **It extends a pattern users already know** from the long grass flow, so it is a smaller bet than it looks.
@@ -116,6 +132,16 @@ Eight of the 90 describe trouble tied to a reschedule or a customer cancellation
   3. API: a queued job expires unanswered proposals and notifies both sides.
   4. Mobile, pro: see the customer's window, propose dates, follow the outcome.
 - **The metric comes from events**, with one SQL query. Demo numbers will come from seeded data and will be labeled that way.
+
+### The new feature: F, the scheduling assistant
+A fixes the rules for moving a visit. F is a new way to use them, and it is where the product is heading.
+
+- **Example.** A customer writes "I can't do Thursday, the weekend is better". The assistant reads the visit, checks the dates that work for the pro, and shows a card with the exact change. Nothing happens until the customer taps confirm.
+- **It calls the same API as the buttons.** The model has no path of its own to the data, so permissions, states and idempotency hold even when it is wrong.
+- **It answers the six complaints.** It always shows the exact change before making it, offers a person at any point, and passes the context along.
+- **It is tested with evals.** About 20 fixed conversations, scored on whether the prepared change is right. They include vague dates, past dates, a visit that belongs to someone else, an angry customer, and instructions hidden in a pro's note. The bar is set before the first run.
+- **It can be turned off.** A feature flag hides it, and the buttons from A keep working.
+- **Later:** the same tools can be exposed through an MCP server, so a customer's own assistant can use them.
 
 **What it does not solve:** pros who vanish without saying anything. That is D, and it can build on the same states later.
 
@@ -129,5 +155,7 @@ Eight of the 90 describe trouble tied to a reschedule or a customer cancellation
 - LawnStarter help center: [appointments](https://support.lawnstarter.com/hc/en-us/articles/24388025160338--Customer-Appointment-FAQs), [scheduling](https://support.lawnstarter.com/hc/en-us/articles/24388859261202--Customer-Scheduling-FAQs), [changing a schedule](https://support.lawnstarter.com/hc/en-us/articles/24340656902674--Customer-How-to-Change-Upcoming-Service-Schedules), [policies](https://support.lawnstarter.com/hc/en-us/articles/24262731140498--Customer-Customer-Policy-FAQs), [fees](https://support.lawnstarter.com/hc/en-us/articles/24416094582162--Customer-Fee-FAQs)
 - LawnStarter for pros: [help center](https://pro.help-center.guide/), [notifying customers of a reschedule](https://pro.help-center.guide/help-center/notifying-customers-of-a-reschedule/), [reschedule reasons](https://pro.help-center.guide/help-center/choosing-the-right-reschedule-reason/), [weather](https://pro.help-center.guide/help-center/deciding-whether-to-reschedule-for-weather/), [tiers](https://pro.help-center.guide/help-center/tier-progression-roadmap-personalized-how-to-reach-gold/), [walkthrough video](https://www.youtube.com/watch?v=wGweF5kz3SY)
 - [Lawn Love](https://lawnlove.com/) and its [pricing](https://lawnlove.com/pricing), [Home Gnome](https://homegnome.com/)
+- Job postings: [quality engineer](https://apply.workable.com/lawnstarter/j/FB65B0DA30/), [service delivery operations](https://apply.workable.com/lawnstarter/j/41E82625B9/), [data scientist](https://apply.workable.com/lawnstarter/j/4FD2AC1C50/), [AI agents product manager](https://builtin.com/job/lead-product-manager-ai-agents/11995960), [consumer experience product manager](https://freehire.me/jobs/lead-product-manager-consumer-experience-lawnstarter-7wfzef55)
+- Angi: [ChatGPT app announcement](https://www.globenewswire.com/news-release/2026/03/04/3249401/0/en/Angi-Launches-the-Angi-App-in-ChatGPT.html)
 - App Store: [customer app](https://apps.apple.com/us/app/lawnstarter/id968630246), [pro app](https://apps.apple.com/us/app/id963343083)
 - Google Play: [customer app](https://play.google.com/store/apps/details?id=com.lawnstarter.lawnstarter), [pro app](https://play.google.com/store/apps/details?id=com.lawnstarter.pros)
