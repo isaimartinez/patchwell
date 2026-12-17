@@ -1,0 +1,34 @@
+# Status
+
+Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates it).
+
+**Current phase:** 0, product research (not started)
+**Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
+
+## Done
+- Repository created. Fictional brand chosen: **Patchwell**.
+- `.gitignore` excludes `docs/research/private/` and `.env` files.
+
+## Pending
+- Phase 0: product research, then pick one initiative.
+- Phase 1: environment, scaffold, system design, guardrails, quality gate, tickets.
+- Phase 2: skills, subagents, skill evals.
+- Phase 3: build the initiative, ticket by ticket.
+- Phase 4: README.
+- Phase 5: video script.
+
+## Decisions
+- GitHub created the first commit on `main` (a stub README). Everything after that reaches `main` through a PR merged by a human.
+- Screenshots of real products stay in `docs/research/private/`. Only written conclusions are published.
+
+## Environment (checked 2026-12-17)
+- PHP and Composer: not installed. Needs approval before installing (Phase 1, step 0).
+- Node: 23.11.0, 24.24.0 and 25.2.1 are available through asdf, but none is selected, so `node` fails until a `.tool-versions` file is added.
+- GitHub CLI 2.71.2, git 2.54.0.
+- This repo belongs to the `isaimartinez` account, which is not the active `gh` account on this machine. Prefix commands with `GH_TOKEN=$(gh auth token --user isaimartinez)`.
+
+## Open questions
+- How to select the right `gh` account automatically without weakening the Phase 1 deny rules: a `GH_TOKEN=...` prefix may stop a `gh pr merge*` pattern from matching. The hook must cover that case and be tested against it.
+
+## Next step
+- Run Phase 0 and write `docs/research/product-notes.md`.
