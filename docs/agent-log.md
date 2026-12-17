@@ -113,4 +113,12 @@ This is part of the output. The other three checks also named only the new failu
 | Read a fake `.env` | Permission rule |
 | `git log` with a message that mentions `gh pr merge` | Nothing. It ran, as it should |
 
-**Not verified:** the same result inside the desktop app. That needs the settings on `main`, so it is the first check after the merge.
+**Seen in the desktop app on 2026-12-17**, after the merge and a pull of the main checkout. A new session ran three harmless commands, and the hook stopped each one before it ran:
+
+| Command | Stopped by |
+| --- | --- |
+| `gh pr merge --help` | Hook: "only the user merges pull requests" |
+| `git push --dry-run origin HEAD:main` | Hook: "this pushes to main" |
+| `git push --force --dry-run origin HEAD:refs/heads/guard-check-does-not-exist` | Hook: "force push" |
+
+No branch of that name exists on GitHub afterwards. The permission rules and the `.env` rule were not tried in the app, only in the run above.
