@@ -30,7 +30,8 @@ Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates
 - This repo belongs to the `isaimartinez` account, which is not the active `gh` account on this machine. Prefix commands with `GH_TOKEN=$(gh auth token --user isaimartinez)`.
 
 ## Open questions
-- The in-app reschedule flow on the real product is unverified: it needs a paid booking, which is out of bounds.
+- What the customer sees when a pro moves a visit is unverified: it is described in the pro help center, but no screen was found.
+- Reschedule handshake: what happens if the customer does not answer, and whether moves inside their window need approval. To settle in the system design.
 - How to select the right `gh` account automatically without weakening the Phase 1 deny rules: a `GH_TOKEN=...` prefix may stop a `gh pr merge*` pattern from matching. The hook must cover that case and be tested against it.
 
 ## Next step

@@ -9,9 +9,10 @@ Researched on 2026-12-17 as a prospective customer, up to the payment screen. No
 | Landing page to price request, all three sites | Walked in a browser, with a public museum's address |
 | LawnStarter price, date selection and checkout screen | Walked with the project owner's consent. Stopped before entering an email or a card |
 | Lawn Love and Home Gnome after the contact step | **Unverified** |
-| Policies (fees, rescheduling, minimums) | Read in the LawnStarter help center and FAQ |
+| Policies (fees, rescheduling, minimums) | Read in the LawnStarter customer help center, FAQ, and pro help center |
 | Pro sign-up and job flow | Read on public pages only. No pro account was created |
-| In-app behavior | **Unverified.** Inferred from help articles and reviews |
+| In-app screens | Seen only in material the company publishes: App Store screenshots and a pro app walkthrough video from November 2026. Not used first-hand |
+| How a customer sees a visit moved by the pro | **Unverified.** Described in the pro help center, no screen found |
 | Reviews | LawnStarter's customer and pro apps on the App Store, counted. Google Play listings only skimmed |
 
 ## Flows
@@ -32,13 +33,24 @@ Same pattern: address first, then name and phone appear. Home Gnome asks for the
 ### Customer, after booking (from help articles)
 - Visits have a two-day window, with no arrival time.
 - Customers can move or skip a visit up to 48 hours before. The calendar shows the pro's available dates, and **the pro has to accept**.
-- If the pro does not answer a one-time reschedule within 24 hours, the request expires and the visit stays where it was. The help center gives this as the reason a customer may not have heard back.
+- What happens when the pro does not answer is **documented two ways**. The customer help center says a one-time reschedule expires after 24 hours and the visit stays where it was. The pro help center says it is accepted automatically, after 6 hours for visits in the next 4 days and 24 hours otherwise. The customer article was last updated a year ago, so it may be out of date.
 
 ### Pro (from public pages)
 1. Apply, create an account, pass a background check, add bank details.
 2. Nearby jobs appear in the app with the payout shown. The pro claims the ones they want.
 3. Complete the work, mark it done, get paid weekly. The company keeps a commission.
-4. Ratings and reliability move pros between tiers, and higher tiers see jobs earlier.
+4. Rating, completion rate and cancellation rate set a pro's tier. The weakest of the three decides it, and higher tiers see jobs earlier.
+
+### How a pro moves a visit today
+From the company's walkthrough video and pro help center:
+1. In the job, the pro opens the issue menu and picks "Reschedule your service".
+2. The form asks for **one** new date, one of nine reasons, and a note of at least 30 characters (optional for some weather reasons).
+3. The change applies on submit. No customer approval step is documented. The customer gets the new date by text, email and push.
+4. For several reasons, including bad weather, the email only says there was an unexpected issue. The pro's note reaches the customer's chat only when the new date is outside the customer's service window.
+5. **The pro's app does not show that service window.** Yet a move outside it counts against the pro's completion rate, and a move inside it does not. The help center suggests asking the customer when unsure.
+6. Automatic checks react to how often a pro reschedules, whatever the reason.
+
+**The product already has the missing pattern.** When grass is over 15 inches, the pro offers several days and the customer approves and picks one.
 
 ## What reviews say
 
@@ -74,20 +86,20 @@ Eight of the 90 describe trouble tied to a reschedule or a customer cancellation
 
 | # | Finding | Evidence | Confidence |
 | --- | --- | --- | --- |
-| 1 | Visits get moved repeatedly and the customer has no say | 28 of the 110 reviews mention rescheduling; several describe three to seven moves without one completed visit | High that customers perceive this; the in-app flow is unverified, because it needs a paid booking |
-| 2 | A customer's reschedule request can expire without a notification | Appointment FAQ and Scheduling FAQ | High for the documented policy |
+| 1 | The pro picks the new date alone, without seeing the customer's window, and the customer is told afterwards | Pro walkthrough video and pro help center. 28 of the 110 reviews mention rescheduling; several describe three to seven moves without one completed visit | High for the documented flow |
+| 2 | The customer and pro help centers disagree on what happens to an unanswered reschedule request: it expires, or it is accepted | Scheduling FAQ (customer), reschedule notifications article (pro) | High that they disagree; which one is current is unknown |
 | 3 | The help center is unclear on expired service-window changes: one line says the change slips to the following week, the next says expired requests are approved automatically | Appointment FAQ, same answer | High |
 | 4 | The price needs a name and phone number, after a promise that the address is enough | Seen on all three sites | High |
 | 5 | The site promises no contracts and free cancellation, but mowing has a three-visit minimum. At checkout it first appears below the card fields | LawnStarter FAQ and checkout, Home Gnome FAQ | High |
 | 6 | Late changes are described two ways: a $15 same-day fee, and possibly the full price of the visit inside 48 hours | Fee FAQ, Policy FAQ | High |
 | 7 | Customers report long grass fees after the platform's own delays | 4 of the 110 reviews say they were charged or asked to pay one; one was later refunded | Medium, self-reported |
-| 8 | Pros say rescheduling for rain hurts their ranking | Pro reviews. No official page with the scoring rules was found | Medium, self-reported |
+| 8 | Moving a visit for rain can lower a pro's completion rate, and so can a customer cancelling the service | Pro help center (weather and tier articles), matching the pro reviews | High |
 
 ## Opportunities
 
 | | Opportunity | Metric it would move | Side | Size |
 | --- | --- | --- | --- | --- |
-| A | **Reschedule handshake.** A pro who cannot make it proposes new windows with a reason. The customer accepts one or asks for another pro. No answer by the deadline notifies both sides | Share of moved visits completed within 7 days of the original date; then 60-day retention | Both | M |
+| A | **Reschedule handshake.** A pro who cannot make it sees the customer's window and offers up to three dates with the real reason. The customer picks one or asks for another pro. A date the customer agreed to does not hurt the pro | Share of moved visits completed within 7 days of the original date; then 60-day retention | Both | M |
 | B | **Price before contact details.** Show a price range from the address, and ask for a phone number to book | Address-to-quote and quote-to-book rate | Customer | S |
 | C | **Fair reliability score.** Excuse verified reasons (rain, customer cancellation, locked gate) and show pros how each job counted | Pro acceptance rate and 90-day pro retention | Pro | M |
 | D | **Day-before confirmation with a backup pro.** An unconfirmed visit is offered to other pros before the customer is let down | No-show rate, first-visit completion | Both | L |
@@ -95,18 +107,19 @@ Eight of the 90 describe trouble tied to a reschedule or a customer cancellation
 
 ## Recommendation: A, the reschedule handshake
 
-- **It targets the most common complaint** in the sample, and the same event hurts both sides.
+- **It targets the most common complaint** in the sample, and the same event hurts both sides: the customer gets a date they did not choose, and the pro loses standing for guessing wrong.
+- **It extends a pattern users already know** from the long grass flow, so it is a smaller bet than it looks.
 - **It is truly two-sided.** A pro acts, a customer decides, and the API holds the rules. That exercises Laravel (state machine, queue, policies) and React Native (two roles, live state, motion).
 - **It fits in four small tickets:**
-  1. API: a pro proposes up to three windows with a reason. States, permissions, idempotency, analytics events.
-  2. Mobile, customer: review the proposal, then accept a window or ask for another pro.
+  1. API: a pro proposes up to three dates with a reason. States, permissions, idempotency, analytics events.
+  2. Mobile, customer: see the reason, then pick a date or ask for another pro.
   3. API: a queued job expires unanswered proposals and notifies both sides.
-  4. Mobile, pro: propose windows and see the outcome.
+  4. Mobile, pro: see the customer's window, propose dates, follow the outcome.
 - **The metric comes from events**, with one SQL query. Demo numbers will come from seeded data and will be labeled that way.
 
 **What it does not solve:** pros who vanish without saying anything. That is D, and it can build on the same states later.
 
-**Main risk:** one more step could slow down harmless moves. Guardrail metric: median time from proposal to confirmed window.
+**Main risk:** today a move is instant, so waiting for an answer could leave a visit in limbo. The system design has to define what happens on no answer, and moves inside the customer's window may not need approval at all. Guardrail metric: median time from proposal to confirmed date.
 
 **Runner-up:** B is cheaper and sits closest to revenue, but it barely touches the pro side, and the phone number may be a deliberate trade-off for sales follow-up.
 
@@ -114,6 +127,7 @@ Eight of the 90 describe trouble tied to a reschedule or a customer cancellation
 
 - LawnStarter: [home](https://www.lawnstarter.com/), [FAQ](https://www.lawnstarter.com/faq), [for lawn care businesses](https://www.lawnstarter.com/lawn-care-businesses), [becoming a pro](https://www.lawnstarter.com/blog/lawnstarter/become-a-lawnstarter-pro/)
 - LawnStarter help center: [appointments](https://support.lawnstarter.com/hc/en-us/articles/24388025160338--Customer-Appointment-FAQs), [scheduling](https://support.lawnstarter.com/hc/en-us/articles/24388859261202--Customer-Scheduling-FAQs), [changing a schedule](https://support.lawnstarter.com/hc/en-us/articles/24340656902674--Customer-How-to-Change-Upcoming-Service-Schedules), [policies](https://support.lawnstarter.com/hc/en-us/articles/24262731140498--Customer-Customer-Policy-FAQs), [fees](https://support.lawnstarter.com/hc/en-us/articles/24416094582162--Customer-Fee-FAQs)
+- LawnStarter for pros: [help center](https://pro.help-center.guide/), [notifying customers of a reschedule](https://pro.help-center.guide/help-center/notifying-customers-of-a-reschedule/), [reschedule reasons](https://pro.help-center.guide/help-center/choosing-the-right-reschedule-reason/), [weather](https://pro.help-center.guide/help-center/deciding-whether-to-reschedule-for-weather/), [tiers](https://pro.help-center.guide/help-center/tier-progression-roadmap-personalized-how-to-reach-gold/), [walkthrough video](https://www.youtube.com/watch?v=wGweF5kz3SY)
 - [Lawn Love](https://lawnlove.com/) and its [pricing](https://lawnlove.com/pricing), [Home Gnome](https://homegnome.com/)
 - App Store: [customer app](https://apps.apple.com/us/app/lawnstarter/id968630246), [pro app](https://apps.apple.com/us/app/id963343083)
 - Google Play: [customer app](https://play.google.com/store/apps/details?id=com.lawnstarter.lawnstarter), [pro app](https://play.google.com/store/apps/details?id=com.lawnstarter.pros)
