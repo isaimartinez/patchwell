@@ -108,7 +108,6 @@ for (const token of tokens) {
 const fill = {
   FONTS: fonts,
   HASH: hash,
-  DATE: source.match(/\*\*Date:\*\* (\S+)/)[1],
   STATUS: source.match(/\*\*Status:\*\* (.+)/)[1],
   BUILDS_ON: link(inline(source.match(/\*\*Builds on:\*\* (.+)/)[1])),
   NAV: sections.map((s) => `<a href="#${s.id}">${s.title}</a>`).join(''),

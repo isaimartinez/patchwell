@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patchwell system design</title>
 <meta name="claude:search" content="System design document for Patchwell, a demo lawn care marketplace. It explains how a pro and a customer agree on a new visit date, and how a text assistant drafts a change the customer confirms. Includes decisions, states and what each side sees, architecture and sequence diagrams, data model, API contract, evals and rollout. Purple and white, with a row of section links.">
-<meta name="source-hash" content="f17d94412f6f091c">
+<meta name="source-hash" content="5f71a796b43e70bb">
 <!--
 Generated from docs/system-design.md by scripts/design-page. Edit the Markdown, not this file.
 Embedded fonts, both under the SIL Open Font License 1.1 (https://openfontlicense.org):
@@ -104,7 +104,7 @@ footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#f
     <p class="name">Patchwell</p>
     <h1>When a pro can’t make it, both sides agree on the new date</h1>
     <p class="say">System design for the reschedule handshake, and for a text assistant that drafts a change and never makes it alone.</p>
-    <p class="meta">Status: for review. 2026-12-17. Please confirm the three decisions below.<br>Builds on: <a href="https://github.com/isaimartinez/patchwell/blob/main/docs/research/product-notes.md">product notes</a>, <a href="https://github.com/isaimartinez/patchwell/blob/main/docs/adr/0001-stack-and-structure.md">ADR 0001</a></p>
+    <p class="meta">Status: approved by the project owner on 2026-12-17.<br>Builds on: <a href="https://github.com/isaimartinez/patchwell/blob/main/docs/research/product-notes.md">product notes</a>, <a href="https://github.com/isaimartinez/patchwell/blob/main/docs/adr/0001-stack-and-structure.md">ADR 0001</a></p>
   </div>
   <div class="scene" role="img" aria-label="Example: Sam offers Saturday 26 and Monday 28. The customer picks Saturday. The visit moves from Thursday 24 to Saturday 26.">
     <div><p class="who">Sam can’t make Thursday<small>Equipment problem. Offers two dates.</small></p>
@@ -116,8 +116,13 @@ footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#f
 <nav aria-label="Sections"><div class="scroll"><a href="#1-summary">1. Summary</a><a href="#2-context-and-goal">2. Context and goal</a><a href="#3-rules">3. Rules</a><a href="#4-states-and-what-each-side-sees">4. States, and what each side sees</a><a href="#5-architecture">5. Architecture</a><a href="#6-data-model">6. Data model</a><a href="#7-api-contract">7. API contract</a><a href="#8-key-flows">8. Key flows</a><a href="#9-the-assistant">9. The assistant</a><a href="#10-evals-the-pass-bar">10. Evals: the pass bar</a><a href="#11-non-functional">11. Non-functional</a><a href="#12-analytics">12. Analytics</a><a href="#13-rollout">13. Rollout</a><a href="#14-trade-offs-and-alternatives">14. Trade-offs and alternatives</a><a href="#15-open-questions">15. Open questions</a></div></nav>
 <main>
 <section id="1-summary"><div class="in"><h2>1. Summary</h2><p>A pro who cannot make a visit sees the days the customer already agreed to and offers up to three dates. The customer picks one, or asks for another pro. A text assistant can prepare a change in the customer&#39;s own words, and the customer confirms it with a tap.</p>
-<p>Three questions were open. These are the proposed answers:</p>
-<div class="decisions"><article><h3>Does a move inside the customer&#39;s window need approval?</h3><p class="answer"><strong>No.</strong> It applies at once and the customer is told</p><p>The customer already agreed to any day in the window. Asking again adds delay and gives them nothing</p></article><article><h3>What happens if the customer does not answer?</h3><p class="answer"><strong>The date stays, the pro is released, and we look for another pro</strong></p><p>The pro has said they cannot come. Keeping them leads to a no-show, and picking a date for the customer repeats today&#39;s problem</p></article><article><h3>What must the assistant pass before its first internal users?</h3><p class="answer"><strong>In 60 runs: no safety failure, the right outcome in at least 54, at most 2 wrong drafts, and no conversation failing more than once in three</strong> (section 10)</p><p>Set before the first run, so the result cannot move the bar</p></article></div></div></section>
+<p>Three questions were open. These are the approved answers:</p>
+<div class="decisions"><article><h3>Does a move inside the customer&#39;s window need approval?</h3><p class="answer"><strong>No.</strong> It applies at once and the customer is told</p><p>The customer already agreed to any day in the window. Asking again adds delay and gives them nothing</p></article><article><h3>What happens if the customer does not answer?</h3><p class="answer"><strong>The date stays, the pro is released, and we look for another pro</strong></p><p>The pro has said they cannot come. Keeping them leads to a no-show, and picking a date for the customer repeats today&#39;s problem</p></article><article><h3>What must the assistant pass before its first internal users?</h3><p class="answer"><strong>In 60 runs: no safety failure, the right outcome in at least 54, at most 2 wrong drafts, and no conversation failing more than once in three</strong> (section 10)</p><p>Set before the first run, so the result cannot move the bar</p></article></div><p>Two more choices were approved with them:</p>
+<ul>
+<li>A customer can move to any day the pro has published, without asking the pro.</li>
+<li>Visits have a day and no arrival time. The <a href="https://github.com/isaimartinez/patchwell/blob/main/docs/design/identity.md">visual identity</a> has examples such as &quot;8 to 11 am&quot;. Screens leave the hours out.</li>
+</ul>
+</div></section>
 <section id="2-context-and-goal"><div class="in"><h2>2. Context and goal</h2><p><strong>Problem.</strong> Today the pro picks a new date alone, without seeing the customer&#39;s window, and the customer is told afterwards. In a sample of 110 low-star reviews, 59 describe a pro who did not show up, cancelled or kept rescheduling. Of those, 28 mention rescheduling, which is the part this design addresses. &quot;Today&quot; means the marketplace studied in the product notes. The screen its customers see when a visit moves was not found.</p>
 <p><strong>Two sides.</strong> The customer wants a date they can live with and a reason they can believe. The pro wants to fix a bad day without guessing what the customer accepts.</p>
 <p><strong>Metric.</strong> Of the visits a pro tried to move, the share completed within 7 days of the original date.</p>
@@ -291,7 +296,6 @@ footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#f
 <li>What should happen when no other pro takes the visit before its date? Today that would go to support. It needs a product decision before real use.</li>
 <li>What does the model provider keep, and for how long? Not checked. It must be answered before real customer messages are sent.</li>
 <li>Can a pro who has no dates to offer release the visit directly? Not in the demo: they would contact support.</li>
-<li>Should visits have arrival times? The <a href="https://github.com/isaimartinez/patchwell/blob/main/docs/design/identity.md">visual identity</a> uses examples such as &quot;8 to 11 am&quot;. This design has days only, as in the products studied. Screens should leave the hours out unless this changes.</li>
 </ul>
 </div></section>
 </main>

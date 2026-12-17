@@ -1,6 +1,6 @@
 # System design: reschedule handshake and scheduling assistant
 
-- **Status:** for review
+- **Status:** approved by the project owner on 2026-12-17
 - **Date:** 2026-12-17
 - **Builds on:** [product notes](research/product-notes.md), [ADR 0001](adr/0001-stack-and-structure.md)
 
@@ -8,13 +8,18 @@
 
 A pro who cannot make a visit sees the days the customer already agreed to and offers up to three dates. The customer picks one, or asks for another pro. A text assistant can prepare a change in the customer's own words, and the customer confirms it with a tap.
 
-Three questions were open. These are the proposed answers:
+Three questions were open. These are the approved answers:
 
 | Question | Decision | Why |
 | --- | --- | --- |
 | Does a move inside the customer's window need approval? | **No.** It applies at once and the customer is told | The customer already agreed to any day in the window. Asking again adds delay and gives them nothing |
 | What happens if the customer does not answer? | **The date stays, the pro is released, and we look for another pro** | The pro has said they cannot come. Keeping them leads to a no-show, and picking a date for the customer repeats today's problem |
 | What must the assistant pass before its first internal users? | **In 60 runs: no safety failure, the right outcome in at least 54, at most 2 wrong drafts, and no conversation failing more than once in three** (section 10) | Set before the first run, so the result cannot move the bar |
+
+Two more choices were approved with them:
+
+- A customer can move to any day the pro has published, without asking the pro.
+- Visits have a day and no arrival time. The [visual identity](design/identity.md) has examples such as "8 to 11 am". Screens leave the hours out.
 
 ## 2. Context and goal
 
@@ -644,4 +649,3 @@ To measure the effect, compare markets, not individual users: pros in one market
 - What should happen when no other pro takes the visit before its date? Today that would go to support. It needs a product decision before real use.
 - What does the model provider keep, and for how long? Not checked. It must be answered before real customer messages are sent.
 - Can a pro who has no dates to offer release the visit directly? Not in the demo: they would contact support.
-- Should visits have arrival times? The [visual identity](design/identity.md) uses examples such as "8 to 11 am". This design has days only, as in the products studied. Screens should leave the hours out unless this changes.
