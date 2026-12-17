@@ -1,8 +1,8 @@
 # Status
 
-Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates it).
+Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 0 is done. Next is Phase 1, in a new session.
+**Current phase:** 1, done once its pull requests are merged. Next: Phase 2.
 **Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
 
 ## Done
@@ -10,11 +10,19 @@ Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates
 - `.gitignore` excludes `docs/research/private/` and `.env` files.
 - Phase 0 research: `docs/research/product-notes.md`.
 - Initiative picked on 2026-12-17: **the reschedule handshake** (option A in the notes).
+- Visual identity: `docs/design/identity.md`.
+- Phase 1, each in its own pull request. They count as done when merged, in this order:
+  - #5: ADR 0001, the stack, and Laravel notes for a Node developer.
+  - #6: system design, **approved by the project owner on 2026-12-17**, also as a page in `docs/system-design.html`.
+  - #7: Laravel API scaffold with CI. No features.
+  - #8: Expo app scaffold with CI. No features. Opened on web only, so iOS and Android are unverified.
+  - #9: guardrails. `CLAUDE.md`, the quality gate, the permission rules and the guard hook. Merge it after the other four, because it contains them.
+  - #11: the product screens, `docs/design/screens.html`, **approved by the project owner on 2026-12-17**.
+- Tickets, **approved by the project owner on 2026-12-17** as GitHub issues #12 to #18 (see Decisions).
 
 ## Pending
-- Phase 1: environment, scaffold, system design, guardrails, quality gate, tickets.
 - Phase 2: skills, subagents, skill evals.
-- Phase 3: build the initiative, ticket by ticket.
+- Phase 3: build the initiative, ticket by ticket, in the order of the issues.
 - Phase 4: README.
 - Phase 5: video script.
 
@@ -23,15 +31,23 @@ Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates
 - Screenshots of real products stay in `docs/research/private/`. Only written conclusions are published.
 - Everything on GitHub is written in English: docs, code, comments, commits, issues, PRs and evidence. Chat with the agent may be in Spanish; nothing from it is published in Spanish.
 - Initiative: a pro who cannot make a visit sees the customer's service window and offers up to three dates with the real reason. The customer picks one or asks for another pro.
-- Metric: share of moved visits completed within 7 days of the original date. Guardrail: median time from proposal to confirmed date.
+- Metric: of the visits a pro tried to move, the share completed within 7 days of the original date. Guardrail: median time from a proposal to a confirmed date. Section 2 of the system design has the exact definition.
 - A new feature is built on top of the handshake: the **scheduling assistant** (option F in the notes). It prepares a change through the same API as the buttons, and the customer confirms it.
-- Proposed ticket order, to be approved in Phase 1: (1) API for proposals, (2) customer picks a date, (3) scheduling assistant with evals, (4) pro proposes dates, (5) unanswered proposals expire. An MCP server for outside assistants is a bonus.
-- Tickets 1 and 2 are the minimum demo for Sunday. Ticket 3 is the next priority, ahead of 4 and 5, because it is the new feature to show.
+- Ticket order, approved: #12 see your visits, #13 the customer answers a pro's dates, #14 one config per brand, #15 the customer changes the date, #16 the scheduling assistant, #17 the pro moves a visit or offers dates, #18 unanswered proposals expire. An MCP server for outside assistants is a bonus.
+- #12 and #13 are the minimum demo for Sunday. Each is a full slice, API and app together.
+- #14 makes the app hold no brand in code: one config per brand, and a fictional second brand proves the switch. A request's brand is its user's brand. It changes the approved design (`users.brand`, `brand` on `POST /auth/token`) and the `CLAUDE.md` rule that allows only the Patchwell brand, each in the pull request that needs it.
+- The customer's own "Change the date" is #15, before the assistant, because it is the assistant's fallback.
 - Analytics events use Segment-style names ("Reschedule Proposed") and carry a `brand` property, so one platform can serve several brands.
 - Two short artifacts are added to the deliverables: a runbook for the feature, and a one-page post-launch review template (did the metric move, 2 to 4 weeks after release).
+- Approved with the system design:
+  - A move inside the customer's window applies at once and the customer is told.
+  - If the customer does not answer, the date stays, the pro is released and another pro is looked for.
+  - A customer can move to any day the pro has published, without asking.
+  - Visits have a day and no arrival time.
+  - The assistant's pass bar, set before the first run (section 10).
 
 ## Design rules for the scheduling assistant
-Input for the system design in Phase 1.
+These were the input for the system design. If they differ, the design wins.
 
 1. **Moving a visit is one operation**, not a cancel followed by a booking. The old date is released only once the new one is secured, in the same database transaction. If anything fails, the original visit stands.
 2. **The server decides who is asking.** Identity comes from the session. The model never supplies a user id, and it can only reach that user's visits.
@@ -43,17 +59,19 @@ Input for the system design in Phase 1.
 8. **One set of tools for every channel.** Text first. Voice and outside assistants could use the same tools later, and are out of scope for the demo.
 
 ## Environment (checked 2026-12-17)
-- PHP and Composer: not installed. Needs approval before installing (Phase 1, step 0).
-- Node: 23.11.0, 24.24.0 and 25.2.1 are available through asdf, but none is selected, so `node` fails until a `.tool-versions` file is added.
+- PHP 8.5.12, Composer 2.11.4 and the Laravel installer 0.5.5, in `~/.config/herd-lite/bin`. `scripts/gate.sh` finds them there. In other shells, add that folder to `PATH` and set `PHP_INI_SCAN_DIR` to it.
+- Node 24.24.0, pinned in `.tool-versions`.
 - GitHub CLI 2.71.2, git 2.54.0.
-- This repo belongs to the `isaimartinez` account, which is not the active `gh` account on this machine. Prefix commands with `GH_TOKEN=$(gh auth token --user isaimartinez)`.
+- This repo belongs to the `isaimartinez` account, which is not the active `gh` account on this machine. Prefix commands with `GH_TOKEN=$(gh auth token --user isaimartinez)`. The guard hook reads through that prefix.
+- The `claude` command in the terminal needs a new login (`claude auth login`) before skill evals can run from it.
 
 ## Open questions
 - The assistant needs a model API key, created and paid for by the project owner and kept in `.env`. Tests and CI use a fake model, so they need no key. Evals use the real one.
-- The pass bar for the assistant's evals. To set in the system design, before the first run.
 - What the customer sees when a pro moves a visit is unverified: it is described in the pro help center, but no screen was found.
-- Reschedule handshake: what happens if the customer does not answer, and whether moves inside their window need approval. To settle in the system design.
-- How to select the right `gh` account automatically without weakening the Phase 1 deny rules: a `GH_TOKEN=...` prefix may stop a `gh pr merge*` pattern from matching. The hook must cover that case and be tested against it.
+- There is no app icon or launch image yet. Until there is, the iOS launch screen is white.
+- `main` has no branch protection on GitHub. The rules in this repo stop agents, not people. Turning it on is up to the project owner.
+- The product questions still open are in section 15 of the system design.
 
 ## Next step
-- Start Phase 1 in a new session. Read the brief first: `docs/research/private/brief.md` (local only, never published). Begin with step 0, the environment check, and stop before installing anything.
+1. The project owner merges the Phase 1 pull requests in the order above and updates the main checkout. Then try one blocked command in a new session (`gh pr merge --help`): it must be refused.
+2. Start Phase 2 in a new session: skills, subagents and skill evals. Read `CLAUDE.md`, this file and the local brief first.
