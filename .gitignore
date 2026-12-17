@@ -1,0 +1,29 @@
+# Private research material: never published (screenshots of real products, brief)
+docs/research/private/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+vendor/
+dist/
+build/
+coverage/
+.expo/
+
+# Local databases and logs
+*.sqlite
+*.sqlite-journal
+*.log
+
+# Local agent settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
