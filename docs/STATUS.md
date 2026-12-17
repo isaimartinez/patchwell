@@ -2,15 +2,16 @@
 
 Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates it).
 
-**Current phase:** 0, product research (not started)
+**Current phase:** 0, product research (written, waiting for the initiative to be picked)
 **Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
 
 ## Done
 - Repository created. Fictional brand chosen: **Patchwell**.
 - `.gitignore` excludes `docs/research/private/` and `.env` files.
+- Phase 0 research: `docs/research/product-notes.md`. Recommended initiative: the reschedule handshake (option A).
 
 ## Pending
-- Phase 0: product research, then pick one initiative.
+- Phase 0: a human picks the initiative.
 - Phase 1: environment, scaffold, system design, guardrails, quality gate, tickets.
 - Phase 2: skills, subagents, skill evals.
 - Phase 3: build the initiative, ticket by ticket.
@@ -29,7 +30,8 @@ Every session starts by reading this file (and `CLAUDE.md`, once Phase 1 creates
 - This repo belongs to the `isaimartinez` account, which is not the active `gh` account on this machine. Prefix commands with `GH_TOKEN=$(gh auth token --user isaimartinez)`.
 
 ## Open questions
+- Price, date selection and checkout on the real sites are unverified: they need a name and phone number, and using personal data needs approval first.
 - How to select the right `gh` account automatically without weakening the Phase 1 deny rules: a `GH_TOKEN=...` prefix may stop a `gh pr merge*` pattern from matching. The hook must cover that case and be tested against it.
 
 ## Next step
-- Run Phase 0 and write `docs/research/product-notes.md`.
+- Pick the initiative, then start Phase 1 in a new session. The full brief is in `docs/research/private/brief.md` (local only).
