@@ -2,7 +2,7 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 1, almost done. Left: approve the screens, then draft and approve the tickets.
+**Current phase:** 1, done once its pull requests are merged. Next: Phase 2.
 **Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
 
 ## Done
@@ -16,12 +16,13 @@ Every session starts by reading this file and `CLAUDE.md`.
   - #6: system design, **approved by the project owner on 2026-12-17**, also as a page in `docs/system-design.html`.
   - #7: Laravel API scaffold with CI. No features.
   - #8: Expo app scaffold with CI. No features. Opened on web only, so iOS and Android are unverified.
-  - #9: guardrails. `CLAUDE.md`, the quality gate, the permission rules and the guard hook. Merge it last, because it contains the other four.
+  - #9: guardrails. `CLAUDE.md`, the quality gate, the permission rules and the guard hook. Merge it after the other four, because it contains them.
+  - #11: the product screens, `docs/design/screens.html`, **approved by the project owner on 2026-12-17**.
+- Tickets, **approved by the project owner on 2026-12-17** as GitHub issues #12 to #18 (see Decisions).
 
 ## Pending
-- Phase 1: tickets. They wait until the product screens are approved.
 - Phase 2: skills, subagents, skill evals.
-- Phase 3: build the initiative, ticket by ticket.
+- Phase 3: build the initiative, ticket by ticket, in the order of the issues.
 - Phase 4: README.
 - Phase 5: video script.
 
@@ -32,8 +33,10 @@ Every session starts by reading this file and `CLAUDE.md`.
 - Initiative: a pro who cannot make a visit sees the customer's service window and offers up to three dates with the real reason. The customer picks one or asks for another pro.
 - Metric: of the visits a pro tried to move, the share completed within 7 days of the original date. Guardrail: median time from a proposal to a confirmed date. Section 2 of the system design has the exact definition.
 - A new feature is built on top of the handshake: the **scheduling assistant** (option F in the notes). It prepares a change through the same API as the buttons, and the customer confirms it.
-- Proposed ticket order, not approved yet: (1) API for proposals, (2) customer picks a date, (3) scheduling assistant with evals, (4) pro proposes dates, (5) unanswered proposals expire. An MCP server for outside assistants is a bonus.
-- Tickets 1 and 2 are the minimum demo for Sunday. Ticket 3 is the next priority, ahead of 4 and 5, because it is the new feature to show.
+- Ticket order, approved: #12 see your visits, #13 the customer answers a pro's dates, #14 one config per brand, #15 the customer changes the date, #16 the scheduling assistant, #17 the pro moves a visit or offers dates, #18 unanswered proposals expire. An MCP server for outside assistants is a bonus.
+- #12 and #13 are the minimum demo for Sunday. Each is a full slice, API and app together.
+- #14 makes the app hold no brand in code: one config per brand, and a fictional second brand proves the switch. A request's brand is its user's brand. It changes the approved design (`users.brand`, `brand` on `POST /auth/token`) and the `CLAUDE.md` rule that allows only the Patchwell brand, each in the pull request that needs it.
+- The customer's own "Change the date" is #15, before the assistant, because it is the assistant's fallback.
 - Analytics events use Segment-style names ("Reschedule Proposed") and carry a `brand` property, so one platform can serve several brands.
 - Two short artifacts are added to the deliverables: a runbook for the feature, and a one-page post-launch review template (did the metric move, 2 to 4 weeks after release).
 - Approved with the system design:
@@ -71,5 +74,4 @@ These were the input for the system design. If they differ, the design wins.
 
 ## Next step
 1. The project owner merges the Phase 1 pull requests in the order above and updates the main checkout. Then try one blocked command in a new session (`gh pr merge --help`): it must be refused.
-2. Once the screens are approved, draft the tickets as GitHub issues, show the list and stop for approval.
-3. Start Phase 2 in a new session: skills, subagents and skill evals. Read `CLAUDE.md`, this file and the local brief first.
+2. Start Phase 2 in a new session: skills, subagents and skill evals. Read `CLAUDE.md`, this file and the local brief first.
