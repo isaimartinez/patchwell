@@ -10,7 +10,7 @@ return [
     // Local time on the visit day that deadlines and cutoffs are measured to, in the property's zone.
     'day_starts_at' => '10:00',
 
-    // Requests per minute (section 11). Reads and changes are per user, login per IP.
+    // Requests per minute (section 11). Reads and changes are per user, login per email and IP.
     'rate_limits' => [
         'reads' => 60,
         'changes' => 20,

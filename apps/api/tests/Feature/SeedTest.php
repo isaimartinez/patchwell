@@ -39,11 +39,11 @@ it('seeds Morgan\'s visits with Dana in rows 1, 2, 12 and 13, dated from today',
         ->all();
 
     expect($visits)->toBe([
-        ['2026-12-07', '2026-12-07..2026-12-07', 'completed', 'completed', [], 'Dana'],
-        ['2026-12-11', '2026-12-11..2026-12-11', 'cancelled', 'cancelled', [], 'Dana'],
-        ['2026-12-14', '2026-12-14..2026-12-14', 'scheduled', 'date_passed', ['date_passed'], 'Dana'],
         ['2026-12-18', '2026-12-18..2026-12-18', 'scheduled', null, ['past_cutoff'], 'Dana'],
         ['2026-12-23', '2026-12-23..2026-12-24', 'scheduled', null, [], 'Dana'],
+        ['2026-12-14', '2026-12-14..2026-12-14', 'scheduled', 'date_passed', [], 'Dana'],
+        ['2026-12-11', '2026-12-11..2026-12-11', 'cancelled', 'cancelled', [], 'Dana'],
+        ['2026-12-07', '2026-12-07..2026-12-07', 'completed', 'completed', [], 'Dana'],
     ]);
 });
 
