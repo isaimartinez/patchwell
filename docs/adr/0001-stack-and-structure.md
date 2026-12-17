@@ -49,7 +49,7 @@ scripts/      quality gate and helpers
 - **Two mobile apps, customer and pro.** Real marketplaces do this. It doubles the scaffold and shows nothing new.
 - **Expo SDK 59 with React Native 0.89.** In beta since 2026-12-16. A beta is a poor fit for a three-day deadline.
 - **PostgreSQL locally too.** It removes a difference between environments, but adds a service to install before the demo runs. CI covers the difference.
-- **Homebrew for PHP.** A dry run showed it would upgrade 29 packages already installed on the machine. The [installer in the Laravel docs](https://laravel.com/docs/13.x/installation) keeps everything in one folder.
+- **Homebrew for PHP.** A dry run showed it would upgrade 29 packages already installed on the machine. The [installer in the Laravel docs](https://laravel.com/docs/13.x/installation) puts the binaries in one folder and adds two lines to the shell profile.
 
 ## Consequences
 

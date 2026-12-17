@@ -39,10 +39,14 @@ Route::middleware('auth:sanctum')->group(function () {
 
 `{visit}` is looked up for you: a controller that asks for `Visit $visit` gets the row, or the client gets a 404.
 
-**Gotcha (ran):** a request with no token and no `Accept: application/json` header returned a 500, "Route [login] not defined", because Laravel tried to redirect to a login page. The fix is one line in `bootstrap/app.php`:
+**Gotcha (ran):** a request with no token and no `Accept: application/json` header returned a 500, "Route [login] not defined", because Laravel tried to redirect to a login page. It takes two settings in `bootstrap/app.php`. The first stops the redirect. The second, already in a new project, makes every API error JSON:
 
 ```php
 $middleware->redirectGuestsTo(fn () => null);
+
+$exceptions->shouldRenderJsonWhen(
+    fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+);
 ```
 
 ## Controllers
@@ -63,7 +67,7 @@ final class AcceptProposal extends Controller
 
 ## Form Requests
 
-[Docs](https://laravel.com/docs/13.x/validation#form-request-validation). A Zod schema plus the permission check, run before the controller. Invalid input gives a 422 with an `errors` object.
+[Docs](https://laravel.com/docs/13.x/validation#form-request-validation). A Zod schema plus the permission check, run before the controller. Invalid input gives a 422 with an `errors` object, or a redirect if the JSON setting above is missing.
 
 ```php
 public function rules(): array
@@ -83,7 +87,7 @@ public function rules(): array
 [Docs](https://laravel.com/docs/13.x/eloquent). Like Prisma, with one large difference: the object saves itself (`$visit->save()`), and its columns come from the table, not from a schema file.
 
 ```php
-#[Fillable(['visit_id', 'status', 'expires_at'])]
+#[Fillable(['visit_id', 'status', 'service_date', 'expires_at'])]
 class Proposal extends Model
 {
     protected function casts(): array
@@ -97,10 +101,10 @@ class Proposal extends Model
 }
 ```
 
-This shape was used in the trial project, where `service_date` came back as `2026-12-21` **(ran)**.
+With these casts, `service_date` came back as `2026-12-21` in the JSON **(ran)**. In PHP the property is a date object, not a string.
 
 **Gotchas:**
-- Reading `$visit->pro` in a loop [runs one query per visit](https://laravel.com/docs/13.x/eloquent-relationships#eager-loading). Load it first with `Visit::with('pro')`. `Model::shouldBeStrict()` turns this mistake into an error outside production.
+- Reading `$visit->pro` in a loop [runs one query per visit](https://laravel.com/docs/13.x/eloquent-relationships#eager-loading). Load it first with `Visit::with('pro')`. `Model::shouldBeStrict(! app()->isProduction())` turns this mistake into an error everywhere except production.
 - A field missing from `Fillable` is dropped in silence. Strict mode catches this too.
 - Updating through a query (`Proposal::where(...)->update(...)`) [does not fire model events](https://laravel.com/docs/13.x/eloquent#events).
 
@@ -164,6 +168,8 @@ it('hides a proposal from other customers', function () {
     $this->getJson("/api/v1/proposals/{$proposal->id}")->assertNotFound();
 });
 ```
+
+`factory()` needs the `HasFactory` trait on the model and a class in `database/factories`. `php artisan make:model Proposal -f` creates both.
 
 | Jest | Pest and Laravel |
 | --- | --- |
