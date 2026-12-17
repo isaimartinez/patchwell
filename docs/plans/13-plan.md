@@ -1,6 +1,6 @@
 # Plan for #13: The customer answers a pro's dates
 
-Status: waiting for approval
+Status: approved by the owner on 2026-12-17 ("Approved, three PRs"): the API, the app, then the idempotency wait.
 
 ## Summary
 The API gains proposals: two tables and a `ProposeDates` Action that holds the offered days. The seed uses that Action; #17 will put it behind an endpoint. It also adds `accept` and `decline`, both running on the visit's version and conditional updates, and the proposal in `GET /visits/{visit}`. The app shows the open proposal: the reason first, the dates to pick, the deadline, the decline sheet and the stitch that joins the old and new dates. Race tests run on PostgreSQL. Following the ticket and the #12 precedent, I propose three PRs: the API, the app, and the wait for a retry that arrives during the first request (criterion 6).
