@@ -64,8 +64,8 @@ def check_plan(plan_path, ticket_path):
     if start < 0:
         return ["no '# Plan for' heading"]
     text = text[start:]
-    if "waiting for approval" not in text.lower():
-        errors.append("no 'Status: waiting for approval' line")
+    if not re.search(r"^Status: (waiting for approval|approved\b)", text, re.M | re.I):
+        errors.append("no 'Status: waiting for approval' (or 'Status: approved ...') line")
     parts = sections(text)
     for name in ["unknowns", "risks", "steps", "files to touch", "tests to write", "acceptance criteria"]:
         if name not in parts:
