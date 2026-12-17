@@ -30,3 +30,5 @@ jobs:
         run: scripts/scan-private.sh origin/main
       - name: Design page is up to date
         run: npm --prefix scripts/design-page run check
+      - name: Skill evals (static)
+        run: evals/run.sh --static
