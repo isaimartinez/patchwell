@@ -330,6 +330,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
   "data": {
     "id": "01kcq3v9m2r8",
     "status": "scheduled",
+    "status_label": "Confirmed",
     "service": "Lawn mowing",
     "scheduled_date": { "date": "2026-12-24", "label": "Thursday, December 24" },
     "window": { "start": "2026-12-24", "end": "2026-12-25", "label": "Dec 24 to 25" },
@@ -365,7 +366,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 { "data": { "reply": "Saturday works for Sam. Want to switch?", "draft": { "id": "01kcq41", "from": {}, "to": {}, "expires_at": "..." }, "handed_off": false } }
 ```
 
-`notice` is `null`, or `{ "code", "label" }` with the code `date_passed` (row 12, worked out from the date), `completed` or `cancelled` (row 13), so the app never compares dates. The customer's view has `pro`, the pro's view has `customer`. An action missing from both lists does not exist yet and is not shown.
+`status_label` is the status in words: "Confirmed", "Looking for a pro", "Completed" or "Cancelled" (added in #12). `notice` is `null`, or `{ "code", "label" }` with the code `date_passed` (row 12, worked out from the date), `completed` or `cancelled` (row 13), so the app never compares dates. The customer's view has `pro`, the pro's view has `customer`. An action missing from both lists does not exist yet and is not shown.
 
 Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a proposal. The client sends back one it received and never builds a date.
 

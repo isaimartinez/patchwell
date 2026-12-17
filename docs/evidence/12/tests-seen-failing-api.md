@@ -97,3 +97,10 @@ New or changed tests, each run before the code changed (or with the code broken 
 | ListVisitsTest: pages across the change from upcoming to past visits (new) | same | Failed asserting that two arrays are identical. |
 | ListVisitsTest: pages on when the first page ends exactly with the last upcoming visit (new) | same | Failed asserting that two arrays are identical. |
 | ListVisitsTest: refuses a cursor it did not make (new) | same | Expected response status code [422] but received 200. |
+
+## Status label (the owner's answer to the review's open question)
+
+| Test | Command | Failure before the code |
+| --- | --- | --- |
+| ShowVisitTest: labels the status in words, so the app writes none (new, 4 cases) | `vendor/bin/pest tests/Feature/Visits/ShowVisitTest.php --filter="labels the status"` | Failed asserting that null is identical to 'Confirmed' (and 'Looking for a pro', 'Completed', 'Cancelled') |
+| ShowVisitTest: shows the customer a scheduled visit with labels written by the server (changed: the exact shape now has `status_label`) | `scripts/gate.sh api` | failed after the code, before the test was updated: the exact JSON had an extra `status_label` |

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patchwell system design</title>
 <meta name="claude:search" content="System design document for Patchwell, a demo lawn care marketplace. It explains how a pro and a customer agree on a new visit date, and how a text assistant drafts a change the customer confirms. Includes decisions, states and what each side sees, architecture and sequence diagrams, data model, API contract, evals and rollout. Purple and white, with a row of section links.">
-<meta name="source-hash" content="4a8b999a88d2cebe">
+<meta name="source-hash" content="142f38ac02e06e88">
 <!--
 Generated from docs/system-design.md by scripts/design-page. Edit the Markdown, not this file.
 Embedded fonts, both under the SIL Open Font License 1.1 (https://openfontlicense.org):
@@ -214,6 +214,7 @@ footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#f
   &quot;data&quot;: {
     &quot;id&quot;: &quot;01kcq3v9m2r8&quot;,
     &quot;status&quot;: &quot;scheduled&quot;,
+    &quot;status_label&quot;: &quot;Confirmed&quot;,
     &quot;service&quot;: &quot;Lawn mowing&quot;,
     &quot;scheduled_date&quot;: { &quot;date&quot;: &quot;2026-12-24&quot;, &quot;label&quot;: &quot;Thursday, December 24&quot; },
     &quot;window&quot;: { &quot;start&quot;: &quot;2026-12-24&quot;, &quot;end&quot;: &quot;2026-12-25&quot;, &quot;label&quot;: &quot;Dec 24 to 25&quot; },
@@ -242,7 +243,7 @@ footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#f
 { &quot;option_id&quot;: &quot;po_01kcq3w14e&quot; }
 
 // POST /visits/{visit}/assistant/messages -&gt; 200
-{ &quot;data&quot;: { &quot;reply&quot;: &quot;Saturday works for Sam. Want to switch?&quot;, &quot;draft&quot;: { &quot;id&quot;: &quot;01kcq41&quot;, &quot;from&quot;: {}, &quot;to&quot;: {}, &quot;expires_at&quot;: &quot;...&quot; }, &quot;handed_off&quot;: false } }</code></pre></div><p><code>notice</code> is <code>null</code>, or <code>{ &quot;code&quot;, &quot;label&quot; }</code> with the code <code>date_passed</code> (row 12, worked out from the date), <code>completed</code> or <code>cancelled</code> (row 13), so the app never compares dates. The customer&#39;s view has <code>pro</code>, the pro&#39;s view has <code>customer</code>. An action missing from both lists does not exist yet and is not shown.</p>
+{ &quot;data&quot;: { &quot;reply&quot;: &quot;Saturday works for Sam. Want to switch?&quot;, &quot;draft&quot;: { &quot;id&quot;: &quot;01kcq41&quot;, &quot;from&quot;: {}, &quot;to&quot;: {}, &quot;expires_at&quot;: &quot;...&quot; }, &quot;handed_off&quot;: false } }</code></pre></div><p><code>status_label</code> is the status in words: &quot;Confirmed&quot;, &quot;Looking for a pro&quot;, &quot;Completed&quot; or &quot;Cancelled&quot; (added in #12). <code>notice</code> is <code>null</code>, or <code>{ &quot;code&quot;, &quot;label&quot; }</code> with the code <code>date_passed</code> (row 12, worked out from the date), <code>completed</code> or <code>cancelled</code> (row 13), so the app never compares dates. The customer&#39;s view has <code>pro</code>, the pro&#39;s view has <code>customer</code>. An action missing from both lists does not exist yet and is not shown.</p>
 <p>Option ids are opaque. <code>pd_</code> is a day with room and <code>po_</code> is a day offered in a proposal. The client sends back one it received and never builds a date.</p>
 <table class="two"><thead><tr><th>Fixed list</th><th>Values</th></tr></thead><tbody><tr><td data-l="Fixed list">Reschedule reasons</td><td data-l="Values"><code>weather</code>, <code>equipment</code>, <code>health</code>, <code>running_behind</code>, <code>no_access</code>, <code>other</code></td></tr><tr><td data-l="Fixed list">Handoff reasons</td><td data-l="Values"><code>asked_for_person</code>, <code>cannot_change_here</code>, <code>no_date_fits</code>, <code>complaint</code>, <code>other</code></td></tr><tr><td data-l="Fixed list">Customer actions</td><td data-l="Values"><code>change_date</code>, <code>accept_proposal</code>, <code>decline_proposal</code>, <code>message_assistant</code>, <code>request_person</code></td></tr><tr><td data-l="Fixed list">Pro actions</td><td data-l="Values"><code>move_inside_window</code>, <code>propose_dates</code>, <code>withdraw_proposal</code></td></tr><tr><td data-l="Fixed list">Why an action is blocked</td><td data-l="Values"><code>past_cutoff</code>, <code>proposal_open</code>, <code>proposal_limit_reached</code>, <code>looking_for_pro</code>, <code>date_passed</code></td></tr></tbody></table><h3>Errors</h3>
 <p><code>application/problem+json</code> (<a href="https://www.rfc-editor.org/rfc/rfc9457.html">RFC 9457</a>) with a stable <code>code</code>. Validation errors also carry Laravel&#39;s <code>errors</code> object. A 409 includes the current visit, so the app can show the new state without another request.</p>

@@ -27,6 +27,7 @@ it('shows the customer a scheduled visit with labels written by the server (row 
         ->assertExactJson(['data' => [
             'id' => $visit->id,
             'status' => 'scheduled',
+            'status_label' => 'Confirmed',
             'service' => 'Lawn mowing',
             'scheduled_date' => ['date' => '2026-12-24', 'label' => 'Thursday, December 24'],
             'window' => ['start' => '2026-12-24', 'end' => '2026-12-25', 'label' => 'Dec 24 to 25'],
@@ -138,4 +139,21 @@ it('shows completed and cancelled visits read only to both sides (row 13)', func
 })->with([
     'completed' => ['completed', ['code' => 'completed', 'label' => 'Completed on Monday, December 7']],
     'cancelled' => ['cancelled', ['code' => 'cancelled', 'label' => 'This visit was cancelled']],
+]);
+
+it('labels the status in words, so the app writes none', function (string $status, string $label) {
+    $this->travelTo('2026-12-17 18:00:00');
+    $visit = ($this->visit)('2026-12-23', ['status' => $status]);
+    Sanctum::actingAs($this->morgan);
+
+    $this->getJson("/api/v1/visits/{$visit->id}")
+        ->assertJsonPath('data.status', $status)
+        ->assertJsonPath('data.status_label', $label);
+    $this->getJson('/api/v1/visits')
+        ->assertJsonPath('data.0.status_label', $label);
+})->with([
+    'scheduled' => ['scheduled', 'Confirmed'],
+    'needs_pro' => ['needs_pro', 'Looking for a pro'],
+    'completed' => ['completed', 'Completed'],
+    'cancelled' => ['cancelled', 'Cancelled'],
 ]);

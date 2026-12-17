@@ -32,6 +32,7 @@ final class VisitResource extends JsonResource
         return [
             'id' => $this->id,
             'status' => $this->status->value,
+            'status_label' => $this->status->label(),
             'service' => $this->service,
             'scheduled_date' => [
                 'date' => $this->scheduled_date->toDateString(),
