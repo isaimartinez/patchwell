@@ -25,7 +25,7 @@ Every `gh` command here starts with `GH_TOKEN=$(gh auth token --user isaimartine
    - Review: the counts from `review.md` (confirmed, dismissed, fixed).
    - Timeline: the table from `timeline.md`, if there is one.
    - The last line: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-4. If the branch has no PR, `gh pr create --base main --head feat/<issue>-<slug> --title "<type>: <ticket title> (#<issue>)" --body-file <file>`. If it has one, `gh pr edit <pr> --body-file <file>`.
+4. If the branch has no PR, `gh pr create --base main --head feat/<issue>-<slug> --title "<type>: <ticket title> (#<issue>)" --body-file <file>`. If it has one, `gh pr edit <pr> --body-file <file>`. With `gh` 2.71, `gh pr edit` fails with a "Projects (classic)" error; then use `gh api -X PATCH repos/isaimartinez/patchwell/pulls/<pr> -F body=@<file>`.
 5. Post each evidence file that is not on the PR yet as its own comment: `api.md`, then `ui.md` with each image path rewritten to `https://raw.githubusercontent.com/isaimartinez/patchwell/<sha>/docs/evidence/<issue>/<file>` (the pushed commit, so the link does not move), then `review.md`.
 6. Report the PR URL.
 
