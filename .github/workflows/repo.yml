@@ -1,0 +1,32 @@
+name: Repo
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Repo checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Guard tests
+        run: python3 .claude/hooks/guard_test.py
+      - name: Private files and keys
+        run: scripts/scan-private.sh origin/main
+      - name: Design page is up to date
+        run: npm --prefix scripts/design-page run check
