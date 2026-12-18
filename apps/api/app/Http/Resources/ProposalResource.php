@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Enums\ProposalStatus;
 use App\Models\ProposalOption;
 use App\Models\RescheduleProposal;
 use App\Visits\DateLabels;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,7 +23,7 @@ final class ProposalResource extends JsonResource
     {
         $visit = $this->visit;
         $zone = $visit->property->timezone;
-        $day = DateLabels::day($this->missedDate());
+        $day = DateLabels::day($this->missed_date);
         $pro = $this->pro->firstName();
         $expires = $this->expires_at->setTimezone($zone);
 
@@ -50,18 +48,5 @@ final class ProposalResource extends JsonResource
                 ])
                 ->all(),
         ];
-    }
-
-    /**
-     * The date the pro could not make. While the proposal is open the visit cannot move (rule 11),
-     * so it is the visit's date. Once accepted, it is where the accepted move started.
-     */
-    private function missedDate(): CarbonImmutable
-    {
-        $move = $this->visit->last_move;
-
-        return $this->status === ProposalStatus::Accepted && $move !== null && $move['to'] === $this->accepted_date?->toDateString()
-            ? CarbonImmutable::parse($move['from'])
-            : $this->visit->scheduled_date;
     }
 }

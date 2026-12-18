@@ -49,6 +49,7 @@ function proposalRow(string $visitId, int $proId, string $status = 'pending'): a
         'id' => strtolower((string) Str::ulid()),
         'visit_id' => $visitId,
         'pro_id' => $proId,
+        'missed_date' => '2026-12-24',
         'reason' => 'equipment',
         'status' => $status,
         'expires_at' => now()->addDay(),

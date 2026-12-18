@@ -46,7 +46,7 @@ final class ProposeDates
         }
 
         try {
-            return DB::transaction(fn () => $this->open($visit->id, $pro, $proDayIds, $reason, $note), 3);
+            return DB::transaction(fn () => $this->open($visit->id, $pro, $proDayIds, $reason, $note), config()->integer('patchwell.transaction_attempts'));
         } catch (UniqueConstraintViolationException) {
             // Another proposal opened between the check and the insert.
             throw new ProposalRefused($visit, ProposalRefused::ALREADY_OPEN);
@@ -88,6 +88,7 @@ final class ProposeDates
         $proposal = RescheduleProposal::query()->create([
             'visit_id' => $visit->id,
             'pro_id' => $pro->id,
+            'missed_date' => $visit->scheduled_date->toDateString(),
             'reason' => $reason,
             'note' => $note,
             'status' => ProposalStatus::Pending,

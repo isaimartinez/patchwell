@@ -20,13 +20,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * is pending. It is closed once, by a conditional update on `status`.
  *
  * @property ProposalStatus $status
+ * @property CarbonImmutable $missed_date
  * @property RescheduleReason $reason
  * @property CarbonImmutable|null $accepted_date
  * @property CarbonImmutable $expires_at
  * @property CarbonImmutable|null $closed_at
  * @property CarbonImmutable $created_at
  */
-#[Fillable(['visit_id', 'pro_id', 'reason', 'note', 'status', 'accepted_date', 'expires_at', 'reminded_at', 'closed_at'])]
+#[Fillable(['visit_id', 'pro_id', 'missed_date', 'reason', 'note', 'status', 'accepted_date', 'expires_at', 'reminded_at', 'closed_at'])]
 #[UsePolicy(ProposalPolicy::class)]
 class RescheduleProposal extends Model
 {
@@ -37,6 +38,7 @@ class RescheduleProposal extends Model
         return [
             'status' => ProposalStatus::class,
             'reason' => RescheduleReason::class,
+            'missed_date' => 'immutable_date:Y-m-d',
             'accepted_date' => 'immutable_date:Y-m-d',
             'expires_at' => 'immutable_datetime',
             'reminded_at' => 'immutable_datetime',

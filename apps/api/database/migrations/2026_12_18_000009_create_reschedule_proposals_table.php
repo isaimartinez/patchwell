@@ -15,6 +15,7 @@ return new class extends Migration
             $table->ulid('id')->primary();
             $table->foreignUlid('visit_id')->constrained();
             $table->foreignId('pro_id')->constrained('users');
+            $table->date('missed_date'); // the visit's date the pro cannot make
             $table->string('reason');
             $table->string('note', 280)->nullable();
             $table->string('status')->default('pending');

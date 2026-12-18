@@ -70,6 +70,22 @@ it('moves the visit to the picked day, makes that day the window and answers wit
         ->and($proposal->closed_at->toIso8601ZuluString())->toBe('2026-12-17T18:00:00Z');
 });
 
+it('keeps the accepted proposal\'s title after the visit moves again', function () {
+    ($this->accept)()->assertOk();
+
+    // A later move, as #15 or #17 will make: the visit's last move no longer starts on the 24th.
+    $this->scene->visit->update([
+        'scheduled_date' => '2026-12-27',
+        'window_start' => '2026-12-27',
+        'window_end' => '2026-12-27',
+        'last_move' => ['from' => '2026-12-26', 'to' => '2026-12-27', 'by' => 'pro', 'reason' => 'weather', 'note' => null, 'at' => '2026-12-17T19:00:00Z'],
+    ]);
+
+    $this->getJson("/api/v1/visits/{$this->scene->visit->id}")
+        ->assertJsonPath('data.proposal.status', 'accepted')
+        ->assertJsonPath('data.proposal.title', 'Dana can’t make Thursday, December 24');
+});
+
 it('turns the hold on the picked day into the booking and releases the old day and the other held day', function () {
     ($this->accept)()->assertOk();
 

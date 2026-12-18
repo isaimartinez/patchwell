@@ -27,6 +27,7 @@ it('holds each offered day and opens the proposal, leaving the last move as it i
         ->and($proposal->reason)->toBe(RescheduleReason::Equipment)
         ->and($proposal->note)->toBe('Mower is in the shop until Saturday.')
         ->and($proposal->pro_id)->toBe($this->scene->pro->id)
+        ->and($proposal->missed_date->toDateString())->toBe('2026-12-24')
         ->and($proposal->options()->with('proDay')->get()->map(fn ($option) => $option->proDay->date->toDateString())->sort()->values()->all())
         ->toBe(['2026-12-26', '2026-12-28'])
         ->and($this->scene->booked())->toBe(['2026-12-24' => 1, '2026-12-26' => 1, '2026-12-28' => 1])
