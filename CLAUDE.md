@@ -27,6 +27,7 @@ Agents never merge, force-push or push to `main`. `.claude/settings.json` and `.
 - The product uses fictional brands only: Patchwell and the brands in `apps/mobile/brands/`. No names, logos, colors, copy or screenshots of real companies in `apps/`. Code holds no brand: names, colors, fonts and brand strings come from a brand's folder, and `scripts/brand-scan.mjs` checks it (#14). A font's license file keeps its upstream copyright lines word for word, even when they name a real project or company: the license requires them.
 - One ticket per pull request, ideally under 400 changed lines without lockfiles and generated code.
 - When something goes wrong, add it to `docs/agent-log.md`. If a rule should change, add a line to Lessons below.
+- Change files with the Edit and Write tools, never with an inline script (`python3 - <<EOF`, `python3 -c`, `node -e`). Read JSON with `jq`. Each inline script asks the owner for permission; the tools do not.
 
 ## API rules
 
