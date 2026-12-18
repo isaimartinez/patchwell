@@ -38,6 +38,7 @@ final class RaceRequestCommand extends Command
         {--start-when= : a file to wait for before sending the request}
         {--signal-after-key= : a file to create once the idempotency key is inserted}
         {--hold-before-commit=0 : seconds to wait, holding the transaction open, before the commit}
+        {--pause-after-first-write=0 : seconds to wait, holding its first row lock, after the first update of a visit or a day in the change}
         {--fail-after-change=0 : seconds to wait after the change, before failing with a 500}';
 
     /** @var array<string, float|null> */
@@ -56,6 +57,7 @@ final class RaceRequestCommand extends Command
     {
         $this->record();
         $this->holdBeforeCommit((float) $this->option('hold-before-commit'));
+        $this->pauseAfterFirstWrite((float) $this->option('pause-after-first-write'));
         $this->failAfterChange((float) $this->option('fail-after-change'));
         $this->signalAfterKey($this->option('signal-after-key'));
 
@@ -123,6 +125,19 @@ final class RaceRequestCommand extends Command
                 $event->connection->select('select pg_sleep(?)', [$seconds]);
             }
             $this->times['committing_at'] = microtime(true);
+        });
+    }
+
+    /** Holds the first row the change locks, whichever table it is in, so another process can take the next one. */
+    private function pauseAfterFirstWrite(float $seconds): void
+    {
+        $paused = false;
+        DB::listen(function (QueryExecuted $query) use ($seconds, &$paused) {
+            if ($seconds <= 0 || $paused || ! preg_match('/^update "(visits|pro_days)"/i', $query->sql)) {
+                return;
+            }
+            $paused = true;
+            $query->connection->select('select pg_sleep(?)', [$seconds]);
         });
     }
 
