@@ -1,4 +1,5 @@
 // Written by scripts/brands.mjs from the folders in brands/. Do not edit it: run `npm run brands`.
+// inputs: cd5ae80c38c3ea55
 import type { Brand, BrandConfig } from './schema';
 
 import patchwellConfig from './patchwell/brand.json';

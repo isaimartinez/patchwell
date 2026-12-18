@@ -9,7 +9,13 @@ import { join } from 'node:path';
 import prettier from 'prettier';
 
 const require = createRequire(import.meta.url);
-const { brandsDir, loadBrands, BrandConfigError } = require('../brands/load.js');
+const {
+  brandsDir,
+  loadBrands,
+  generatedFingerprint,
+  BrandConfigError,
+} = require('../brands/load.js');
+const { importName: name } = require('../brands/schema.js');
 
 const target = join(brandsDir, 'index.generated.ts');
 const check = process.argv.includes('--check');
@@ -23,7 +29,6 @@ try {
   process.exit(1);
 }
 
-const name = (id) => id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 const imports = [];
 const entries = [];
 for (const [id, config] of Object.entries(configs)) {
@@ -41,6 +46,7 @@ for (const [id, config] of Object.entries(configs)) {
 const defaultId = Object.keys(configs).find((id) => configs[id].default === true);
 
 const source = `// Written by scripts/brands.mjs from the folders in brands/. Do not edit it: run \`npm run brands\`.
+// inputs: ${generatedFingerprint(configs)}
 import type { Brand, BrandConfig } from './schema';
 
 ${imports.join('\n')}

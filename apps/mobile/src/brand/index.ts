@@ -8,14 +8,15 @@ export const allBrands: readonly Brand[] = Object.values(brands);
 
 /**
  * The brand `EXPO_PUBLIC_BRAND` names, or the default one. The build fixes it, so it never
- * changes while the app runs. app.config.ts refuses an unknown id before the bundle is built.
+ * changes while the app runs. app.config.ts refuses an unknown id, or a stale generated file,
+ * before the bundle is built.
  */
 export function brandFor(requested: string | undefined): Brand {
   const id = requested || defaultBrand;
   const brand = brands[id];
   if (!brand) {
     throw new Error(
-      `EXPO_PUBLIC_BRAND is "${id}", which is not a folder in brands/. Known brands: ${Object.keys(brands).join(', ')}`,
+      `EXPO_PUBLIC_BRAND is "${id}", which is not in brands/index.generated.ts. Known brands: ${Object.keys(brands).join(', ')}. If brands/${id}/ exists, run \`npm run brands\`.`,
     );
   }
   return brand;

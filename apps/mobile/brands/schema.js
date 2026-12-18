@@ -59,8 +59,21 @@ const contrastPairs = [
 ];
 
 const hexPattern = /^#[0-9A-Fa-f]{6}$/;
-const idPattern = /^[a-z0-9][a-z0-9-]*$/; // the API accepts the same ids
-const familyPattern = /^[A-Za-z0-9_]+$/;
+// A folder name becomes an import name, a URL scheme and an app id, so it starts with a letter and
+// has no empty part between dashes. The API accepts these ids, up to 40 characters.
+const idPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const idMaxLength = 40;
+const familyPattern = /^[A-Za-z][A-Za-z0-9_]*$/;
+
+/** The name the generated file gives a brand: "zz-sample" is "zzSample". */
+function importName(id) {
+  return id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+}
+
+/** The iOS bundle id and Android package app.config.ts gives a brand. */
+function appId(id) {
+  return `com.${id.replace(/-/g, '')}.app`;
+}
 
 function channels(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -100,11 +113,12 @@ function hsl(hex) {
 
 /**
  * identity.md's Avoid list: a primary that is green, yellow-green, yellow or orange, which is
- * HSL hue 30 to 160 with saturation above 25%. Returns why, or null.
+ * HSL hue 15 (red-orange) to 165 (emerald) with saturation above 25%. Returns why, or null.
  */
+const avoidedHue = { from: 15, to: 165, minSaturation: 25 };
 function avoidedPrimary(hex) {
   const { hue, saturation } = hsl(hex);
-  if (hue >= 30 && hue <= 160 && saturation > 25) {
+  if (hue >= avoidedHue.from && hue <= avoidedHue.to && saturation > avoidedHue.minSaturation) {
     return `is green, yellow-green, yellow or orange (hue ${Math.round(hue)}, saturation ${Math.round(saturation)}%), which identity.md avoids`;
   }
   return null;
@@ -130,8 +144,11 @@ function validateBrand(id, config, fileExists) {
   const problems = [];
   const fail = (field, message) => problems.push(`${field} ${message}`);
 
-  if (!idPattern.test(id))
-    fail('the folder name', `"${id}" must be lowercase letters, digits and dashes`);
+  if (!idPattern.test(id) || id.length > idMaxLength)
+    fail(
+      'the folder name',
+      `"${id}" must be lowercase letters, digits and single dashes, start with a letter and be at most ${idMaxLength} characters`,
+    );
   if (!isObject(config)) return [...problems, 'brand.json must hold an object'];
 
   const known = [
@@ -161,7 +178,10 @@ function validateBrand(id, config, fileExists) {
         continue;
       }
       if (typeof font.family !== 'string' || !familyPattern.test(font.family)) {
-        fail(`fonts.${role}.family`, 'must be a font name of letters, digits and underscores');
+        fail(
+          `fonts.${role}.family`,
+          'must be a font name of letters, digits and underscores, starting with a letter',
+        );
       }
       if (typeof font.file !== 'string' || !/^fonts\/[^/]+\.(ttf|otf)$/.test(font.file)) {
         fail(
@@ -185,7 +205,10 @@ function validateBrand(id, config, fileExists) {
     }
   }
 
-  if (typeof config.fontLicense !== 'string' || !config.fontLicense.startsWith('fonts/')) {
+  if (
+    typeof config.fontLicense !== 'string' ||
+    !/^fonts\/[^/]+\.[A-Za-z]+$/.test(config.fontLicense)
+  ) {
     fail(
       'fontLicense',
       'must be the fonts’ license file in the fonts folder, like "fonts/OFL.txt"',
@@ -268,17 +291,35 @@ function validateBrand(id, config, fileExists) {
   return problems;
 }
 
-/** Checks the set of brands together: exactly one default. Returns problems, like validateBrand. */
+/**
+ * Checks the set of brands together: exactly one default, and no two folders that would share an
+ * import name or an app id ("lawn-co" and "lawnco"). Returns problems, like validateBrand.
+ */
 function validateBrandSet(configs) {
+  const problems = [];
   const defaults = Object.entries(configs).filter(
     ([, config]) => isObject(config) && config.default === true,
   );
   if (defaults.length !== 1) {
-    return [
+    problems.push(
       `exactly one brand must say "default": true, and ${defaults.length} do (${defaults.map(([id]) => id).join(', ') || 'none'})`,
-    ];
+    );
   }
-  return [];
+  for (const [what, derive] of [
+    ['import name', importName],
+    ['app id', appId],
+  ]) {
+    const seen = new Map();
+    for (const id of Object.keys(configs)) {
+      const value = derive(id);
+      if (seen.has(value))
+        problems.push(
+          `the folders "${seen.get(value)}" and "${id}" would share the ${what} ${value}`,
+        );
+      else seen.set(value, id);
+    }
+  }
+  return problems;
 }
 
 module.exports = {
@@ -290,7 +331,10 @@ module.exports = {
   contrastPairs,
   contrastRatio,
   hsl,
+  avoidedHue,
   avoidedPrimary,
+  importName,
+  appId,
   contrastFailures,
   validateBrand,
   validateBrandSet,

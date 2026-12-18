@@ -47,7 +47,7 @@ export const fonts = {
 } as const;
 
 export const type = {
-  display: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 44, letterSpacing: -1.4 },
+  display: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, letterSpacing: -1.4 },
   title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 31, letterSpacing: -0.65 },
   heading: { fontFamily: fonts.semibold, fontSize: 21, lineHeight: 26, letterSpacing: -0.3 },
   dateNumber: { fontFamily: fonts.bold, fontSize: 60, lineHeight: 60, letterSpacing: -2.7 },

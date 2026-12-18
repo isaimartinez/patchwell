@@ -1,9 +1,12 @@
 // Reads and checks every brand folder. Node only: the generator script and app.config.ts use it,
 // the app never bundles it.
+const { createHash } = require('node:crypto');
 const { existsSync, readdirSync, readFileSync, statSync } = require('node:fs');
 const { join } = require('node:path');
 
 const { validateBrand, validateBrandSet } = require('./schema');
+
+const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
 const brandsDir = __dirname;
 
@@ -47,7 +50,7 @@ function loadBrands(dir = brandsDir) {
       continue;
     }
     configs[id] = config;
-    for (const problem of validateBrand(id, config, (path) => existsSync(join(dir, id, path)))) {
+    for (const problem of validateBrand(id, config, (path) => isFile(join(dir, id, path)))) {
       problems.push(`${file}: ${problem}`);
     }
   }
@@ -56,6 +59,34 @@ function loadBrands(dir = brandsDir) {
   problems.push(...validateBrandSet(configs).map((problem) => `brands/: ${problem}`));
   if (problems.length > 0) throw new BrandConfigError(problems);
   return configs;
+}
+
+/**
+ * A hash of what index.generated.ts is made from: the ids, the default and each font family and
+ * file. Colors and strings are not in it: the app imports brand.json itself.
+ */
+function generatedFingerprint(configs) {
+  const inputs = Object.keys(configs)
+    .sort()
+    .map((id) => [
+      id,
+      configs[id].default === true,
+      Object.values(configs[id].fonts).map((font) => [font.family, font.file]),
+    ]);
+  return createHash('sha256').update(JSON.stringify(inputs)).digest('hex').slice(0, 16);
+}
+
+/**
+ * The problem when index.generated.ts was written from other folders or fonts than these, or an
+ * empty list. app.config.ts runs it so that a stale file stops the build instead of the app.
+ */
+function generatedFileProblems(configs, dir = brandsDir) {
+  const path = join(dir, 'index.generated.ts');
+  const text = isFile(path) ? readFileSync(path, 'utf8') : '';
+  if (text.includes(`// inputs: ${generatedFingerprint(configs)}`)) return [];
+  return [
+    'brands/index.generated.ts is out of date with the brand folders. Run `npm run brands` in apps/mobile.',
+  ];
 }
 
 /** The id `EXPO_PUBLIC_BRAND` names, or the default brand's when it is not set. */
@@ -71,4 +102,13 @@ function chooseBrand(configs, requested) {
   return requested;
 }
 
-module.exports = { brandsDir, brandIds, readBrand, loadBrands, chooseBrand, BrandConfigError };
+module.exports = {
+  brandsDir,
+  brandIds,
+  readBrand,
+  loadBrands,
+  chooseBrand,
+  generatedFingerprint,
+  generatedFileProblems,
+  BrandConfigError,
+};

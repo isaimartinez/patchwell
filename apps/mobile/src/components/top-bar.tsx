@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { brand } from '@/brand';
 import { PressableScale } from '@/components/pressable-card';
-import { colors, fonts, radius, size, space, type } from '@/theme/tokens';
+import { colors, radius, size, space, type } from '@/theme/tokens';
 
 type Link = { label: string; onPress: () => void; disabled?: boolean };
 
@@ -46,13 +46,8 @@ const styles = StyleSheet.create({
     // The links' padding sits outside the column, so their text lines up with the content.
     marginHorizontal: -space.sm,
   },
-  // The plain wordmark at heading size, in the brand's wordmark font.
-  word: {
-    ...type.heading,
-    fontFamily: fonts[brand.config.wordmark.font],
-    color: colors.primary,
-    paddingHorizontal: space.sm,
-  },
+  // The brand's name as plain text at heading size, as before #14.
+  word: { ...type.heading, color: colors.primary, paddingHorizontal: space.sm },
   link: {
     minHeight: size.touch,
     minWidth: size.touch,

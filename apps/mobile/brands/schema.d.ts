@@ -62,7 +62,14 @@ export const stringKeys: readonly string[];
 export const contrastPairs: readonly (readonly [ColorRole, ColorRole, number])[];
 export function contrastRatio(a: string, b: string): number;
 export function hsl(hex: string): { hue: number; saturation: number; lightness: number };
+export const avoidedHue: {
+  readonly from: number;
+  readonly to: number;
+  readonly minSaturation: number;
+};
 export function avoidedPrimary(hex: string): string | null;
+export function importName(id: string): string;
+export function appId(id: string): string;
 export function contrastFailures(palette: Palette): string[];
 export function validateBrand(
   id: string,

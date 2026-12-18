@@ -1,14 +1,27 @@
-import { brandIds, loadBrands, readBrand } from '../../brands/load';
 import {
+  brandIds,
+  generatedFileProblems,
+  generatedFingerprint,
+  loadBrands,
+  readBrand,
+} from '../../brands/load';
+import {
+  appId,
   avoidedPrimary,
   colorRoles,
   contrastFailures,
   contrastPairs,
   contrastRatio,
+  fontRoles,
+  importName,
   schemes,
+  stringKeys,
   validateBrand,
   validateBrandSet,
+  wordmarkStyles,
   type BrandConfig,
+  type ColorRole,
+  type FontRole,
   type Palette,
 } from '../../brands/schema';
 import { allBrands } from '@/brand';
@@ -27,6 +40,62 @@ it('loads every folder through the same check the build runs', () => {
 it('finds at least one brand folder, and bundles every one of them', () => {
   expect(ids.length).toBeGreaterThan(0);
   expect(allBrands.map((brand) => brand.id).sort()).toEqual(ids);
+});
+
+it('has a generated file written from these folders, and knows when it is not', () => {
+  const current = loadBrands();
+  expect(generatedFileProblems(current)).toEqual([]);
+
+  const first = current[ids[0]!]!;
+  const renamed = {
+    ...first,
+    fonts: { ...first.fonts, mono: { family: 'Other_400', file: 'fonts/Other.ttf' } },
+  };
+  const added = { ...current, 'zz-new': { ...first, default: false } };
+  for (const stale of [{ ...current, [ids[0]!]: renamed }, added]) {
+    expect(generatedFingerprint(stale)).not.toEqual(generatedFingerprint(current));
+    expect(generatedFileProblems(stale)[0]).toMatch(/out of date.*npm run brands/);
+  }
+});
+
+// The types in schema.d.ts and the lists schema.js checks must not drift apart. A key added to a
+// type fails the type check here until it is added below, and then this test until schema.js has it.
+it('checks the same keys that the types promise', () => {
+  const typed: {
+    colors: Record<ColorRole, true>;
+    fonts: Record<FontRole, true>;
+    strings: Record<keyof BrandConfig['strings'], true>;
+    styles: Record<BrandConfig['wordmark']['style'], true>;
+  } = {
+    colors: {
+      background: true,
+      surface: true,
+      text: true,
+      textMuted: true,
+      primary: true,
+      primaryPressed: true,
+      onPrimary: true,
+      primarySoft: true,
+      stitchOnPrimary: true,
+      border: true,
+      divider: true,
+      disabled: true,
+      success: true,
+      successSoft: true,
+      warning: true,
+      warningSoft: true,
+      error: true,
+      errorSoft: true,
+      focus: true,
+    },
+    fonts: { display: true, regular: true, semibold: true, bold: true, mono: true },
+    strings: { signInHeading: true, personTeam: true },
+    styles: { patch: true, plain: true },
+  };
+  expect([...colorRoles].sort()).toEqual(Object.keys(typed.colors).sort());
+  expect([...fontRoles].sort()).toEqual(Object.keys(typed.fonts).sort());
+  expect([...stringKeys].sort()).toEqual(Object.keys(typed.strings).sort());
+  expect([...wordmarkStyles].sort()).toEqual(Object.keys(typed.styles).sort());
 });
 
 describe.each(ids)('the %s brand', (id) => {
@@ -112,8 +181,45 @@ it('refuses a font file that is not in the folder, and a missing license', () =>
   ]);
 });
 
-it('refuses a folder name the API would not accept, and needs exactly one default brand', () => {
-  expect(validateBrand('Not A Brand', sample(), () => true)[0]).toMatch(/^the folder name/);
+it.each(['Not A Brand', '9lawn', 'lawn-', 'la--wn', 'a'.repeat(41)])(
+  'refuses the folder name "%s", which the generator, the app ids or the API would not accept',
+  (id) => {
+    expect(validateBrand(id, sample(), () => true)[0]).toMatch(/^the folder name/);
+  },
+);
+
+it('accepts the folder names "lawn", "lawn-co" and one of 40 characters', () => {
+  for (const id of ['lawn', 'lawn-co', 'a'.repeat(40)])
+    expect(validateBrand(id, sample(), () => true)).toEqual([]);
+  expect(importName('lawn-co')).toBe('lawnCo');
+  expect(appId('lawn-co')).toBe('com.lawnco.app');
+});
+
+it('refuses a font family that starts with a digit, and a license that is not a file name', () => {
+  const config = sample();
+  expect(
+    check({
+      ...config,
+      fonts: { ...config.fonts, mono: { ...config.fonts.mono, family: '3Mono' } },
+    }),
+  ).toEqual([expect.stringMatching(/^fonts\.mono\.family must be a font name/)]);
+  for (const fontLicense of ['fonts/', 'fonts/../x.txt', 'OFL.txt'])
+    expect(check({ ...config, fontLicense })).toEqual([
+      expect.stringMatching(/^fontLicense must be the fonts’ license file/),
+    ]);
+});
+
+it('refuses two folders that would share an import name or an app id', () => {
+  expect(validateBrandSet({ 'lawn-co': { default: true }, lawnco: {} })).toEqual([
+    'the folders "lawn-co" and "lawnco" would share the app id com.lawnco.app',
+  ]);
+  expect(validateBrandSet({ 'a-1': { default: true }, a1: {} })).toEqual([
+    'the folders "a-1" and "a1" would share the import name a1',
+    'the folders "a-1" and "a1" would share the app id com.a1.app',
+  ]);
+});
+
+it('needs exactly one default brand', () => {
   expect(validateBrandSet({ a: { default: true }, b: { default: true } })[0]).toMatch(
     /exactly one brand/,
   );
@@ -135,14 +241,17 @@ it('fails a palette with one pair below its ratio, and names the pair', () => {
 });
 
 describe('the primary color', () => {
-  // HSL hue 30 to 160 with saturation above 25% is green, yellow-green, yellow or orange.
+  // HSL hue 15 to 165 with saturation above 25% is green, yellow-green, yellow or orange.
   it.each([
-    ['orange', '#D97706'],
+    ['a deep orange, hue 17', '#C2410C'],
+    ['a light orange, hue 27', '#FB923C'],
+    ['amber', '#D97706'],
     ['yellow', '#CA8A04'],
     ['yellow-green', '#65A30D'],
     ['green', '#15803D'],
-    ['hue 30, the orange edge', '#CC6600'],
-    ['hue 160, the green edge', '#009664'],
+    ['emerald, hue 163', '#047857'],
+    ['hue 15, the orange edge', '#CC3300'],
+    ['hue 165, the green edge', '#00CC99'],
   ])('fails when it is %s (%s)', (_, hex) => {
     expect(avoidedPrimary(hex)).toMatch(/is green, yellow-green, yellow or orange/);
     const config = sample();
@@ -157,8 +266,10 @@ describe('the primary color', () => {
   it.each([
     ['indigo', '#2E2B70'],
     ['plum', '#5B2160'],
-    ['red, hue under 30', '#A0213A'],
-    ['teal, hue over 160', '#0C6B81'],
+    ['red, hue 348', '#A0213A'],
+    ['red-orange, hue 14, just under the edge', '#CC3000'],
+    ['teal, hue 191', '#0C6B81'],
+    ['blue-green, hue 166, just over the edge', '#00CC9C'],
     ['a gray green, saturation 25% or less', '#6B7F6E'],
   ])('passes when it is %s (%s)', (_, hex) => {
     expect(avoidedPrimary(hex)).toBeNull();
