@@ -5,6 +5,7 @@ use App\Actions\DeclineProposal;
 use App\Actions\MoveVisit;
 use App\Analytics\Analytics;
 use App\Assistant\OfferedOption;
+use App\Assistant\Tools\DraftMove;
 use App\Enums\DraftStatus;
 use App\Models\ChangeDraft;
 use App\Models\User;
@@ -257,4 +258,25 @@ it('needs a token', function () {
         ->assertUnauthorized();
 
     nothingConfirmed($this->scene, $draft);
+});
+
+// #14: the assistant works per brand. A Quillmoor customer's draft and its confirm write their
+// events under Quillmoor.
+it('writes every event of a Quillmoor customer\'s draft under quillmoor', function () {
+    $scene = ProposalScene::make(brand: 'quillmoor');
+    AssistantScene::enable($scene->customer);
+    Sanctum::actingAs($scene->customer);
+    $run = AssistantScene::run($scene, '2026-12-26');
+
+    expect(app(DraftMove::class)->call($run, ['option_id' => 'pd_'.$scene->days['2026-12-26']->id]))->toHaveKey('draft');
+    $draft = ChangeDraft::query()->where('visit_id', $scene->visit->id)->sole();
+
+    ($this->confirm)($draft)->assertOk()->assertJsonPath('data.scheduled_date.date', '2026-12-26');
+
+    expect(DB::table('analytics_events')->whereNot('name', 'Reschedule Proposed')->orderBy('id')->get(['name', 'brand'])
+        ->map(fn ($event) => "{$event->name}: {$event->brand}")->all())->toBe([
+            'Change Draft Created: quillmoor',
+            'Visit Moved: quillmoor',
+            'Change Draft Confirmed: quillmoor',
+        ]);
 });

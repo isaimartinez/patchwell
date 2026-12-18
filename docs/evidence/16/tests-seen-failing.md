@@ -130,3 +130,4 @@ After the fixes, a script broke each one on purpose, one at a time. It confirmed
 | --- | --- | --- |
 | `AnswerMessageTest` "names the customer's brand in its instructions" | yes | Written before the change: failed with the instructions still saying "Patchwell" for a Quillmoor customer. Passes once the instructions use the customer's brand. |
 | `SeedTest` "gives Morgan the scheduling assistant, and nobody else in either brand, while its switch stays off" | no, carried over | The existing test, extended to #14's three new people; it passes because the seeder gives the flag to Patchwell's customer only. |
+| `ConfirmDraftTest` "writes every event of a Quillmoor customer's draft under quillmoor" | yes | Passed at once, because `Analytics::record` takes the user's brand. Seen failing with `Analytics` writing `'patchwell'` for every event (file confirmed changed, then restored by sha256): "Change Draft Created: patchwell". |
