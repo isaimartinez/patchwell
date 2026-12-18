@@ -92,6 +92,15 @@ final class VisitActions
         return new ActionSet($this->customerMoves($viewer) ? [VisitAction::ChangeDate, ...$allowed] : $allowed);
     }
 
+    /**
+     * Whether the visit's pro has `pro-move`. What the pro's side adds to the visit (the notice
+     * `pro_kept_date`) shows only then, so an app that predates it never gets a code it cannot draw.
+     */
+    public function proMoveOn(Visit $visit): bool
+    {
+        return $visit->pro !== null && Feature::for($visit->pro)->active(ProMove::class);
+    }
+
     /** The visit's pro, while the pro has `pro-move`: the rows below. Without it, nothing. */
     private function forPro(Visit $visit, User $pro, CarbonImmutable $now): ActionSet
     {

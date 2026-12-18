@@ -57,6 +57,7 @@ final class VisitNotice
 
         return $visit->status === VisitStatus::Scheduled
             && $proposal?->status === ProposalStatus::Withdrawn
-            && $proposal->missed_date->isSameDay($visit->scheduled_date);
+            && $proposal->missed_date->isSameDay($visit->scheduled_date)
+            && $this->actions->proMoveOn($visit);
     }
 }

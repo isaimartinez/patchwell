@@ -88,8 +88,8 @@ it('seeds Morgan\'s visits with Dana in rows 1, 2, 5, 11, 12 and 13, dated from 
         ['2026-12-18', '2026-12-18..2026-12-18', 'scheduled', null, ['past_cutoff'], 'Dana'],
         ['2026-12-22', '2026-12-22..2026-12-22', 'scheduled', 'answer_needed', ['proposal_open'], 'Dana'],
         ['2026-12-23', '2026-12-23..2026-12-24', 'scheduled', null, [], 'Dana'],
-        // Row 11 is also row 9: Dana withdrew her second offer and kept the date (#17).
-        ['2026-12-27', '2026-12-27..2026-12-29', 'scheduled', 'pro_kept_date', [], 'Dana'],
+        // Row 11. Its row-9 notice waits for Dana's pro-move, off as shipped (#17).
+        ['2026-12-27', '2026-12-27..2026-12-29', 'scheduled', null, [], 'Dana'],
         ['2026-12-14', '2026-12-14..2026-12-14', 'scheduled', 'date_passed', [], 'Dana'],
         ['2026-12-11', '2026-12-11..2026-12-11', 'cancelled', 'cancelled', [], 'Dana'],
         ['2026-12-07', '2026-12-07..2026-12-07', 'completed', 'completed', [], 'Dana'],
@@ -200,6 +200,7 @@ it('seeds with pro-move off, as shipped, and the pro sees row 11 once it is on',
     Sanctum::actingAs($worker);
 
     $this->getJson("/api/v1/visits/{$visit->id}")->assertOk()
+        ->assertJsonPath('data.notice', null)
         ->assertJsonPath('data.allowed_actions', [])
         ->assertJsonPath('data.blocked_actions', []);
 
@@ -207,6 +208,8 @@ it('seeds with pro-move off, as shipped, and the pro sees row 11 once it is on',
     Feature::flushCache(); // a new request starts with Pennant's memory empty
 
     $this->getJson("/api/v1/visits/{$visit->id}")->assertOk()
+        // Row 11 is also row 9: the pro withdrew the second offer and kept the date.
+        ->assertJsonPath('data.notice.code', 'pro_kept_date')
         ->assertJsonPath('data.allowed_actions', ['move_inside_window'])
         ->assertJsonPath('data.blocked_actions.0.action', 'propose_dates')
         ->assertJsonPath('data.blocked_actions.0.code', 'proposal_limit_reached');
