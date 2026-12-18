@@ -63,7 +63,7 @@ flowchart TB
     classDef out stroke-dasharray: 2 4,opacity:0.6
 ```
 
-Dashed boxes are simulated or not built. Below, the customer accepts one of the pro's dates in the web app, recorded in #27's verification. It has 8 frames, so it shows the steps and not the motion's real timing. The stitch on iOS and Android, haptics, and the browser with "Reduce motion" on are unverified.
+Dashed boxes are simulated or not built. Below, the customer accepts one of the pro's dates in the web app, recorded in #27's verification. It has 8 frames, so it shows the steps and not the motion's real timing. The stitch also ran on the iOS Simulator, with Reduce Motion off and on ([iOS evidence](docs/evidence/13/ios.md)). Android, a real phone, haptics, and the browser with "Reduce motion" on are unverified.
 
 <img src="docs/evidence/13/ui/13-accept.gif" alt="The customer picks one of the pro's dates and the visit moves" width="260">
 
@@ -168,7 +168,7 @@ npm --prefix apps/mobile run web
 
 Open http://localhost:8081 and continue as Morgan (customer) or Dana (pro). The seed counts dates from today, so the list always has upcoming and past visits. `scripts/gate.sh` runs every check, and each app's README has its own commands ([API](apps/api/README.md), [app](apps/mobile/README.md)).
 
-Checked on 2026-12-17 from a fresh clone of `main` on macOS, with PHP from Laravel's installer (Herd Lite) on the `PATH`: both servers started and both people saw their visits in the browser. **Not checked:** Linux and Windows, iOS and Android (simulator or phone), and PostgreSQL locally.
+Checked on 2026-12-17 from a fresh clone of `main` on macOS, with PHP from Laravel's installer (Herd Lite) on the `PATH`: both servers started and both people saw their visits in the browser. On 2026-12-18 the app also ran on the iOS Simulator, as a Debug build made with `npx expo prebuild --platform ios` and CocoaPods, against the same API ([#12](docs/evidence/12/ios.md), [#13](docs/evidence/13/ios.md)). **Not checked:** Linux and Windows, Android, a real phone, and PostgreSQL locally.
 
 ## 8. What comes next, and what was cut
 
