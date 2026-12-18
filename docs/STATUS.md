@@ -80,6 +80,7 @@ These were the input for the system design. If they differ, the design wins.
 - The `claude` command in the terminal needed a new login (`claude auth login`) before the headless skill eval could run from it. Whether that was done is unverified.
 
 ## Open questions
+- On iOS and Android, a request that gets no answer was not retried by the app, because Expo replaces `fetch` on native with one that fails with `FetchError`, and `isNetworkError` only accepted a `TypeError`. Fixed: `isNetworkError` now also accepts expo/fetch's error, and a unit test builds it with expo's own class. Seeing three requests with one key on the iOS Simulator again is unverified (method in PR #31, `docs/evidence/12/ios.md`).
 - The assistant needs a model API key, created and paid for by the project owner and kept in `.env`. Tests and CI use a fake model, so they need no key. Evals use the real one.
 - What the customer sees when a pro moves a visit is unverified: it is described in the pro help center, but no screen was found.
 - There is no app icon or launch image yet. Until there is, the iOS launch screen is white.

@@ -160,6 +160,13 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Retries that never ran.** The Actions asked for three tries on a deadlock, but over HTTP they ran inside the idempotency transaction, where Laravel does not retry. The tests called the Actions directly, so they never saw it. All three reviewers found it. The race tests now also say which guard stopped the loser, because a late second process could pass the test without reaching the conditional update.
 - **A PR closed its ticket early.** #27's body said "closes #13 once #25 and this PR are merged". GitHub reads "closes #13" as a keyword wherever it appears, so #13 closed when #27 merged, while criterion 6 was still in PR C. Lesson: a PR that is not the last one for a ticket writes "Part of #n" and never the word "closes" next to the issue number.
 
+## 2026-12-18: retries that only worked on web
+
+- **What went wrong:** the app retries a request that got no answer, and tells that case apart with `isNetworkError`, which checked for a `TypeError`. That is what `fetch` throws on web. On iOS and Android, Expo replaces `fetch` with expo/fetch, which throws its own `FetchError`, a plain `Error` with a message that starts "fetch failed:". So on a phone neither reads nor changes were retried. The screen still said "We didn't hear back", and the retry by tap kept its key, so nothing was saved twice.
+- **Why the tests missed it:** the test built the error by hand, and built the web one. Nothing in the suite ran the native `fetch`, so the test only checked the shape the code already expected.
+- **How it was caught:** checking #12 and #13 on the iOS Simulator behind a proxy that dropped the connection: one request per lost answer, where web sends three (PR #31).
+- **What changed:** the test now imports expo's own `FetchError`, so a change to its shape breaks the test. Checking by `error.name` would not have worked: the class does not set it, so it stays "Error". Lesson: when a test stands in for a platform's error or response, build it with the platform's own class, and check each platform the app ships on, not only web.
+
 ## 2026-12-18: #14, the API part
 
 - **A scripted rename shadowed a variable.** The seeder was made brand-neutral with `sed` (`$dana` to `$pro`, `$kai` to `$spare`). That turned the loop `foreach ([$dana, $kai] as $pro)` into `foreach ([$pro, $spare] as $pro)`, which would have left `$pro` holding the second pro, so the second pro would have made the seeded proposal. Caught by reading the file after the edit, before any test ran. Lesson: after a scripted rename, read every line that uses the new name, and look for a loop variable that now has the same name.
