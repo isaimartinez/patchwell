@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patchwell system design</title>
 <meta name="claude:search" content="System design document for Patchwell, a demo lawn care marketplace. It explains how a pro and a customer agree on a new visit date, and how a text assistant drafts a change the customer confirms. Includes decisions, states and what each side sees, architecture and sequence diagrams, data model, API contract, evals and rollout. Purple and white, with a row of section links.">
-<meta name="source-hash" content="aff42d3b5051b6ef">
+<meta name="source-hash" content="5c9a22474d249594">
 <!--
 Generated from docs/system-design.md by scripts/design-page. Edit the Markdown, not this file.
 Embedded fonts, both under the SIL Open Font License 1.1 (https://openfontlicense.org):
@@ -254,7 +254,10 @@ footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#f
   &quot;expires_label&quot;: &quot;Answer by Tuesday, December 22, 3:00 pm.&quot;,
   &quot;no_answer_label&quot;: &quot;With no answer, Thursday, December 24 stays booked and we look for another pro.&quot;,
   &quot;decline_label&quot;: &quot;Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.&quot;,
-  &quot;options&quot;: [{ &quot;id&quot;: &quot;po_01kcq3w14e&quot;, &quot;date&quot;: &quot;2026-12-26&quot;, &quot;label&quot;: &quot;Saturday, December 26&quot; }]
+  &quot;options&quot;: [{
+    &quot;id&quot;: &quot;po_01kcq3w14e&quot;, &quot;date&quot;: &quot;2026-12-26&quot;, &quot;label&quot;: &quot;Saturday, December 26&quot;,
+    &quot;parts&quot;: { &quot;weekday&quot;: &quot;Sat&quot;, &quot;day&quot;: &quot;26&quot;, &quot;month&quot;: &quot;December&quot; }   // for the date chips
+  }]
 }</code></pre></div><p><code>last_move</code> is <code>null</code> or <code>{ &quot;from&quot;: { &quot;date&quot;, &quot;label&quot; }, &quot;to&quot;: { &quot;date&quot;, &quot;label&quot; }, &quot;by&quot;: &quot;customer&quot; | &quot;pro&quot;, &quot;reason&quot;: { &quot;code&quot;, &quot;label&quot; } | null, &quot;note&quot;, &quot;at&quot; }</code>. An accepted proposal sets it with <code>by: &quot;customer&quot;</code> and the proposal&#39;s reason and note.</p>
 <p>With a pending proposal in time, the customer gets <code>accept_proposal</code>, <code>decline_proposal</code> and <code>request_person</code>, <code>change_date</code> is blocked with <code>proposal_open</code> (&quot;Answer Sam’s dates first&quot;), and the notice is <code>answer_needed</code>: &quot;Waiting for you&quot; for the customer, &quot;Waiting for Morgan&quot; for the pro. After a decline the visit is <code>needs_pro</code>, its pro can no longer read it, the customer&#39;s notice is <code>looking_for_pro</code> (&quot;You asked for another pro. Thursday, December 24 stays booked while we look for one.&quot;), and the customer&#39;s <code>change_date</code> is blocked with <code>looking_for_pro</code> (&quot;We’re looking for another pro. You can change the date once one takes the visit.&quot;). A pending proposal past <code>expires_at</code> lists neither answer until #18 expires it.</p>
 <p><code>POST /proposals/{proposal}/accept</code> takes <code>{ &quot;option_id&quot; }</code>, one of the proposal&#39;s own option ids; any other is 422 <code>validation_failed</code>. Accept and decline answer 200 with the visit. A closed or late proposal answers 409 <code>proposal_closed</code>, whose <code>title</code> is &quot;These dates are closed, so nothing moved.&quot; and whose <code>visit</code> is the current visit. Reason labels: <code>weather</code> &quot;Bad weather&quot;, <code>equipment</code> &quot;Equipment problem&quot;, <code>health</code> &quot;Health&quot;, <code>running_behind</code> &quot;Running behind&quot;, <code>no_access</code> &quot;Can’t get in&quot;, <code>other</code> &quot;Other&quot;.</p>

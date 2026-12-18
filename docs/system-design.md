@@ -379,7 +379,10 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
   "expires_label": "Answer by Tuesday, December 22, 3:00 pm.",
   "no_answer_label": "With no answer, Thursday, December 24 stays booked and we look for another pro.",
   "decline_label": "Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.",
-  "options": [{ "id": "po_01kcq3w14e", "date": "2026-12-26", "label": "Saturday, December 26" }]
+  "options": [{
+    "id": "po_01kcq3w14e", "date": "2026-12-26", "label": "Saturday, December 26",
+    "parts": { "weekday": "Sat", "day": "26", "month": "December" }   // for the date chips
+  }]
 }
 ```
 
