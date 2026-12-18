@@ -166,3 +166,9 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why the tests missed it:** the test built the error by hand, and built the web one. Nothing in the suite ran the native `fetch`, so the test only checked the shape the code already expected.
 - **How it was caught:** checking #12 and #13 on the iOS Simulator behind a proxy that dropped the connection: one request per lost answer, where web sends three (PR #31).
 - **What changed:** the test now imports expo's own `FetchError`, so a change to its shape breaks the test. Checking by `error.name` would not have worked: the class does not set it, so it stays "Error". Lesson: when a test stands in for a platform's error or response, build it with the platform's own class, and check each platform the app ships on, not only web.
+
+## 2026-12-18: #15, a subagent sent to another worktree
+
+- **What went wrong:** to build the API and the app of #15 in parallel, the session made a second git worktree for the app and sent the mobile implementer there. The desktop app's hook refuses writes to a worktree other than the session's own, and it stopped the agent's first edit. Two of its earlier writes had gone through Bash before the hook fired.
+- **How it was caught:** the agent stopped, as `CLAUDE.md` says to, and reported what it had written.
+- **What changed:** both implementers work in the session's one worktree, on separate folders (`apps/api`, `apps/mobile`), and the app's files go to their own branch at commit time. The agent's two tests were carried over and the second worktree was removed. Lesson: parallel work in one session stays in that session's worktree; another worktree needs a session of its own.

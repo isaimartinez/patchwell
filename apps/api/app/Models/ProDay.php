@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A day a pro works. `booked` counts visits plus held offers and never passes `capacity`.
+ * A day a pro works. `booked` counts visits plus held offers and never passes `capacity`. The API
+ * shows it as `pd_` and its id, a day a visit can move to (design, section 7).
  *
  * @property CarbonImmutable $date
  */
@@ -20,6 +21,8 @@ class ProDay extends Model
 {
     /** @use HasFactory<ProDayFactory> */
     use HasFactory, HasUlids;
+
+    public const PREFIX = 'pd_';
 
     protected function casts(): array
     {
@@ -34,5 +37,10 @@ class ProDay extends Model
     public function pro(): BelongsTo
     {
         return $this->belongsTo(User::class, 'pro_id');
+    }
+
+    public function publicId(): string
+    {
+        return self::PREFIX.$this->id;
     }
 }

@@ -58,7 +58,7 @@ it('moves the visit to the picked day, makes that day the window and answers wit
         ->assertJsonPath('data.proposal.status', 'accepted')
         ->assertJsonPath('data.proposal.title', 'Dana can’t make Thursday, December 24')
         ->assertJsonPath('data.notice', null)
-        ->assertJsonPath('data.allowed_actions', ['request_person'])
+        ->assertJsonPath('data.allowed_actions', ['change_date', 'request_person'])
         ->assertJsonPath('data.blocked_actions', []);
 
     $visit = $this->scene->fresh();
