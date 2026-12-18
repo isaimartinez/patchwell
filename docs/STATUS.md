@@ -40,8 +40,16 @@ Every session starts by reading this file and `CLAUDE.md`.
 ## In progress
 - #16: the API and the app are merged. The evals on Claude Haiku 5.5 wait for a model key, created by the owner. With a fake model they pass 60 of 60 (`docs/evidence/16/api.md`). The last PR, the real eval run and the decision on the switch, comes after it. `docs/deploy.md` (step 4) says the live task has no model key until the owner stores one. Whether that was done is unverified.
 
+- #17 "The pro moves a visit or offers dates": plan approved by the owner on 2026-12-18 as four PRs (`docs/plans/17-plan.md`), merged in order:
+  - A, the API's move inside the window and notifications: open. The `pro-move` flag ships off.
+  - B, the API's offered dates and withdraw: built on A.
+  - C, the app's move inside the window and notices: built on B.
+  - D, the app's offered dates and withdraw: still to build. It turns `pro-move` on and closes #17.
+
+  Evidence is in `docs/evidence/17/`.
+
 ## Pending
-- #17 "The pro moves a visit or offers dates", then #18 "Unanswered proposals expire", in the approved order. #18 carries the metric's SQL.
+- #18 "Unanswered proposals expire", after #17. #18 carries the metric's SQL.
 - Glass follow-ups, each checked on `7bc2814`:
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
   - `expo-blur`: not installed, so there is no glass blur on iOS yet.
@@ -102,5 +110,5 @@ These were the input for the system design. If they differ, the design wins.
 
 ## Next step
 1. The owner creates the model key, then #16's last PR runs the real evals and decides the switch.
-2. #17, then #18, each through `dev-workflow` with the owner's plan approval.
+2. Finish #17 (PRs A to D), then #18 through `dev-workflow` with the owner's plan approval.
 3. The Glass follow-ups and the video script, as time allows.
