@@ -3,7 +3,15 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import type { User, Visit } from '@/api/types';
 import { queryClient } from '@/query';
 import { getSession, setSession } from '@/session';
-import { dana, fakeApi, morgan, problem, visit } from '@/testing/fake-api';
+import {
+  dana,
+  fakeApi,
+  lookingForPro,
+  morgan,
+  openProposal,
+  problem,
+  visit,
+} from '@/testing/fake-api';
 
 const page = (data: Visit[], next: string | null = null) => ({
   status: 200,
@@ -46,6 +54,22 @@ it('draws the status in the words the API sent', async () => {
 
   expect(await screen.findByText('Finding you a new pro')).toBeOnTheScreen();
   expect(screen.queryByText('Looking for a pro')).toBeNull();
+});
+
+it('marks a visit with an open proposal in the words the API sent', async () => {
+  fakeApi({ 'GET /visits': page([openProposal()]) });
+  await openList(morgan);
+
+  expect(await screen.findByText('Waiting for you')).toBeOnTheScreen();
+  expect(screen.queryByText('Confirmed')).toBeNull();
+  expect(screen.getByText('With Dana R.')).toBeOnTheScreen();
+});
+
+it('shows "Looking for a pro" on a visit whose customer asked for another pro', async () => {
+  fakeApi({ 'GET /visits': page([lookingForPro()]) });
+  await openList(morgan);
+
+  expect(await screen.findByText('Looking for a pro')).toBeOnTheScreen();
 });
 
 it('shows the pro who the visit is for', async () => {

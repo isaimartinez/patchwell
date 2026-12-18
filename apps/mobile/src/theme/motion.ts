@@ -35,5 +35,7 @@ export const reducedFade = {
 
 /** From the "What each moment does" table in docs/design/identity.md. */
 export const pressScale = 0.97;
+/** A picked date's check grows from this scale, with spring.settle. */
+export const pickCheckFrom = 0.6;
 /** Pixels. A card rises 8 into place; an error drops 4. */
 export const travel = { rise: 8, drop: 4 } as const;

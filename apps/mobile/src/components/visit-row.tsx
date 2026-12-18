@@ -9,7 +9,17 @@ const noticeTone: Record<NonNullable<Visit['notice']>['code'], Tone> = {
   date_passed: 'bad',
   completed: 'ok',
   cancelled: 'off',
+  answer_needed: 'wait',
+  looking_for_pro: 'wait',
 };
+
+/** Notices written as a full sentence. They sit under the status tag instead of replacing it. */
+const sentenceNotices: ReadonlySet<string> = new Set(['looking_for_pro']);
+
+/** The notice to show as a sentence under the tag, if the API sent one. */
+export function noticeSentence(visit: Visit): string | null {
+  return visit.notice && sentenceNotices.has(visit.notice.code) ? visit.notice.label : null;
+}
 
 /** Only the colour comes from the status; the words come from the API. */
 const statusTone: Record<Visit['status'], Tone> = {
@@ -19,9 +29,11 @@ const statusTone: Record<Visit['status'], Tone> = {
   cancelled: 'off',
 };
 
-/** The notice the API wrote wins; otherwise the API's status label. */
+/** A short notice the API wrote wins; otherwise the API's status label. */
 export function VisitTag({ visit }: { visit: Visit }) {
-  if (visit.notice) return <Tag tone={noticeTone[visit.notice.code]} label={visit.notice.label} />;
+  if (visit.notice && !noticeSentence(visit)) {
+    return <Tag tone={noticeTone[visit.notice.code]} label={visit.notice.label} />;
+  }
   return <Tag tone={statusTone[visit.status]} label={visit.status_label} />;
 }
 
