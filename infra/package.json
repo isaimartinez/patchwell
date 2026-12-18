@@ -1,0 +1,23 @@
+{
+  "name": "patchwell-infra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The public demo on AWS, as AWS CDK code. See docs/deploy.md.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "synth": "cdk synth --quiet",
+    "cdk": "cdk"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.279.0",
+    "constructs": "10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "aws-cdk": "2.1151.0",
+    "tsx": "4.23.16",
+    "typescript": "~6.0.3"
+  },
+  "type": "module"
+}

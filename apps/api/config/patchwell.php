@@ -81,4 +81,15 @@ return [
     // Page size of every list.
     'page_size' => 20,
 
+    // The public deploy (docs/deploy.md).
+    'proxy' => [
+        // The header that holds the visitor's address, written by CloudFront. Empty locally.
+        'viewer_address_header' => env('PATCHWELL_VIEWER_ADDRESS_HEADER'),
+    ],
+
+    'demo' => [
+        // Lets `patchwell:demo-reset` wipe and seed the database. On only in the public demo.
+        'reset' => (bool) env('PATCHWELL_DEMO_RESET', false),
+    ],
+
 ];
