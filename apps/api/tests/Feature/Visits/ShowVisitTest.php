@@ -31,7 +31,7 @@ it('shows the customer a scheduled visit with labels written by the server (row 
             'service' => 'Lawn mowing',
             'scheduled_date' => ['date' => '2026-12-24', 'label' => 'Thursday, December 24'],
             'window' => ['start' => '2026-12-24', 'end' => '2026-12-25', 'label' => 'Dec 24 to 25'],
-            'pro' => ['name' => 'Dana'],
+            'pro' => ['name' => 'Dana', 'first_name' => 'Dana'],
             'notice' => null,
             'last_move' => null,
             'proposal' => null,
@@ -47,7 +47,7 @@ it('shows the pro the same visit with the customer\'s name and no actions yet (r
 
     $this->getJson("/api/v1/visits/{$visit->id}")
         ->assertOk()
-        ->assertJsonPath('data.customer', ['name' => 'Morgan'])
+        ->assertJsonPath('data.customer', ['name' => 'Morgan', 'first_name' => 'Morgan'])
         ->assertJsonMissingPath('data.pro')
         ->assertJsonPath('data.allowed_actions', [])
         ->assertJsonPath('data.blocked_actions', []);

@@ -7,6 +7,7 @@ namespace App\Visits;
 use App\Enums\BlockedReason;
 use App\Enums\VisitAction;
 use App\Enums\VisitStatus;
+use App\Models\RescheduleProposal;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -15,7 +16,8 @@ use Carbon\CarbonInterface;
 /**
  * The one place that decides what each side can do with a visit right now, and why the rest is
  * blocked (docs/system-design.md, section 4). The app draws what this returns and holds no rules.
- * So far: rows 1, 2, 12 and 13. Pro actions arrive with #17.
+ * So far: rows 1, 2, 5, 6, 7, 9, 12 and 13. Pro actions arrive with #17. Needs the visit's
+ * `property` and `proposal.pro` loaded.
  */
 final class VisitActions
 {
@@ -30,13 +32,26 @@ final class VisitActions
 
         $allowed = [VisitAction::RequestPerson];
 
-        if ($visit->status !== VisitStatus::Scheduled) {
-            return new ActionSet($allowed);
+        if ($visit->status === VisitStatus::NeedsPro) { // Row 7, and row 8 with #18
+            return new ActionSet($allowed, [new BlockedAction(
+                VisitAction::ChangeDate,
+                BlockedReason::LookingForPro,
+                'We’re looking for another pro. You can change the date once one takes the visit.',
+            )]);
         }
 
         // Row 12: only "Ask for a person". The notice `date_passed` says why, so no button is greyed.
         if ($this->datePassed($visit, $now)) {
             return new ActionSet($allowed);
+        }
+
+        // Row 5. Its dates are the only ones the customer can pick (rule 11), and the customer
+        // cutoff does not apply to answering (rule 10).
+        if (($proposal = $this->openProposal($visit, $now)) !== null) {
+            return new ActionSet(
+                [VisitAction::AcceptProposal, VisitAction::DeclineProposal, VisitAction::RequestPerson],
+                [new BlockedAction(VisitAction::ChangeDate, BlockedReason::ProposalOpen, "Answer {$proposal->pro->firstName()}’s dates first")],
+            );
         }
 
         if ($now->greaterThanOrEqualTo($cutoff = $this->customerCutoff($visit))) { // Row 2
@@ -54,6 +69,17 @@ final class VisitActions
 
         // Row 1. "Change the date" is listed here once it exists (#15).
         return new ActionSet($allowed);
+    }
+
+    /**
+     * The proposal the customer can still answer: pending and before its deadline. One past its
+     * deadline lists no answer, even before #18 marks it expired.
+     */
+    public function openProposal(Visit $visit, CarbonInterface $now): ?RescheduleProposal
+    {
+        $proposal = $visit->proposal;
+
+        return $visit->status === VisitStatus::Scheduled && $proposal !== null && $proposal->isOpenAt($now) ? $proposal : null;
     }
 
     /** Row 12: still scheduled, and the day is over in the property's zone. Not a stored state. */
