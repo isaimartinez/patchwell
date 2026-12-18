@@ -69,9 +69,23 @@ it('seeds one open proposal from Dana, made by the propose Action, with its two 
         ->and($proposal->options->map(fn ($option) => $option->proDay->date->toDateString())->sort()->values()->all())
         ->toBe(['2026-12-24', '2026-12-25']);
 
-    // Dana's days count her scheduled visits and the two held offers.
+    // Dana's days count her scheduled visits and the two held offers, and one day is full.
     expect(ProDay::query()->where('pro_id', $dana->id)->where('booked', '>', 0)->orderBy('date')->pluck('booked', 'date')->mapWithKeys(fn ($booked, $date) => [substr($date, 0, 10) => $booked])->all())
-        ->toBe(['2026-12-18' => 1, '2026-12-22' => 1, '2026-12-23' => 1, '2026-12-24' => 1, '2026-12-25' => 1]);
+        ->toBe(['2026-12-18' => 1, '2026-12-22' => 1, '2026-12-23' => 1, '2026-12-24' => 1, '2026-12-25' => 1, '2026-12-26' => 3]);
 
     expect(DB::table('analytics_events')->where('name', 'Reschedule Proposed')->count())->toBe(1);
+});
+
+it('seeds one of Dana\'s days full, so Morgan\'s list of days to move to skips it (row 1)', function () {
+    $dana = User::query()->where('email', 'dana@patchwell.test')->sole();
+    $full = ProDay::query()->where('pro_id', $dana->id)->where('date', '2026-12-26')->sole();
+    expect($full->booked)->toBe($full->capacity);
+
+    Sanctum::actingAs(User::query()->where('email', 'morgan@patchwell.test')->sole());
+    $rowOne = Visit::query()->where('scheduled_date', '2026-12-23')->sole();
+
+    expect(array_column($this->getJson("/api/v1/visits/{$rowOne->id}/move-options")->assertOk()->json('data'), 'date'))->toBe([
+        '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-24', '2026-12-25',
+        '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31',
+    ]);
 });

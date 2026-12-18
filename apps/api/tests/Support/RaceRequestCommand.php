@@ -19,11 +19,12 @@ use RuntimeException;
  * Test only. Sends one HTTP request through the whole kernel (routes, middleware, policy,
  * controller) in a process of its own, so two of them can race on PostgreSQL (tests/Race).
  * Registered only by tests/Support/race.php, never by the app. It prints one JSON line: the
- * status, the `Idempotent-Replayed` header, a hash of the body, and when the request read and
- * wrote its idempotency key and ended its transaction, so a test can assert that two requests
- * overlapped. One process can touch a file once its key is inserted, and the other start only
- * when that file exists, so the order does not rest on how fast each process boots. The pauses,
- * the signal and the forced failure come from listeners: no production code waits for a test.
+ * status, the problem's `code` if it failed, the `Idempotent-Replayed` header, a hash of the body,
+ * and when the request read and wrote its idempotency key and ended its transaction, so a test
+ * can assert that two requests overlapped. One process can touch a file once its key is
+ * inserted, and the other start only when that file exists, so the order does not rest on how
+ * fast each process boots. The pauses, the signal and the forced failure come from listeners: no
+ * production code waits for a test.
  */
 final class RaceRequestCommand extends Command
 {
@@ -73,8 +74,11 @@ final class RaceRequestCommand extends Command
         $this->times['finished_at'] = microtime(true);
         $kernel->terminate($request, $response);
 
+        $body = json_decode((string) $response->getContent(), true);
+
         $this->line((string) json_encode([
             'status' => $response->getStatusCode(),
+            'code' => is_array($body) && is_string($body['code'] ?? null) ? $body['code'] : null,
             'replayed' => $response->headers->get('Idempotent-Replayed'),
             'body_sha' => hash('sha256', (string) $response->getContent()),
             ...$this->times,

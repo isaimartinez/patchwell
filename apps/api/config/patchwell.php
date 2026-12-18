@@ -33,6 +33,7 @@ return [
     // has it while the switch is on.
     'flags' => [
         'reschedule_handshake' => (bool) env('PATCHWELL_RESCHEDULE_HANDSHAKE', true),
+        'customer_move' => (bool) env('PATCHWELL_CUSTOMER_MOVE', true),
     ],
 
     // Requests per minute (section 11). Reads and changes are per user, login per email and IP.

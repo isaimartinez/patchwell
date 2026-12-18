@@ -52,4 +52,6 @@ it('answers 401 for every visit endpoint without a token', function (string $met
     ['GET', '/api/v1/visits'],
     ['GET', '/api/v1/visits/{visit}'],
     ['POST', '/api/v1/visits/{visit}/handoff'],
+    ['GET', '/api/v1/visits/{visit}/move-options'],
+    ['POST', '/api/v1/visits/{visit}/move'],
 ]);
