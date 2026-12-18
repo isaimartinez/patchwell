@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Visits;
 
 use App\Enums\BlockedReason;
+use App\Enums\ProposalStatus;
 use App\Enums\VisitAction;
 use App\Enums\VisitStatus;
+use App\Features\CustomerMove;
 use App\Features\RescheduleHandshake;
 use App\Features\SchedulingAssistant;
 use App\Models\RescheduleProposal;
@@ -20,7 +22,8 @@ use Laravel\Pennant\Feature;
  * The one place that decides what each side can do with a visit right now, and why the rest is
  * blocked (docs/system-design.md, section 4). The app draws what this returns and holds no rules.
  * So far: rows 1, 2, 5, 6, 7, 9, 12 and 13. Pro actions arrive with #17. Needs the visit's
- * `property`, `pro` and `proposal.pro` loaded.
+ * `property`, `pro` and `proposal.pro` loaded. "Change the date" exists only while the customer has
+ * `customer-move`; without it, it is in neither list.
  */
 final class VisitActions
 {
@@ -44,11 +47,11 @@ final class VisitActions
             : [VisitAction::RequestPerson];
 
         if ($visit->status === VisitStatus::NeedsPro) { // Row 7, and row 8 with #18
-            return new ActionSet($allowed, [new BlockedAction(
-                VisitAction::ChangeDate,
+            return new ActionSet($allowed, $this->changeDateBlocked(
+                $viewer,
                 BlockedReason::LookingForPro,
                 'We’re looking for another pro. You can change the date once one takes the visit.',
-            )]);
+            ));
         }
 
         // Row 5. Its dates are the only ones the customer can pick (rule 11), and the customer
@@ -56,25 +59,31 @@ final class VisitActions
         if (($proposal = $this->openProposal($visit, $now)) !== null) {
             return new ActionSet(
                 [VisitAction::AcceptProposal, VisitAction::DeclineProposal, ...$allowed],
-                [new BlockedAction(VisitAction::ChangeDate, BlockedReason::ProposalOpen, "Answer {$proposal->pro->firstName()}’s dates first")],
+                $this->changeDateBlocked($viewer, BlockedReason::ProposalOpen, "Answer {$proposal->pro->firstName()}’s dates first"),
             );
+        }
+
+        // A pending proposal past its deadline still holds its days, and expiring it releases the
+        // pro (row 8). Until #18 expires it, the date cannot change either, so nothing is shown.
+        if ($visit->proposal?->status === ProposalStatus::Pending) {
+            return new ActionSet($allowed);
         }
 
         if ($now->greaterThanOrEqualTo($cutoff = $this->customerCutoff($visit))) { // Row 2
             $hours = config()->integer('patchwell.customer_cutoff_hours');
 
-            return new ActionSet($allowed, [new BlockedAction(
-                VisitAction::ChangeDate,
+            return new ActionSet($allowed, $this->changeDateBlocked(
+                $viewer,
                 BlockedReason::PastCutoff,
                 sprintf(
                     'Changes closed on %s at %s, %s before the visit. A person can still help.',
                     DateLabels::day($cutoff), DateLabels::time($cutoff), DateLabels::duration($hours),
                 ),
-            )]);
+            ));
         }
 
-        // Row 1. "Change the date" is listed here once it exists (#15).
-        return new ActionSet($allowed);
+        // Row 1: any day the pro has room (rule 10), listed by MoveOptions.
+        return new ActionSet($this->customerMoves($viewer) ? [VisitAction::ChangeDate, ...$allowed] : $allowed);
     }
 
     /**
@@ -119,6 +128,17 @@ final class VisitActions
         }
 
         return $visit->pro === null || Feature::for($visit->pro)->active(RescheduleHandshake::class);
+    }
+
+    private function customerMoves(User $customer): bool
+    {
+        return Feature::for($customer)->active(CustomerMove::class);
+    }
+
+    /** @return list<BlockedAction> "Change the date" greyed with why, or nothing while it does not exist. */
+    private function changeDateBlocked(User $customer, BlockedReason $reason, string $label): array
+    {
+        return $this->customerMoves($customer) ? [new BlockedAction(VisitAction::ChangeDate, $reason, $label)] : [];
     }
 
     private function zone(Visit $visit): string

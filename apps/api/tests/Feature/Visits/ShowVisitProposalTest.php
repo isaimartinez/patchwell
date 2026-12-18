@@ -88,7 +88,7 @@ it('keeps the answers open inside the last 48 hours, where the customer cutoff d
         ->assertJsonPath('data.blocked_actions.*.code', ['proposal_open']);
 });
 
-it('lists neither answer once the deadline has passed, until #18 expires the proposal', function () {
+it('lists neither answer nor a date change once the deadline has passed, until #18 expires the proposal', function () {
     $this->travelTo('2026-12-18 18:00:00');
     Sanctum::actingAs($this->scene->customer);
 
@@ -106,7 +106,7 @@ it('keeps a closed proposal for the record, with no answers', function () {
     ($this->show)()
         ->assertJsonPath('data.proposal.status', 'withdrawn')
         ->assertJsonPath('data.notice', null)
-        ->assertJsonPath('data.allowed_actions', ['request_person'])
+        ->assertJsonPath('data.allowed_actions', ['change_date', 'request_person'])
         ->assertJsonPath('data.blocked_actions', []);
 });
 

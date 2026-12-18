@@ -1,10 +1,10 @@
-import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useIsMutating, useQuery } from '@tanstack/react-query';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { api, ApiError, newIdempotencyKey } from '@/api/client';
+import { api, ApiError } from '@/api/client';
 import type { Proposal, Role, Visit } from '@/api/types';
 import { Button } from '@/components/action-button';
 import { AskPersonSheet } from '@/components/ask-person-sheet';
@@ -17,11 +17,13 @@ import { ProposalOptions } from '@/components/proposal-options';
 import { LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { noticeSentence, VisitTag } from '@/components/visit-row';
-import { hapticConfirmed, hapticFailed, hapticPicked } from '@/haptics';
+import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline } from '@/query';
 import { useSession } from '@/session';
 import { poll } from '@/theme/requests';
 import { colors, radius, space, type } from '@/theme/tokens';
+import { takeJustMoved } from '@/visits/just-moved';
+import { noAnswer, stillStands, useChange } from '@/visits/use-change';
 
 type Sheet = 'person' | 'decline' | null;
 
@@ -35,14 +37,6 @@ function answerable(visit: Visit | undefined, role: Role): Proposal | null {
   return listed('accept_proposal') || listed('decline_proposal') ? visit.proposal : null;
 }
 
-/** What still stands when the API answered that the change was not saved. */
-function stillStands(visit: Visit) {
-  return `We couldn’t save that. Your ${visit.scheduled_date.label} visit still stands. Try again, or ask for a person.`;
-}
-
-/** No answer came back, so the change may or may not have been saved. */
-const noAnswer = 'We didn’t hear back. Try again to make sure it went through.';
-
 /** One visit, drawn only from what the API sent. The API says which actions exist and why not. */
 export default function VisitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,6 +44,8 @@ export default function VisitScreen() {
   const online = useOnline();
   // While an answer is saving, a check could only bring back the visit from before it.
   const answering = useIsMutating({ mutationKey: ['answer', id] }) > 0;
+  // One move at a time: a move still on its way would be followed by a second with its own key.
+  const moving = useIsMutating({ mutationKey: ['move', id] }) > 0;
   const visit = useQuery({
     queryKey: ['visit', id],
     queryFn: () => api.getVisit(id),
@@ -63,6 +59,12 @@ export default function VisitScreen() {
   const [changedTitle, setChangedTitle] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [justMoved, setJustMoved] = useState(false);
+  // Back from the picker with the visit it moved: the stitch plays as the visit comes into view.
+  useFocusEffect(
+    useCallback(() => {
+      if (takeJustMoved(id)) setJustMoved(true);
+    }, [id]),
+  );
 
   /** A 409 sends the visit as it is now: draw it, and say why nothing changed. */
   const showClosed = (title: string) => {
@@ -114,6 +116,7 @@ export default function VisitScreen() {
     <Actions
       visit={visit.data}
       online={online}
+      moving={moving}
       personRequested={handoff.mutation.isSuccess}
       onAskPerson={() => {
         handoff.mutation.reset();
@@ -246,61 +249,6 @@ export default function VisitScreen() {
 }
 
 /**
- * A change to the visit, sent as one intent with one key. What it changes travels with the request,
- * so a retry sends exactly what the tap meant, whatever the screen shows by then.
- *
- * - No answer came back: the request may have been saved. The intent and its key stay, and are sent
- *   again by the automatic retry or the next tap, so the API answers with the saved response.
- * - The API answered: it keeps no key for an error, so the next tap is a new intent with a new key.
- *   A 409 carries the visit as it is now, which replaces the one on screen.
- */
-function useChange<Change, Result>(
-  id: string,
-  group: string | null,
-  run: (change: Change, key: string) => Promise<Result>,
-  { onDone, onClosed }: { onDone: (result: Result) => void; onClosed: (title: string) => void },
-) {
-  const intent = useRef<{ change: Change; key: string } | null>(null);
-  const [unanswered, setUnanswered] = useState(false);
-  const mutation = useMutation({
-    mutationKey: group ? [group, id] : undefined,
-    mutationFn: ({ change, key }: { change: Change; key: string }) => run(change, key),
-    // A check of the visit already on its way would bring back the visit from before the change.
-    onMutate: () => queryClient.cancelQueries({ queryKey: ['visit', id] }),
-    onSuccess: (result) => {
-      intent.current = null;
-      setUnanswered(false);
-      hapticConfirmed();
-      onDone(result);
-    },
-    onError: (error) => {
-      hapticFailed();
-      if (!(error instanceof ApiError)) {
-        setUnanswered(true);
-        return;
-      }
-      intent.current = null;
-      setUnanswered(false);
-      if (error.visit) {
-        queryClient.setQueryData(['visit', id], error.visit);
-        void queryClient.invalidateQueries({ queryKey: ['visits'] });
-        onClosed(error.title);
-      }
-    },
-  });
-  return {
-    mutation,
-    /** True while the last try got no answer: the intent is still open. */
-    unanswered,
-    /** Sends this change, or, after no answer, the intent still open with its key. */
-    send: (change: Change) => {
-      intent.current ??= { change, key: newIdempotencyKey() };
-      mutation.mutate(intent.current);
-    },
-  };
-}
-
-/**
  * Row 5: the reason and note first, then the dates, then the deadline and what happens with no
  * answer. Every sentence is the API's, except the fixed words around its labels.
  */
@@ -417,8 +365,11 @@ function VisitDetails({
           ['Pro', visit.pro?.name ?? 'Not yet'],
           ...(visit.notice ? [] : [['Your window', visit.window.label] as [string, string]]),
         ];
+  const byCustomer = visit.last_move?.by === 'customer' ? visit.last_move : null;
   // Row 6, right after this session's move: the old date is joined to the new one, once.
-  const move = justMoved && visit.last_move?.by === 'customer' ? visit.last_move : null;
+  const move = role === 'customer' && justMoved ? byCustomer : null;
+  // Row 4 for the pro: the customer moved it. Drawn still, since the pro did not just make the change.
+  const movedForPro = role === 'pro' ? byCustomer : null;
   const date = (
     <Text style={styles.date} role="heading">
       {visit.scheduled_date.label}
@@ -443,10 +394,22 @@ function VisitDetails({
   } else if (move) {
     head = (
       <>
-        <MovedStitch from={move.from} to={move.to} play />
+        {/* A new move plays it again. */}
+        <MovedStitch key={move.at} from={move.from} to={move.to} play />
         <Text style={styles.title} role="heading">
           {`Done. ${visit.pro?.first_name ?? ''} is coming ${visit.scheduled_date.label}.`}
         </Text>
+        <VisitTag visit={visit} />
+      </>
+    );
+  } else if (movedForPro) {
+    head = (
+      <>
+        <MovedStitch from={movedForPro.from} to={movedForPro.to} play={false} />
+        <Text style={styles.title} role="heading">
+          {`${visit.customer?.first_name ?? ''} moved it to ${visit.scheduled_date.label}`}
+        </Text>
+        <Text style={styles.body}>{`${movedForPro.from.label} is off your list.`}</Text>
         <VisitTag visit={visit} />
       </>
     );
@@ -476,16 +439,19 @@ function VisitDetails({
 
 /**
  * Only actions the API lists: allowed ones are buttons, blocked ones are greyed with the API's
- * reason. Changing the date has no screen yet, so it is never tappable here.
+ * reason. Changing the date opens the picker.
  */
 function Actions({
   visit,
   online,
+  moving,
   personRequested,
   onAskPerson,
 }: {
   visit: Visit;
   online: boolean;
+  /** A move from the picker is still on its way. */
+  moving: boolean;
   personRequested: boolean;
   onAskPerson: () => void;
 }) {
@@ -499,7 +465,14 @@ function Actions({
   return (
     <>
       {(change.allowed || change.blocked) && (
-        <Button label="Change the date" disabled reason={change.blocked?.label} />
+        <Button
+          label="Change the date"
+          disabled={!change.allowed || !online || moving}
+          reason={change.blocked?.label}
+          onPress={() =>
+            router.push({ pathname: '/visits/[id]/move', params: { id: String(visit.id) } })
+          }
+        />
       )}
       {personRequested ? (
         <>

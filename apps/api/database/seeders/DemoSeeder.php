@@ -57,7 +57,8 @@ class DemoSeeder extends Seeder
         $visit(-6, status: VisitStatus::Cancelled);           // Row 13
         $answer = $visit(5);                                  // Row 5, once Dana offers dates below
 
-        // Both pros work the next 14 days. Dana's booked days count her scheduled visits.
+        // Both pros work the next 14 days, with room for three. Dana's booked days count her
+        // scheduled visits.
         foreach ([$dana, $kai] as $pro) {
             foreach (range(1, 14) as $day) {
                 $date = $today->addDays($day)->toDateString();
@@ -65,8 +66,10 @@ class DemoSeeder extends Seeder
                     'pro_id' => $pro->id,
                     'date' => $date,
                     'capacity' => 3,
-                    'booked' => Visit::query()->where('pro_id', $pro->id)->where('scheduled_date', $date)
-                        ->where('status', VisitStatus::Scheduled)->count(),
+                    // Dana's day in nine days is full with other customers' visits, which are not
+                    // seeded, so the list of days to move to visibly skips it.
+                    'booked' => $pro->is($dana) && $day === 9 ? 3 : Visit::query()->where('pro_id', $pro->id)
+                        ->where('scheduled_date', $date)->where('status', VisitStatus::Scheduled)->count(),
                 ]);
             }
         }

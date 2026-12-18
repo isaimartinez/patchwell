@@ -35,6 +35,7 @@ return [
         'reschedule_handshake' => (bool) env('PATCHWELL_RESCHEDULE_HANDSHAKE', true),
         // Off until the evals pass (section 10). It also needs the handshake's switch.
         'scheduling_assistant' => (bool) env('PATCHWELL_SCHEDULING_ASSISTANT', false),
+        'customer_move' => (bool) env('PATCHWELL_CUSTOMER_MOVE', true),
     ],
 
     // Requests per minute (section 11). Reads and changes are per user, login per email and IP.

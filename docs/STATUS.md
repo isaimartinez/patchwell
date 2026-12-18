@@ -26,11 +26,13 @@ Every session starts by reading this file and `CLAUDE.md`.
 - Phase 3, ticket #12 "See your visits", merged on 2026-12-17 as two PRs, with evidence in `docs/evidence/12/`:
   - #21: the API. 96 tests at merge, every API criterion passed against a real seeded server.
   - #22: the app. 70 tests at merge, criteria 1 to 8 passed in Chrome against #21's API.
-  - Unverified for #12: a phone or simulator, haptics, and reduced motion in the browser. No GIFs were recorded.
+  - Unverified for #12: a real phone, Android, haptics, and reduced motion in the browser. No GIFs were recorded. The iOS Simulator was checked later, see below.
 - #23, merged on 2026-12-17: the Glass restyle of the identity, the screens and the app's tokens.
+- #12 and #13 on the iOS Simulator (2026-12-18), evidence in `docs/evidence/12/ios.md` and `docs/evidence/13/ios.md`: the criteria and states of both tickets except offline and #12's changed-label check, Reduce Motion on, Dynamic Type at XXXL, and a small and a large iPhone. One failure, the missing automatic retry on native, fixed in #34 (see Open questions). Still unverified: offline on iOS, haptics, Android and a real phone.
 
 ## In progress
 - #13 "The customer answers a pro's dates", in three PRs. Part 1, the API, is open as #25 and waits for the owner.
+- #15 "The customer changes the date", in two PRs, both open and waiting for the owner: #32, the API (the `customer-move` flag ships off), then the app, which turns the flag on. Evidence in `docs/evidence/15/`. Unverified: a phone or simulator, and reduced motion in the browser.
 - #24, open: the README (Phase 4), with the run commands proven from a fresh clone of `main`. Its numbers, GIFs and #13's evidence are marked pending. `scripts/numbers.py` computes the numbers once #13 is merged.
 
 ## Pending
@@ -80,6 +82,7 @@ These were the input for the system design. If they differ, the design wins.
 - The `claude` command in the terminal needed a new login (`claude auth login`) before the headless skill eval could run from it. Whether that was done is unverified.
 
 ## Open questions
+- On iOS and Android, a request that gets no answer was not retried by the app, because Expo replaces `fetch` on native with one that fails with `FetchError`, and `isNetworkError` only accepted a `TypeError`. Fixed: `isNetworkError` now also accepts expo/fetch's error, and a unit test builds it with expo's own class. Seeing three requests with one key on the iOS Simulator again is unverified (method in PR #31, `docs/evidence/12/ios.md`).
 - The assistant needs a model API key, created and paid for by the project owner and kept in `.env`. Tests and CI use a fake model, so they need no key. Evals use the real one.
 - What the customer sees when a pro moves a visit is unverified: it is described in the pro help center, but no screen was found.
 - There is no app icon or launch image yet. Until there is, the iOS launch screen is white.
