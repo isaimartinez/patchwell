@@ -2,8 +2,8 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 3, building the tickets. Phases 0 to 2 are done. #12 is merged, #13 is in progress, and the README (Phase 4) is drafted.
-**Last updated:** 2026-12-17
+**Current phase:** 3 and 4. Phases 0 to 2 are done. Tickets #12 to #15 are merged, #16's API and app are merged and its evals wait for a model key, and #17 and #18 are open. The README is written, and the demo is live on AWS, deployed from `main`.
+**Last updated:** 2026-12-18, on `main` at `7bc2814`. Checked with `gh pr list --state merged`, `gh issue list` and the code on that commit.
 **Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
 
 ## Done
@@ -28,17 +28,27 @@ Every session starts by reading this file and `CLAUDE.md`.
   - #22: the app. 70 tests at merge, criteria 1 to 8 passed in Chrome against #21's API.
   - Unverified for #12: a real phone, Android, haptics, and reduced motion in the browser. No GIFs were recorded. The iOS Simulator was checked later, see below.
 - #23, merged on 2026-12-17: the Glass restyle of the identity, the screens and the app's tokens.
-- #12 and #13 on the iOS Simulator (2026-12-18), evidence in `docs/evidence/12/ios.md` and `docs/evidence/13/ios.md`: the criteria and states of both tickets except offline and #12's changed-label check, Reduce Motion on, Dynamic Type at XXXL, and a small and a large iPhone. One failure, the missing automatic retry on native, fixed in #34 (see Open questions). Still unverified: offline on iOS, haptics, Android and a real phone.
+- #13 "The customer answers a pro's dates", merged on 2026-12-18 in three PRs, with evidence in `docs/evidence/13/`: #25 the API, #27 the app, #29 a retry waits for the first request. With #12, this is the minimum demo.
+- #24 and #28: the README (Phase 4), with the run commands proven from a fresh clone of `main`, its numbers and #13's evidence and GIF.
+- #12 and #13 on the iOS Simulator (2026-12-18, #31), evidence in `docs/evidence/12/ios.md` and `docs/evidence/13/ios.md`: the criteria and states of both tickets except offline and #12's changed-label check, Reduce Motion on, Dynamic Type at XXXL, and a small and a large iPhone. One failure, the missing automatic retry on native, fixed in #34 (see Open questions). Still unverified: offline on iOS, haptics, Android and a real phone.
+- #14 "One config per brand", merged on 2026-12-18 in three parts, with evidence in `docs/evidence/14/`: #30 the API (a request's brand is its user's brand), #33 the brand configs, schema and brand scan, #36 Quillmoor, a second fictional brand. #33 and #36 were merged into their stacked base branches, so #39 carried them to `main` unchanged. Unverified: reduced motion in the browser, native builds and haptics.
+- #15 "The customer changes the date", merged on 2026-12-18, with evidence in `docs/evidence/15/`: #32 the API, #35 the app. #35 was merged into #32's branch, which then reached `main`. Unverified: reduced motion in the browser (Jest covers it).
+- #16 "The scheduling assistant", API and app merged on 2026-12-18 behind the `scheduling-assistant` flag, with evidence in `docs/evidence/16/`: #37 the API, #38 the app. The issue stays open (see In progress). Unverified: the Working state and reduced motion in the browser (Jest covers both).
+- #40, merged on 2026-12-18: the public demo on AWS, deployed from `main` on every merge (`docs/deploy.md`). The Deploy workflow passed on `7bc2814`. Live, one address per brand: [Patchwell](https://d3gc0wngwd1lhq.cloudfront.net) and [Quillmoor](https://d1x71gmjllnqw0.cloudfront.net). Both answered 200 on 2026-12-18. The data resets every night at 09:00 UTC.
+- #41, merged on 2026-12-18: fewer permission prompts. Files change with the Edit and Write tools instead of inline Python, and read-only git commands are allowed.
 
 ## In progress
-- #13 "The customer answers a pro's dates", in three PRs. Part 1, the API, is open as #25 and waits for the owner.
-- #15 "The customer changes the date", in two PRs, both open and waiting for the owner: #32, the API (the `customer-move` flag ships off), then the app, which turns the flag on. Evidence in `docs/evidence/15/`. Unverified: a phone or simulator, and reduced motion in the browser.
-- #24, open: the README (Phase 4), with the run commands proven from a fresh clone of `main`. Its numbers, GIFs and #13's evidence are marked pending. `scripts/numbers.py` computes the numbers once #13 is merged.
+- #16: the API and the app are merged. The evals on Claude Haiku 5.5 wait for a model key, created by the owner. With a fake model they pass 60 of 60 (`docs/evidence/16/api.md`). The last PR, the real eval run and the decision on the switch, comes after it. `docs/deploy.md` (step 4) says the live task has no model key until the owner stores one. Whether that was done is unverified.
 
 ## Pending
-- Phase 3: finish #13, then #14 to #18 in the approved order, if there is time after the minimum demo.
-- Phase 4: fill in the README's numbers, GIFs and #13's evidence once #13 is merged.
-- Phase 5: video script.
+- #17 "The pro moves a visit or offers dates", then #18 "Unanswered proposals expire", in the approved order. #18 carries the metric's SQL.
+- Glass follow-ups, each checked on `7bc2814`:
+  - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
+  - `expo-blur`: not installed, so there is no glass blur on iOS yet.
+  - Card outline: the identity says cards have no outline, but `visit-row.tsx` still draws a border.
+  - `docs/system-design.html`: its template still uses the palette from before Glass (primary `#4A2A6A`). Rebuild it in Glass.
+- Phase 5: the video script.
+- GIFs: the README shows #13's accept and #15's move, both from the browser, each a few frames that show the steps and not the motion's timing. #16's draft confirmed was recorded in Chrome but never exported (`docs/evidence/16/ui.md`). The pro's side (#17) has none yet.
 
 ## Decisions
 - GitHub created the first commit on `main` (a stub README). Everything after that reaches `main` through a PR merged by a human.
@@ -83,13 +93,14 @@ These were the input for the system design. If they differ, the design wins.
 
 ## Open questions
 - On iOS and Android, a request that gets no answer was not retried by the app, because Expo replaces `fetch` on native with one that fails with `FetchError`, and `isNetworkError` only accepted a `TypeError`. Fixed: `isNetworkError` now also accepts expo/fetch's error, and a unit test builds it with expo's own class. Seeing three requests with one key on the iOS Simulator again is unverified (method in PR #31, `docs/evidence/12/ios.md`).
-- The assistant needs a model API key, created and paid for by the project owner and kept in `.env`. Tests and CI use a fake model, so they need no key. Evals use the real one.
+- The assistant needs a model API key, created and paid for by the project owner: in `.env` locally, and in AWS Parameter Store for the live demo (`docs/deploy.md`, step 4). Tests and CI use a fake model, so they need no key. Evals use the real one.
 - What the customer sees when a pro moves a visit is unverified: it is described in the pro help center, but no screen was found.
-- There is no app icon or launch image yet. Until there is, the iOS launch screen is white.
-- `main` has no branch protection on GitHub. The rules in this repo stop agents, not people. Turning it on is up to the project owner.
+- There is no app icon or launch image yet. Since #14 the launch screen is the brand's day background, not white (`app.config.ts`). A native build with it is unverified.
+- On web, a visit that fails while its tab is in the background shows "You're offline" until the tab comes back: React Query pauses retries on an unfocused page, and the visit screens read `fetchStatus === 'paused'` as offline. Found in #14 (`docs/evidence/14/ui.md`), from #12 and #13, still in the code on `7bc2814`. It has no ticket yet.
+- `main` has no branch protection on GitHub (checked with `gh api` on 2026-12-18). The rules in this repo stop agents, not people. Turning it on is up to the project owner.
 - The product questions still open are in section 15 of the system design.
 
 ## Next step
-1. The owner reviews and merges #24 (README) and #25 (#13, API).
-2. The #13 session opens the remaining parts of #13 and their evidence.
-3. Once #13 is merged, run `scripts/numbers.py`, fill in the README's numbers and #13's evidence, and add the GIFs.
+1. The owner creates the model key, then #16's last PR runs the real evals and decides the switch.
+2. #17, then #18, each through `dev-workflow` with the owner's plan approval.
+3. The Glass follow-ups and the video script, as time allows.
