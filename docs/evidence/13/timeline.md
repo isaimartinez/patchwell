@@ -10,4 +10,4 @@ Times come from the session's log and `date -u`. #13 ships as three PRs: the API
 | verify-api, first run | 2026-12-18T00:16:58Z | 2026-12-18T00:18:16Z | 1 | done: every call as designed; the races pass on PostgreSQL |
 | review-pr, API | 2026-12-18T00:16:16Z | 2026-12-18T00:19:59Z | 4 | 3 reviewers: 4 medium and 3 low confirmed, 8 dismissed (`review-api.md`) |
 | fix review findings | 2026-12-18T00:20:39Z | 2026-12-18T00:24:43Z | 4 | done: 4 commits, 180 tests, gate green, PostgreSQL green |
-| verify-api, on the final commit | 2026-12-18T00:25:00Z | 2026-12-18T00:26:11Z | 1 | done: `api.md` |
+| verify-api, on the final commit | 2026-12-18T00:25:31Z | 2026-12-18T00:26:11Z | 1 | done: `api.md` |
