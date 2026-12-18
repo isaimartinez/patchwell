@@ -50,7 +50,7 @@ final class SchedulingAssistant implements Agent, Conversational, HasMiddleware,
 
     public function instructions(): string
     {
-        // The customer's brand (#14), as its slug in words: patchwell is Patchwell.
+        // The customer's brand (#14): its id, written as a name.
         $brand = Str::headline($this->run->customer->brand);
 
         return <<<TEXT
