@@ -6,6 +6,7 @@
     "license": "proprietary",
     "require": {
         "php": "^8.5",
+        "laravel/ai": "^1.6",
         "laravel/framework": "^13.17",
         "laravel/pennant": "^1.28",
         "laravel/sanctum": "^4.0",
