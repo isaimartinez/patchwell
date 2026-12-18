@@ -8,6 +8,7 @@ export function AskPersonSheet({
   sending,
   failed,
   online,
+  withChat = false,
   onConfirm,
   onClose,
 }: {
@@ -15,6 +16,8 @@ export function AskPersonSheet({
   sending: boolean;
   failed: boolean;
   online: boolean;
+  /** The customer can write to the assistant, so the person also reads that chat. */
+  withChat?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -22,7 +25,9 @@ export function AskPersonSheet({
     <BottomSheet testID="ask-person" visible={visible} sending={sending} onClose={onClose}>
       <SheetTitle>Ask for a person?</SheetTitle>
       <SheetBody>
-        They will see this visit, so you won’t have to repeat it. The visit stays as it is.
+        {withChat
+          ? 'They will see this visit and your chat with the assistant, so you won’t have to repeat it. The visit stays as it is.'
+          : 'They will see this visit, so you won’t have to repeat it. The visit stays as it is.'}
       </SheetBody>
       {failed && (
         <Note tone="bad">We couldn’t send that. The visit stays as it is. Try again.</Note>

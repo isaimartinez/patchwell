@@ -1,0 +1,507 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { type ReactNode, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { api, ApiError, isNetworkError } from '@/api/client';
+import type { AssistantReply, ChangeDraft, Visit } from '@/api/types';
+import { Button } from '@/components/action-button';
+import { AskPersonSheet } from '@/components/ask-person-sheet';
+import { ChatBlocks } from '@/components/blocks';
+import { ChatBubble, WorkingBubble } from '@/components/chat-bubble';
+import { Composer } from '@/components/composer';
+import { DraftCard, DraftDone } from '@/components/draft-card';
+import { Enter } from '@/components/enter';
+import { OfflineBanner } from '@/components/offline-banner';
+import { LoadFailed, Note, type Tone } from '@/components/screen-state';
+import { TopBar } from '@/components/top-bar';
+import { queryClient, useOnline } from '@/query';
+import { useReducedMotion } from '@/theme/reduced-motion';
+import { space, type } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
+import { noAnswer, stillStands, useChange } from '@/visits/use-change';
+
+/** One thing in the chat, in the order it happened. */
+type Entry =
+  | { kind: 'message'; key: string; from: 'customer' | 'assistant'; body: string }
+  | { kind: 'draft'; key: string; draft: ChangeDraft }
+  | { kind: 'handed'; key: string }
+  | { kind: 'down'; key: string };
+
+/** What the API answered to the customer's tap on a draft. */
+type Outcome =
+  | { kind: 'confirmed'; visit: Visit }
+  | { kind: 'discarded'; draft: ChangeDraft }
+  | { kind: 'stale' }
+  | { kind: 'taken'; sentence: string }
+  | { kind: 'closed'; title: string };
+
+const greeting = 'Which day works better for you?';
+const handedSentence = 'A person will read this chat. You won’t have to repeat it.';
+const downSentence =
+  'I can’t answer right now. Nothing has changed, and you can do this without me.';
+const staleSentence =
+  'This visit changed after I wrote that, so the change no longer applies. Tell me again which day works.';
+const offSentence =
+  'You can’t write to the assistant about this visit now. Nothing has changed, and you can do this without it.';
+
+/** The wait a 429 sent, in words. */
+function waitWords(seconds: number | null) {
+  const words = (count: number, unit: string) => `${count} ${unit}${count === 1 ? '' : 's'}`;
+  if (seconds === null) return 'Try again later.';
+  if (seconds < 60) return `Try again in ${words(seconds, 'second')}.`;
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 60) return `Try again in ${words(minutes, 'minute')}.`;
+  return `Try again in ${words(Math.ceil(seconds / 3600), 'hour')}.`;
+}
+
+/** Why a message was not answered. A 503 is not here: it is the "Not available" entry. */
+function sendFailure(error: unknown): { tone: Tone; text: string } {
+  if (error instanceof ApiError && error.status === 429) {
+    return {
+      tone: 'wait',
+      text: `Too many messages for now, so that one wasn’t sent. Nothing has changed. ${waitWords(error.retryAfter)}`,
+    };
+  }
+  if (isNetworkError(error)) {
+    return {
+      tone: 'bad',
+      text: 'We didn’t hear back. Nothing has changed. Send it again when you’re ready.',
+    };
+  }
+  return { tone: 'bad', text: 'We couldn’t send that. Nothing has changed. Try again.' };
+}
+
+/**
+ * The scheduling assistant for one visit. It prepares a change; only the customer's tap on the
+ * draft moves the visit, and only the visit the confirm returns is drawn as moved. The API says
+ * whether the customer can write (`message_assistant`) and writes every label of the draft.
+ */
+export default function AssistantScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { colors } = useTheme();
+  const online = useOnline();
+  const reduced = useReducedMotion();
+  const scroll = useRef<ScrollViewInstance>(null);
+
+  const visit = useQuery({ queryKey: ['visit', id], queryFn: () => api.getVisit(id) });
+  const chat = useQuery({
+    queryKey: ['assistant', id],
+    queryFn: () => api.assistantMessages(id),
+    // Read once each time the chat opens. What happens after that is added on screen, so a later
+    // read never draws a message twice.
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+
+  // What happened since the chat loaded.
+  const [added, setAdded] = useState<Entry[]>([]);
+  // The draft the customer can answer now: undefined until a reply says, then the reply's.
+  const [current, setCurrent] = useState<string | null | undefined>(undefined);
+  const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
+  const [handedHere, setHandedHere] = useState(false);
+  const [text, setText] = useState('');
+  const [failure, setFailure] = useState<{ tone: Tone; text: string } | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const count = useRef(0);
+  const nextKey = (prefix: string) => `${prefix}-${(count.current += 1)}`;
+  // The draft a tap is answering. After no answer it stays, since the card and composer are locked.
+  const acting = useRef<ChangeDraft | null>(null);
+
+  const currentId = current === undefined ? (chat.data?.draft?.id ?? null) : current;
+  const handed = (chat.data?.handed_off ?? false) || handedHere;
+  const allowed = visit.data?.allowed_actions.includes('message_assistant') ?? false;
+
+  const append = (...entries: Entry[]) => setAdded((list) => [...list, ...entries]);
+  const settle = (draft: ChangeDraft, outcome: Outcome) => {
+    setOutcomes((all) => ({ ...all, [draft.id]: outcome }));
+    setCurrent(null);
+  };
+
+  const confirm = useChange(
+    id,
+    // One move at a time: the visit screen's "Change the date" waits for this one too.
+    'move',
+    (draft: ChangeDraft, key) => api.confirmDraft(draft.id, key),
+    {
+      onDone: (moved) => {
+        queryClient.setQueryData(['visit', id], moved);
+        void queryClient.invalidateQueries({ queryKey: ['visits'] });
+        if (acting.current) settle(acting.current, { kind: 'confirmed', visit: moved });
+      },
+      onClosed: (title, error) => {
+        const draft = acting.current;
+        if (!draft) return;
+        if (error.code === 'visit_changed' || error.code === 'draft_closed') {
+          settle(draft, { kind: 'stale' });
+        } else if (error.code === 'option_unavailable') {
+          const stands = error.visit?.scheduled_date.label ?? draft.from.label;
+          settle(draft, {
+            kind: 'taken',
+            sentence: `${draft.to.label} was just taken, so nothing changed. ${stands} still stands. Which other day works?`,
+          });
+        } else {
+          settle(draft, { kind: 'closed', title });
+        }
+      },
+    },
+  );
+  const discard = useChange(
+    id,
+    null,
+    (draft: ChangeDraft, key) => api.discardDraft(draft.id, key),
+    {
+      onDone: (closed) => {
+        if (acting.current) settle(acting.current, { kind: 'discarded', draft: closed });
+      },
+      onClosed: (title, error) => {
+        const draft = acting.current;
+        if (!draft) return;
+        if (error.code === 'visit_changed' || error.code === 'draft_closed') {
+          settle(draft, { kind: 'stale' });
+        } else {
+          settle(draft, { kind: 'closed', title });
+        }
+      },
+    },
+  );
+  const handoff = useChange(id, null, (_: void, key) => api.requestPerson(id, key), {
+    onDone: () => {
+      setSheet(false);
+      if (!handed) {
+        setHandedHere(true);
+        append({ kind: 'handed', key: nextKey('handed') });
+      }
+    },
+    onClosed: (title) => {
+      setSheet(false);
+      setFailure({ tone: 'bad', text: title });
+    },
+  });
+
+  const send = useMutation({
+    mutationFn: ({ body }: { body: string; key: string }) => api.sendAssistantMessage(id, body),
+    // A message has no key, so it is never sent twice on its own: the customer sends it again.
+    retry: false,
+    onSuccess: (answer: AssistantReply) => {
+      const next: Entry[] = [];
+      if (answer.reply.trim() !== '') {
+        next.push({
+          kind: 'message',
+          key: nextKey('reply'),
+          from: 'assistant',
+          body: answer.reply,
+        });
+      }
+      // The reply sends the draft waiting now: a new one gets its card, the same one keeps its own.
+      if (answer.draft && answer.draft.id !== currentId) {
+        next.push({ kind: 'draft', key: nextKey('draft'), draft: answer.draft });
+        confirm.mutation.reset();
+        discard.mutation.reset();
+      }
+      if (answer.handed_off && !handed) {
+        next.push({ kind: 'handed', key: nextKey('handed') });
+        setHandedHere(true);
+      }
+      setCurrent(answer.draft?.id ?? null);
+      append(...next);
+    },
+    onError: (error, { body, key }) => {
+      if (error instanceof ApiError && error.status === 503) {
+        append({ kind: 'down', key: nextKey('down') });
+        return;
+      }
+      // Not answered: the message goes back to the composer, ready to send again.
+      setAdded((list) => list.filter((entry) => entry.key !== key));
+      setText((now) => (now === '' ? body : now));
+      setFailure(sendFailure(error));
+    },
+  });
+
+  // A tap on a draft or a handoff is out, or got no answer: a new message could replace the draft
+  // that tap is about.
+  const changeOut =
+    confirm.mutation.isPending ||
+    discard.mutation.isPending ||
+    confirm.unanswered ||
+    discard.unanswered ||
+    handoff.mutation.isPending;
+  const canSend = online && allowed && !send.isPending && !changeOut;
+
+  const submit = () => {
+    const body = text.trim();
+    if (body === '' || !canSend) return;
+    const key = nextKey('mine');
+    setFailure(null);
+    setText('');
+    append({ kind: 'message', key, from: 'customer', body });
+    send.mutate({ body, key });
+  };
+
+  const back = () => router.dismissTo({ pathname: '/visits/[id]', params: { id } });
+
+  const loaded: Entry[] = chat.data
+    ? [
+        ...chat.data.messages.map((message): Entry => ({
+          kind: 'message',
+          key: `m-${message.id}`,
+          from: message.role,
+          body: message.body,
+        })),
+        ...(chat.data.draft
+          ? [{ kind: 'draft', key: `d-${chat.data.draft.id}`, draft: chat.data.draft } as const]
+          : []),
+        ...(chat.data.handed_off ? [{ kind: 'handed', key: 'handed' } as const] : []),
+      ]
+    : [];
+  const written = [...loaded, ...added].some((entry) => entry.kind === 'message');
+
+  /** "Pick a date yourself" and "Ask for a person": the buttons that do the same job. */
+  const ownWay = (now: Visit) => {
+    const canMove = now.allowed_actions.includes('change_date');
+    const person = {
+      allowed: now.allowed_actions.includes('request_person'),
+      blocked: now.blocked_actions.find((action) => action.action === 'request_person'),
+    };
+    return (
+      <View style={styles.column}>
+        <Button
+          label="Pick a date yourself"
+          variant="main"
+          disabled={!online}
+          onPress={() =>
+            // While a proposal is open, its dates are on the visit, not in the picker.
+            canMove ? router.push({ pathname: '/visits/[id]/move', params: { id } }) : back()
+          }
+        />
+        {handed ? (
+          <Button label="A person has this visit" disabled />
+        ) : (
+          (person.allowed || person.blocked) && (
+            <Button
+              label="Ask for a person"
+              disabled={!person.allowed || !online}
+              reason={person.blocked?.label}
+              onPress={() => {
+                handoff.mutation.reset();
+                setSheet(true);
+              }}
+            />
+          )
+        )}
+      </View>
+    );
+  };
+
+  const outcomeOf = (outcome: Outcome, draft: ChangeDraft): ReactNode => {
+    switch (outcome.kind) {
+      case 'confirmed':
+        return <DraftDone visit={outcome.visit} from={draft.from} />;
+      case 'discarded':
+        return (
+          <Text style={[styles.small, { color: colors.textMuted }]}>
+            {`You turned this change down. ${outcome.draft.from.label} stays.`}
+          </Text>
+        );
+      case 'stale':
+        return <Note tone="wait">{staleSentence}</Note>;
+      case 'taken':
+        return <ChatBubble from="assistant">{outcome.sentence}</ChatBubble>;
+      case 'closed':
+        return <Note tone="bad">{outcome.title}</Note>;
+    }
+  };
+
+  const cardFailure = (now: Visit) => {
+    if (confirm.mutation.isPending || discard.mutation.isPending) return null;
+    if (confirm.unanswered || discard.unanswered) return noAnswer;
+    if (confirm.mutation.isError || discard.mutation.isError) return stillStands(now);
+    return null;
+  };
+
+  const contentOf = (entry: Entry, now: Visit): ReactNode => {
+    switch (entry.kind) {
+      case 'message':
+        return <ChatBubble from={entry.from}>{entry.body}</ChatBubble>;
+      case 'handed':
+        return <Note tone="ok">{handedSentence}</Note>;
+      case 'down':
+        return (
+          <View style={styles.column}>
+            <ChatBubble from="assistant">{downSentence}</ChatBubble>
+            {ownWay(now)}
+          </View>
+        );
+      case 'draft': {
+        const outcome = outcomes[entry.draft.id];
+        if (outcome) return outcomeOf(outcome, entry.draft);
+        // A newer draft replaced this one, or it closed: only the one waiting now has a card.
+        if (entry.draft.id !== currentId || entry.draft.status !== 'pending') return null;
+        return (
+          <DraftCard
+            draft={entry.draft}
+            saving={confirm.mutation.isPending}
+            disabled={!online || send.isPending || discard.mutation.isPending}
+            confirmLocked={discard.unanswered}
+            discardLocked={confirm.unanswered}
+            failure={cardFailure(now)}
+            onConfirm={() => {
+              acting.current = entry.draft;
+              confirm.send(entry.draft);
+            }}
+            onDiscard={() => {
+              acting.current = entry.draft;
+              discard.send(entry.draft);
+            }}
+          />
+        );
+      }
+    }
+  };
+
+  let body;
+  if (chat.data && visit.data) {
+    const now = visit.data;
+    const shown = (entries: Entry[], fresh: boolean) =>
+      entries.map((entry) => {
+        const content = contentOf(entry, now);
+        if (content === null) return null;
+        // What was there when the chat opened fades in with it; what happens next rises in.
+        return fresh ? (
+          <Enter key={entry.key} testID={entry.kind === 'draft' ? 'draft-card-enter' : undefined}>
+            {content}
+          </Enter>
+        ) : (
+          <View key={entry.key}>{content}</View>
+        );
+      });
+    body = (
+      <Enter kind="fade" style={styles.column}>
+        <Text style={[styles.small, { color: colors.textMuted }]}>
+          {`About your visit on ${now.scheduled_date.label}. It can prepare a change. You confirm it.`}
+        </Text>
+        <OfflineBanner updatedAt={chat.dataUpdatedAt} />
+        {allowed && !written ? <ChatBubble from="assistant">{greeting}</ChatBubble> : null}
+        {shown(loaded, false)}
+        {shown(added, true)}
+        {send.isPending ? (
+          <Enter>
+            <WorkingBubble />
+          </Enter>
+        ) : null}
+        {failure ? <Note tone={failure.tone}>{failure.text}</Note> : null}
+        {allowed ? null : (
+          <View style={styles.column}>
+            <Note tone="off">{offSentence}</Note>
+            {ownWay(now)}
+          </View>
+        )}
+      </Enter>
+    );
+  } else if (
+    (chat.isPending && chat.fetchStatus === 'paused') ||
+    (visit.isPending && visit.fetchStatus === 'paused')
+  ) {
+    body = <Note tone="off">You’re offline. Your chat shows up when you have signal.</Note>;
+  } else if (chat.isPending || visit.isPending) {
+    body = <ChatBlocks label="Loading your chat" />;
+  } else if (
+    [chat.error, visit.error].some((error) => error instanceof ApiError && error.status === 404)
+  ) {
+    // Missing, or someone else's: the API answers both the same way, and retrying will not help.
+    body = (
+      <View style={styles.column}>
+        <Note tone="off">This visit isn’t available.</Note>
+        <Button
+          label="Back to your visits"
+          variant="main"
+          onPress={() => router.replace('/visits')}
+        />
+      </View>
+    );
+  } else if (chat.error instanceof ApiError && chat.error.status === 403) {
+    body = (
+      <View style={styles.column}>
+        <Note tone="off">{chat.error.title}</Note>
+        <Button label="Back to the visit" variant="main" onPress={back} />
+      </View>
+    );
+  } else {
+    body = (
+      <LoadFailed
+        message="We couldn’t load your chat. Nothing about your visit has changed."
+        onRetry={() => {
+          if (visit.isError) void visit.refetch();
+          if (chat.isError) void chat.refetch();
+        }}
+      />
+    );
+  }
+
+  return (
+    <View style={styles.screen}>
+      <SafeAreaView
+        style={styles.screen}
+        aria-hidden={sheet}
+        importantForAccessibility={sheet ? 'no-hide-descendants' : 'auto'}
+      >
+        <KeyboardAvoidingView
+          style={styles.screen}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView
+            ref={scroll}
+            contentContainerStyle={styles.scroll}
+            // The newest message stays in view. With reduced motion it jumps instead of scrolling.
+            onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: !reduced })}
+          >
+            <TopBar back={{ label: 'Visit', onPress: back }} />
+            <Text style={[styles.title, { color: colors.text }]} role="heading">
+              Assistant
+            </Text>
+            {body}
+          </ScrollView>
+          {chat.data && visit.data && allowed ? (
+            <View style={styles.footer}>
+              <Composer
+                value={text}
+                placeholder={written ? 'Write a message' : 'For example: the weekend is better'}
+                editable={online}
+                canSend={canSend}
+                onChange={setText}
+                onSend={submit}
+              />
+            </View>
+          ) : null}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+      <AskPersonSheet
+        visible={sheet}
+        sending={handoff.mutation.isPending}
+        failed={handoff.mutation.isError}
+        online={online}
+        withChat
+        onConfirm={() => handoff.send()}
+        onClose={() => setSheet(false)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  scroll: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
+  column: { gap: space.lg },
+  footer: { paddingHorizontal: space.lg, paddingBottom: space.md },
+  title: { ...type.title },
+  small: { ...type.small },
+});

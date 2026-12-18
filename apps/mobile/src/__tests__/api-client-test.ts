@@ -1,6 +1,14 @@
 import { api, ApiError, newIdempotencyKey } from '@/api/client';
 import { getSession, setSession } from '@/session';
-import { fakeApi, morgan, problem, visit } from '@/testing/fake-api';
+import {
+  changeDraft,
+  chatMessage,
+  conversation,
+  fakeApi,
+  morgan,
+  problem,
+  visit,
+} from '@/testing/fake-api';
 
 // The client adds the token and the key, reads problem+json and ends the session on a 401.
 
@@ -141,4 +149,79 @@ it('moves a visit to the option it is given, with the Idempotency-Key, and retur
   });
   expect(calls[0]?.headers['Idempotency-Key']).toBe('key-1');
   expect(result).toEqual(moved);
+});
+
+it('reads the assistant chat of a visit, as the API sends it', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const chat = conversation({
+    messages: [chatMessage(1, 'customer', 'The weekend is better.')],
+    draft: changeDraft(),
+  });
+  const { calls } = fakeApi({
+    'GET /visits/v1/assistant/messages': { status: 200, body: { data: chat } },
+  });
+
+  const result = await api.assistantMessages('v1');
+
+  expect(calls[0]).toMatchObject({ method: 'GET', path: '/visits/v1/assistant/messages' });
+  expect(result).toEqual(chat);
+});
+
+it('sends a message to the assistant with no Idempotency-Key, and returns the reply', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const reply = { reply: 'Saturday works for Dana.', draft: changeDraft(), handed_off: false };
+  const { calls } = fakeApi({
+    'POST /visits/v1/assistant/messages': { status: 200, body: { data: reply } },
+  });
+
+  const result = await api.sendAssistantMessage('v1', 'The weekend is better.');
+
+  expect(calls[0]).toMatchObject({
+    method: 'POST',
+    path: '/visits/v1/assistant/messages',
+    body: { body: 'The weekend is better.' },
+  });
+  expect(calls[0]?.headers).not.toHaveProperty('Idempotency-Key');
+  expect(result).toEqual(reply);
+});
+
+it('reads the wait of a 429 from the assistant', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  fakeApi({
+    'POST /visits/v1/assistant/messages': problem(429, 'rate_limited', 'Too many requests', {
+      'retry-after': '40',
+    }),
+  });
+
+  const error = await api.sendAssistantMessage('v1', 'Hi').catch((e: unknown) => e);
+
+  expect(error).toMatchObject({ status: 429, code: 'rate_limited', retryAfter: 40 });
+});
+
+it('confirms a draft with the Idempotency-Key, and returns the moved visit', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const moved = visit({ scheduled_date: { date: '2027-01-16', label: 'Saturday, January 16' } });
+  const { calls } = fakeApi({
+    'POST /change-drafts/d1/confirm': { status: 200, body: { data: moved } },
+  });
+
+  const result = await api.confirmDraft('d1', 'key-1');
+
+  expect(calls[0]).toMatchObject({ method: 'POST', path: '/change-drafts/d1/confirm' });
+  expect(calls[0]?.headers['Idempotency-Key']).toBe('key-1');
+  expect(result).toEqual(moved);
+});
+
+it('discards a draft with the Idempotency-Key, and returns the draft', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const discarded = changeDraft({ status: 'discarded' });
+  const { calls } = fakeApi({
+    'POST /change-drafts/d1/discard': { status: 200, body: { data: discarded } },
+  });
+
+  const result = await api.discardDraft('d1', 'key-1');
+
+  expect(calls[0]).toMatchObject({ method: 'POST', path: '/change-drafts/d1/discard' });
+  expect(calls[0]?.headers['Idempotency-Key']).toBe('key-1');
+  expect(result).toEqual(discarded);
 });
