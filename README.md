@@ -12,7 +12,7 @@ Patchwell is a fictional brand. The product is a demo, built in a stack I had ne
 
 **Problem.** On the marketplace studied in the [product notes](docs/research/product-notes.md), a pro who cannot make a visit picks a new date alone, without seeing which days the customer accepted, and the customer is told afterwards. In a hand-coded sample of 110 low-star reviews, 59 describe a pro who did not show up, cancelled or kept rescheduling, and 28 of those mention rescheduling.
 
-**The change.** The pro sees the customer's service window and offers up to three dates with the real reason. The customer picks one, or asks for another pro. A scheduling assistant comes later, on top of the same API: it can only prepare a change, and the customer confirms it with a tap.
+**The change.** The pro sees the customer's service window and offers up to three dates with the real reason. The customer picks one, or asks for another pro. A scheduling assistant sits on top of the same API, behind a flag: it can only prepare a change, and the customer confirms it with a tap.
 
 **Metric.** Of the visits a pro tried to move, the share completed within 7 days of the original date. **Guardrail:** the median time from a proposal to a confirmed date. Exact definitions are in [section 2 of the system design](docs/system-design.md#2-context-and-goal).
 
@@ -22,6 +22,9 @@ Patchwell is a fictional brand. The product is a demo, built in a stack I had ne
 | --- | --- | --- |
 | [#12](https://github.com/isaimartinez/patchwell/issues/12) | See your visits, as a customer or a pro | Merged: [#21](https://github.com/isaimartinez/patchwell/pull/21) API, [#22](https://github.com/isaimartinez/patchwell/pull/22) app |
 | [#13](https://github.com/isaimartinez/patchwell/issues/13) | The customer answers a pro's dates: pick one of the offered days, or ask for another pro | Merged: [#25](https://github.com/isaimartinez/patchwell/pull/25) API, [#27](https://github.com/isaimartinez/patchwell/pull/27) app, [#29](https://github.com/isaimartinez/patchwell/pull/29) a retry waits for the first request |
+| [#14](https://github.com/isaimartinez/patchwell/issues/14) | One config per brand: the app holds no brand in code, and Quillmoor, a second fictional brand, proves the switch | Merged: [#30](https://github.com/isaimartinez/patchwell/pull/30) API, [#33](https://github.com/isaimartinez/patchwell/pull/33) brand configs, [#36](https://github.com/isaimartinez/patchwell/pull/36) Quillmoor, carried to `main` by [#39](https://github.com/isaimartinez/patchwell/pull/39) |
+| [#15](https://github.com/isaimartinez/patchwell/issues/15) | The customer changes the date to any day the pro has open | Merged: [#32](https://github.com/isaimartinez/patchwell/pull/32) API, [#35](https://github.com/isaimartinez/patchwell/pull/35) app |
+| [#16](https://github.com/isaimartinez/patchwell/issues/16) | The scheduling assistant: the customer writes what they need, the assistant prepares the change, the customer confirms it | API and app merged behind a flag: [#37](https://github.com/isaimartinez/patchwell/pull/37) API, [#38](https://github.com/isaimartinez/patchwell/pull/38) app. The evals on the real model wait for a model key |
 
 The [system design](docs/system-design.md) has the rules, states, API contract and flows ([also as a page](docs/system-design.html)). Its architecture:
 
@@ -68,6 +71,10 @@ flowchart TB
 Dashed boxes are simulated or not built. Below, the customer accepts one of the pro's dates in the web app, recorded in #27's verification. It has 8 frames, so it shows the steps and not the motion's real timing. The stitch also ran on the iOS Simulator, with Reduce Motion off and on ([iOS evidence](docs/evidence/13/ios.md)). Android, a real phone, haptics, and the browser with "Reduce motion" on are unverified.
 
 <img src="docs/evidence/13/ui/13-accept.gif" alt="The customer picks one of the pro's dates and the visit moves" width="260">
+
+And the customer moving a visit to another open day (#15), built from the screenshots of its verification, so it also shows the steps and not every frame ([evidence](docs/evidence/15/ui.md)):
+
+<img src="docs/evidence/15/ui/15-move.gif" alt="The customer picks another open day and the visit shows the old and the new date" width="260">
 
 ## 3. How the work is done with agents
 
@@ -125,8 +132,15 @@ flowchart TB
 | [#25](https://github.com/isaimartinez/patchwell/pull/25) | #13, API | [Every criterion as real HTTP calls, races on PostgreSQL](https://github.com/isaimartinez/patchwell/pull/25#issuecomment-7825746287) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/25#issuecomment-7825746870) |
 | [#27](https://github.com/isaimartinez/patchwell/pull/27) | #13, app | [Every criterion and UI state in the browser](https://github.com/isaimartinez/patchwell/pull/27#issuecomment-7825912377) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/27#issuecomment-7825912838) |
 | [#29](https://github.com/isaimartinez/patchwell/pull/29) | #13, criterion 6 | [A retry waits for the first request, on PostgreSQL](https://github.com/isaimartinez/patchwell/pull/29#issuecomment-7826965291) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/29#issuecomment-7826965913) |
+| [#30](https://github.com/isaimartinez/patchwell/pull/30) | #14, API | [The API's criteria as real HTTP calls](https://github.com/isaimartinez/patchwell/pull/30#issuecomment-7829297162), [sign-in in the browser](https://github.com/isaimartinez/patchwell/pull/30#issuecomment-7829297567) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/30#issuecomment-7829297945) |
+| [#33](https://github.com/isaimartinez/patchwell/pull/33) | #14, brand configs | [Patchwell from its config, in the browser and the build](https://github.com/isaimartinez/patchwell/pull/33#issuecomment-7829810149) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/33#issuecomment-7829810759) |
+| [#36](https://github.com/isaimartinez/patchwell/pull/36) | #14, Quillmoor | [Both brands in the browser](https://github.com/isaimartinez/patchwell/pull/36#issuecomment-7841819194) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/36#issuecomment-7841819818) |
+| [#32](https://github.com/isaimartinez/patchwell/pull/32) | #15, API | [The criteria as real HTTP calls](https://github.com/isaimartinez/patchwell/pull/32#issuecomment-7829688342) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/32#issuecomment-7829688900) |
+| [#35](https://github.com/isaimartinez/patchwell/pull/35) | #15, app | [The criteria and UI states in the browser](https://github.com/isaimartinez/patchwell/pull/35#issuecomment-7830119714) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/35#issuecomment-7830120222) |
+| [#37](https://github.com/isaimartinez/patchwell/pull/37) | #16, API | [Real HTTP calls with no model key. The real evals are unverified](https://github.com/isaimartinez/patchwell/pull/37#issuecomment-7847432053) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/37#issuecomment-7847432708) |
+| [#38](https://github.com/isaimartinez/patchwell/pull/38) | #16, app | [The assistant's states in the browser](https://github.com/isaimartinez/patchwell/pull/38#issuecomment-7847433294) | The review of #16, on [#37](https://github.com/isaimartinez/patchwell/pull/37#issuecomment-7847432708) |
 
-The files behind them are in [`docs/evidence/12/`](docs/evidence/12/) and [`docs/evidence/13/`](docs/evidence/13/): requests and responses, screenshots, tests seen failing, and the timeline.
+The files behind them are in [`docs/evidence/`](docs/evidence/), a folder per ticket: requests and responses, screenshots, tests seen failing, and the timeline.
 
 ## 5. What the agents got wrong
 
@@ -138,14 +152,14 @@ The top three of the [agent log](docs/agent-log.md):
 
 ## 6. Numbers
 
-On `main` at `2040639` (2026-12-18), with #12 and #13 merged. Nothing here is estimated: [`scripts/numbers.py`](scripts/numbers.py) computes each one, and running it again gives the current values.
+On `main` at `7bc2814` (2026-12-18), with #12 to #15 merged and #16's API and app. Nothing here is estimated: [`scripts/numbers.py`](scripts/numbers.py) computes each one, and running it again gives the current values.
 
 | | |
 | --- | --- |
-| Time on tickets #12 and #13, from `docs/evidence/*/timeline*.md` | 2.5 h of agent steps, summed. Wall clock: 0.8 h for #12 and 1.0 h for #13, since the API and the app were built in parallel. The owner's plan approvals took about a minute in all |
-| Pull requests merged | 21 (#1 to #29) |
-| Tests | API: 177 passing and 5 skipped on SQLite, all of them race tests in `tests/Race`, which run on PostgreSQL in CI. App: 162 passing |
-| Commits co-authored by Claude | 84 of 85 non-merge commits (99%). The other one is GitHub's initial commit |
+| Time on tickets #12 to #16, from `docs/evidence/*/timeline*.md` | 15.5 h summed over 59 rows of agent steps. That sum includes one 571-minute row of #16, "waiting for #15", while #16 was paused, and leaves out one row with no end time (#14's push of part A). Wall clock, first start to last end: 0.8 h for #12, 1.0 h for #13, 1.3 h for #14, 1.4 h for #15, and 11.0 h for #16 with that wait. The owner's plan approvals: 0.5 h over 5 rows |
+| Pull requests merged | 33 merge commits on `main` (#1 to #41). GitHub lists 34 as merged: [#33](https://github.com/isaimartinez/patchwell/pull/33) was merged into its stacked base branch and reached `main` through #39, so it has no merge commit of its own on `main` |
+| Tests | API: 447 passing and 11 skipped on SQLite, all of them race tests in `tests/Race`, which run on PostgreSQL in CI. App: 347 passing |
+| Commits co-authored by Claude | 161 of 162 non-merge commits (99%). The other one is GitHub's initial commit |
 
 The timelines cover the tickets only, from #12 on. Research and design before that were not timed.
 
@@ -174,7 +188,7 @@ Checked on 2026-12-17 from a fresh clone of `main` on macOS, with PHP from Larav
 
 ## 8. What comes next, and what was cut
 
-**Next**, in the approved order: [#14](https://github.com/isaimartinez/patchwell/issues/14) one config per brand, [#15](https://github.com/isaimartinez/patchwell/issues/15) the customer changes the date, [#16](https://github.com/isaimartinez/patchwell/issues/16) the scheduling assistant, [#17](https://github.com/isaimartinez/patchwell/issues/17) the pro moves a visit or offers dates, [#18](https://github.com/isaimartinez/patchwell/issues/18) unanswered proposals expire. The last ticket carries the metric's SQL. After that: an MCP server so outside assistants can use the same tools, a runbook, and a post-launch review template.
+**Next**, in the approved order: the evals of [#16](https://github.com/isaimartinez/patchwell/issues/16) on the real model, once there is a model key, then [#17](https://github.com/isaimartinez/patchwell/issues/17) the pro moves a visit or offers dates, and [#18](https://github.com/isaimartinez/patchwell/issues/18) unanswered proposals expire. The last ticket carries the metric's SQL. After that: an MCP server so outside assistants can use the same tools, a runbook, and a post-launch review template.
 
 **Cut on purpose** ([section 2 of the design](docs/system-design.md#2-context-and-goal)):
 

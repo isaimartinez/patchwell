@@ -25,6 +25,7 @@ use App\Visits\VisitVersion;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use LogicException;
 
 /**
  * Moves a visit to an option from MoveOptions (rules 1, 10, 11 and 12, row 4). A `po_` id answers
@@ -142,7 +143,7 @@ final class MoveVisit
 
         // Days first, in id order, then the visit: the order ProposeDates takes them in, so a move
         // and a proposal on the same visit never wait on each other in a circle (section 6).
-        if (! $this->days->swap($day->id, $oldDay?->id)) {
+        if (! $this->swap($visit, $day->id, $oldDay?->id)) {
             throw new OptionUnavailable($visit, 'The day filled up during this request.');
         }
 
@@ -213,13 +214,14 @@ final class MoveVisit
         $oldDay = $this->days->of($visit);
 
         // Days first, in id order, then the visit, as the customer's move does (section 6).
-        if (! $this->days->swap($day->id, $oldDay?->id)) {
+        if (! $this->swap($visit, $day->id, $oldDay?->id)) {
             throw new OptionUnavailable($visit, 'The day filled up during this request.');
         }
 
         if (! $this->version->bump($visit, [
             'scheduled_date' => $to->toDateString(),
-            'pro_tried_at' => $now->toDateTimeString(),
+            // The first attempt only: a later move keeps when the pro first tried.
+            'pro_tried_at' => ($visit->pro_tried_at ?? $now)->toDateTimeString(),
             'last_move' => json_encode([
                 'from' => $from->toDateString(),
                 'to' => $to->toDateString(),
@@ -248,5 +250,25 @@ final class MoveVisit
         $visit->customer->notify(VisitNotice::movedByPro($visit, $pro, $to, $reason, $note));
 
         return $visit->fresh(VisitResource::WITH) ?? $visit;
+    }
+
+    /**
+     * ProDays::swap, for a visit read at `$visit->version`. When two changes move the same visit at
+     * once, both give back its old day. On PostgreSQL the loser waits on that row and, once the
+     * winner commits, may find nothing left to give back, which ProDays reports as a broken
+     * counter. If the visit's version moved meanwhile, that is the lost race the version guard
+     * would have reported a moment later: 409 `visit_changed`, not a 500.
+     */
+    private function swap(Visit $visit, string $take, ?string $release): bool
+    {
+        try {
+            return $this->days->swap($take, $release);
+        } catch (LogicException $broken) {
+            if (Visit::query()->whereKey($visit->id)->value('version') !== $visit->version) {
+                throw new VisitChanged($visit, 'The visit changed during this request.');
+            }
+
+            throw $broken;
+        }
     }
 }
