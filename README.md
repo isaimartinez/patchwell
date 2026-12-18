@@ -72,17 +72,20 @@ Dashed boxes are simulated or not built. GIFs of the motion: **pending**. Until 
 One ticket goes from issue to pull request through [`dev-workflow`](.claude/skills/dev-workflow/SKILL.md), which runs the other skills in order and logs the real start and end time of each step:
 
 ```mermaid
-flowchart LR
-    I[GitHub issue] --> AN[analyze-ticket]
-    AN --> OK{{Owner approves the plan}}
-    OK --> IM[implement<br/>tests first]
-    IM --> VA[verify-api<br/>real HTTP calls]
-    VA --> VU[verify-ui<br/>walk it in Chrome]
-    VU --> RV[review-pr<br/>3 reviewers]
-    RV --> G[scripts/gate.sh]
-    G --> CM[commit]
-    CM --> PU[push<br/>PR and evidence]
-    PU --> MG{{Owner merges}}
+flowchart TB
+    subgraph plan["Plan"]
+        direction LR
+        I[GitHub issue] --> AN[analyze-ticket] --> OK{{Owner approves the plan}}
+    end
+    subgraph build["Build and check"]
+        direction LR
+        IM[implement<br/>tests first] --> VA[verify-api<br/>real HTTP calls] --> VU[verify-ui<br/>walk it in Chrome] --> RV[review-pr<br/>3 reviewers]
+    end
+    subgraph ship["Ship"]
+        direction LR
+        G[scripts/gate.sh] --> CM[commit] --> PU[push<br/>PR and evidence] --> MG{{Owner merges}}
+    end
+    plan --> build --> ship
 
     classDef human fill:#f6e7b0,stroke:#8a6d00
     class OK,MG human
