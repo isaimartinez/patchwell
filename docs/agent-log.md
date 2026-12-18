@@ -147,6 +147,12 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **An edit that changed nothing was taken as done.** A `sed` meant to set the board's enter duration to 240 ms matched no text, so `screens.html` shipped 260 ms while `motion.ts` says 240. The review agent caught it. Lesson: after a scripted edit, check that the new text is there.
 - **A discard was chained after a test.** To see a check fail, a command broke a file on purpose and then restored it with `git checkout`. That would also have thrown away the uncommitted Glass edits in the same file. The permission check stopped it. The file was restored from a copy instead.
 
+## 2026-12-17: a numbers script that counted work as waiting
+
+- **What went wrong:** the first version of `scripts/numbers.py` counted every timeline row whose step starts with "owner" as time spent waiting for the owner. One row in #12, "owner's answer: status label from the API", was four minutes of agent work. The same version could not read the API's test count, because Pest printed JSON instead of its usual "Tests:" line.
+- **How it was caught:** by reading the script's first output against the timeline rows, in a fresh clone, before the numbers went anywhere. The test count failed loudly instead of printing a guess.
+- **What changed:** only rows that start with "owner approval" count as waiting, and the script reads both of Pest's formats. The README's numbers stay pending until #13 is merged.
+
 ## 2026-12-18: #13, the API half
 
 - **A timeline time was guessed again.** The start of the last verify-api run went in as `00:25:00Z`, a round number, not a logged one. It was caught on rereading the row before the PR, and replaced with the time the script recorded (`00:25:31Z`). This is the third time (see #12). The rule stays: every time comes from the session log or from `date -u` captured when the step starts.
