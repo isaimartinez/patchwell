@@ -1,0 +1,85 @@
+# The one thing the owner creates by hand in AWS, once (docs/deploy.md, "First setup").
+# It lets GitHub Actions deploy without stored keys: GitHub's OIDC token, from the repository's
+# `production` environment only, can assume this role, and the role can only assume the roles
+# that `cdk bootstrap` created. Everything else is created by `cdk deploy`.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Patchwell demo, the role GitHub Actions deploys with
+
+Parameters:
+  Repository:
+    Type: String
+    Default: isaimartinez/patchwell
+    Description: owner/name of the GitHub repository
+  Owner:
+    Type: String
+    Default: isaimartinez
+    Description: The repository's owner, for the immutable OIDC subject
+  OwnerId:
+    Type: String
+    Default: '88860702'
+    Description: The owner's numeric GitHub id
+  Name:
+    Type: String
+    Default: patchwell
+    Description: The repository's name
+  RepositoryId:
+    Type: String
+    Default: '1501075607'
+    Description: >-
+      The repository's numeric GitHub id. With immutable subjects GitHub writes the OIDC subject as
+      repo:owner@owner-id/name@repo-id (GET /repos/{owner}/{repo}/actions/oidc/customization/sub)
+  CreateOidcProvider:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: '"false" if the account already has the GitHub OIDC provider'
+
+Conditions:
+  CreateProvider: !Equals [!Ref CreateOidcProvider, 'true']
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: patchwell-github-deploy
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${Repository}:environment:production
+                  - !Sub repo:${Owner}@${OwnerId}/${Name}@${RepositoryId}:environment:production
+      Policies:
+        - PolicyName: assume-cdk-roles
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sts:AssumeRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-*
+        - PolicyName: read-stack-outputs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/Patchwell/*
+
+Outputs:
+  DeployRoleArn:
+    Description: Goes in the GitHub variable AWS_DEPLOY_ROLE_ARN of the production environment
+    Value: !GetAtt DeployRole.Arn

@@ -67,6 +67,8 @@ const steps = [
       }),
   },
   { name: 'mobile brands', dir: 'apps/mobile', command: ['node', 'scripts/brands.mjs', '--check'] }, // configs valid, generated file current
+  { name: 'infra types', dir: 'infra', command: ['npx', '--no-install', 'tsc', '--noEmit'] },
+  { name: 'infra tests', dir: 'infra', command: ['node', '--import', 'tsx', '--test', 'test/patchwell-stack.test.ts'] },
   { name: 'repo guard tests', dir: '.', command: ['/usr/bin/env', 'python3', '.claude/hooks/guard_test.py'] },
   { name: 'repo private terms', dir: '.', command: ['scripts/scan-private.sh', base] },
   { name: 'repo design page', dir: '.', command: ['node', 'scripts/design-page/build.mjs', '--check'] },

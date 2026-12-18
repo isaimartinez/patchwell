@@ -1,0 +1,160 @@
+name: Deploy
+
+# The public demo on AWS (docs/deploy.md). Pull requests build and try the API image and check the
+# infrastructure code. A merge to main deploys. A manual run deploys the branch it is started on,
+# and only branches allowed by the `production` environment can deploy.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # One web address per brand: the folders in apps/mobile/brands/ (#14).
+  PATCHWELL_BRANDS: patchwell,quillmoor
+
+jobs:
+  image:
+    name: API image
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: patchwell
+          POSTGRES_PASSWORD: patchwell
+          POSTGRES_DB: patchwell
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build -t patchwell-api apps/api
+      - name: Start the web role against PostgreSQL, as in production
+        run: |
+          docker run -d --name api --network host \
+            -e APP_KEY=0123456789abcdefghijklmnopqrstuv \
+            -e DB_CONNECTION=pgsql -e DB_HOST=127.0.0.1 -e DB_PORT=5432 \
+            -e DB_DATABASE=patchwell -e DB_USERNAME=patchwell -e DB_PASSWORD=patchwell \
+            -e CACHE_STORE=database -e QUEUE_CONNECTION=database -e SESSION_DRIVER=array \
+            -e PATCHWELL_DEMO_RESET=true \
+            -e PATCHWELL_VIEWER_ADDRESS_HEADER=CloudFront-Viewer-Address \
+            patchwell-api web
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8080/up >/dev/null && exit 0
+            sleep 2
+          done
+          docker logs api
+          exit 1
+      - name: Sign in as each brand's seeded customer and list visits
+        run: |
+          scripts/deploy-smoke.sh http://127.0.0.1:8080 morgan@patchwell.test patchwell
+          scripts/deploy-smoke.sh http://127.0.0.1:8080 rowan@quillmoor.test quillmoor
+      - name: The scheduler role knows the nightly reset
+        run: |
+          docker run --rm --network host \
+            -e APP_KEY=0123456789abcdefghijklmnopqrstuv \
+            -e DB_CONNECTION=pgsql -e DB_HOST=127.0.0.1 -e DB_PORT=5432 \
+            -e DB_DATABASE=patchwell -e DB_USERNAME=patchwell -e DB_PASSWORD=patchwell \
+            -e PATCHWELL_DEMO_RESET=true \
+            patchwell-api php artisan schedule:list | tee schedule.txt
+          grep -q 'patchwell:demo-reset' schedule.txt
+      - name: Debug mode is off
+        run: |
+          body=$(curl -sS http://127.0.0.1:8080/api/v1/nothing-here)
+          echo "$body"
+          ! echo "$body" | grep -qiE 'trace|exception|vendor/'
+      - if: failure()
+        run: docker logs api
+
+  infra:
+    name: Infra checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Synthesize with a stand-in web build
+        run: |
+          for brand in ${PATCHWELL_BRANDS//,/ }; do
+            mkdir -p "$RUNNER_TEMP/web/$brand" && echo '<html></html>' > "$RUNNER_TEMP/web/$brand/index.html"
+          done
+          PATCHWELL_WEB_DIST="$RUNNER_TEMP/web" npm run synth
+      - run: npm audit --omit=dev --audit-level=high
+
+  deploy:
+    name: Deploy to AWS
+    if: github.event_name != 'pull_request'
+    needs: [image, infra]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: ${{ steps.urls.outputs.patchwell }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            apps/mobile/package-lock.json
+            infra/package-lock.json
+      - name: Build the web app once per brand
+        working-directory: apps/mobile
+        run: |
+          npm ci
+          for brand in ${PATCHWELL_BRANDS//,/ }; do
+            EXPO_PUBLIC_BRAND="$brand" EXPO_PUBLIC_API_URL=/api/v1 \
+              npx expo export --platform web --output-dir "dist-brands/$brand"
+          done
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+      - name: cdk deploy
+        working-directory: infra
+        env:
+          PATCHWELL_WEB_DIST: ${{ github.workspace }}/apps/mobile/dist-brands
+          PATCHWELL_MODEL_KEY_PARAMETER: ${{ vars.PATCHWELL_MODEL_KEY_PARAMETER }}
+        run: |
+          npm ci
+          npx cdk deploy Patchwell --require-approval never --outputs-file outputs.json
+      - id: urls
+        name: Addresses
+        working-directory: infra
+        run: |
+          node -e '
+            const o = require("./outputs.json").Patchwell;
+            for (const [k, v] of Object.entries(o)) if (k.endsWith("Url")) console.log(`${k.slice(0, -3)}=${v}`);
+          ' | tee -a "$GITHUB_OUTPUT"
+      - name: Sign in on each brand's live address and list visits
+        run: |
+          scripts/deploy-smoke.sh "${{ steps.urls.outputs.patchwell }}" morgan@patchwell.test patchwell
+          scripts/deploy-smoke.sh "${{ steps.urls.outputs.quillmoor }}" rowan@quillmoor.test quillmoor

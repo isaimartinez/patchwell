@@ -2,6 +2,8 @@
 
 A demo lawn care marketplace: a Laravel API and an Expo app (iOS, Android and web), built with coding agents under rules a human sets and enforces.
 
+**Try it online**, with nothing to install: [Patchwell](https://d3gc0wngwd1lhq.cloudfront.net) and [Quillmoor](https://d1x71gmjllnqw0.cloudfront.net), the same app under two fictional brands. Pick a sample person on the first screen: Morgan (customer), Dana or Kai (pros) on Patchwell; Rowan (customer), Avery or Jules (pros) on Quillmoor. Their emails are `<name>@<brand>.test` and need no password. The data resets every night at 09:00 UTC, so feel free to move things around. How it is hosted: [docs/deploy.md](docs/deploy.md).
+
 ## 1. What this is, and why
 
 Patchwell is a fictional brand. The product is a demo, built in a stack I had never used: Laravel for the API and Expo for the app ([ADR 0001](docs/adr/0001-stack-and-structure.md), and the [Laravel notes](docs/laravel-notes.md) I wrote as a Node developer). The point is the way it is built: agents research, design, plan, code, test and review, and I approve each plan and merge each pull request. Every step leaves evidence in the repository, and every mistake the agents made is in [the agent log](docs/agent-log.md).
