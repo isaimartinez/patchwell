@@ -87,3 +87,17 @@ The first error attempts showed "You’re offline. This visit shows up when you 
 - Reduced motion: unverified in the browser, so the Definition of done box stays unchecked. The browser pane's tools cannot emulate `prefers-reduced-motion`, and turning on the macOS setting is a system change left to the owner. `motion-test.tsx` covers `reducedFade`, `src/theme/motion.ts` has no brand value, and #14 changes no motion code.
 - Loading blocks were not captured: the local API answers before a screenshot.
 - Native builds (iOS, Android) and haptics: unverified, nothing ran on a phone or a simulator.
+
+## After merging #15: the customer's move in Quillmoor
+
+`feat/14-quillmoor` at `58f43ad` (#15 merged through parts A and B), 2026-12-18 between 13:45Z and 13:53:37Z. A Quillmoor web build against part A's API on port 8014, freshly seeded (`php artisan migrate:fresh --seed`), with `customer-move` on (its default).
+
+| Step | Result |
+| --- | --- |
+| Rowan opens the visit with Avery's open proposal | "Change the date" is disabled, with "Answer Avery’s dates first" |
+| Rowan opens the Thursday, December 24 visit and taps "Change the date" | [pass](ui/c-quillmoor-move-picker.jpg): "These are the days Avery has open". The list skips December 24 (the visit's own day) and December 27, the day the seeder fills |
+| Rowan picks Monday, December 28 and taps "Move to Monday, December 28" | [pass](ui/c-quillmoor-move-done.jpg): "Done. Avery is coming Monday, December 28.", in Quillmoor's colors and fonts |
+| The database afterwards | The newest event is `{"name":"Visit Moved","brand":"quillmoor","user_id":4}`; Avery's December 24 shows `booked` 0 and December 28 shows 1 |
+| Morgan, signed in on Patchwell, sends `GET /visits/{Rowan's visit}`, `GET …/move-options` and `POST …/move` | 404, 404 and 404 `not_found` |
+
+The API side of the move per brand is also in Pest: `SeedTest` runs the list of days to move to for each brand, and checks it holds only that brand's pro's days.

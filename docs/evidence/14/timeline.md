@@ -21,3 +21,5 @@ Every time comes from `date -u` in the session. Part A is the API PR; parts B an
 | gate (part C) | 2026-12-18T04:14:39Z | 2026-12-18T04:15:26Z | 1 | done: `GATE GREEN` |
 | review and fixes (part C) | 2026-12-18T04:15:26Z | 2026-12-18T04:22:37Z | 7 | done: 2 medium and 9 low confirmed and fixed, 3 dismissed (`review-c.md`); the error state was produced in both brands during the fixes |
 | gate (part C, after fixes) | 2026-12-18T04:22:37Z | 2026-12-18T04:23:22Z | 1 | done: `GATE GREEN` |
+| merge `main` with #15 (4afb1c5) and #31 (ee8b522) into A, B and C | 2026-12-18T13:35Z | 2026-12-18T13:44Z | 9 | done: conflicts in the seeder, the API client, a visit screen test, agent-log, the design page and this folder's tests-seen-failing, both sides kept; #15's full-day seed test made per brand and seen failing; gate green on each branch, PostgreSQL suite 257 passed on A |
+| verify-ui (#15's move in Quillmoor) | 2026-12-18T13:45Z | 2026-12-18T13:53:37Z | 8 | done |
