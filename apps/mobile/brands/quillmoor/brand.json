@@ -1,0 +1,97 @@
+{
+  "name": "Quillmoor",
+  "wordmark": {
+    "text": "Quillmoor",
+    "font": "bold",
+    "letterSpacing": -0.6,
+    "style": "plain"
+  },
+  "fonts": {
+    "display": {
+      "family": "SpaceGrotesk_700Bold",
+      "file": "fonts/SpaceGrotesk_700Bold.ttf"
+    },
+    "regular": {
+      "family": "SpaceGrotesk_400Regular",
+      "file": "fonts/SpaceGrotesk_400Regular.ttf"
+    },
+    "semibold": {
+      "family": "SpaceGrotesk_600SemiBold",
+      "file": "fonts/SpaceGrotesk_600SemiBold.ttf"
+    },
+    "bold": {
+      "family": "SpaceGrotesk_700Bold",
+      "file": "fonts/SpaceGrotesk_700Bold.ttf"
+    },
+    "mono": {
+      "family": "SpaceMono_400Regular",
+      "file": "fonts/SpaceMono_400Regular.ttf"
+    }
+  },
+  "fontLicense": "fonts/OFL.txt",
+  "colors": {
+    "light": {
+      "background": "#F3EFF2",
+      "surface": "#FFFFFF",
+      "text": "#1E1520",
+      "textMuted": "#5A4A5C",
+      "primary": "#5A1F5E",
+      "primaryPressed": "#431646",
+      "onPrimary": "#FFFFFF",
+      "primarySoft": "#F1E3F1",
+      "stitchOnPrimary": "#D2A9D4",
+      "border": "#7A6A7C",
+      "divider": "#E3DAE2",
+      "disabled": "#E9E3E8",
+      "success": "#17604B",
+      "successSoft": "#DCEEE6",
+      "warning": "#694600",
+      "warningSoft": "#F5E9CC",
+      "error": "#9E1F36",
+      "errorSoft": "#F9E2E6",
+      "focus": "#0B6A80"
+    },
+    "dark": {
+      "background": "#161016",
+      "surface": "#221A23",
+      "text": "#F3ECF3",
+      "textMuted": "#BBAABD",
+      "primary": "#EBB8EE",
+      "primaryPressed": "#DDA2E1",
+      "onPrimary": "#2A0F2C",
+      "primarySoft": "#3A2340",
+      "stitchOnPrimary": "#8A4A8E",
+      "border": "#8E7E90",
+      "divider": "#352A36",
+      "disabled": "#352B36",
+      "success": "#86D8B4",
+      "successSoft": "#13302A",
+      "warning": "#EAC37C",
+      "warningSoft": "#33280F",
+      "error": "#FF9EAD",
+      "errorSoft": "#3B1B24",
+      "focus": "#8FD3EE"
+    }
+  },
+  "strings": {
+    "signInHeading": "Who’s signing in?",
+    "personTeam": "the Quillmoor team"
+  },
+  "demoPeople": [
+    {
+      "name": "Rowan",
+      "role": "customer",
+      "email": "rowan@quillmoor.test"
+    },
+    {
+      "name": "Avery",
+      "role": "pro",
+      "email": "avery@quillmoor.test"
+    },
+    {
+      "name": "Jules",
+      "role": "pro",
+      "email": "jules@quillmoor.test"
+    }
+  ]
+}
