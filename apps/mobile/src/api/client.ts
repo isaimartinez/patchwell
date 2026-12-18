@@ -1,7 +1,16 @@
 import { randomUUID } from 'expo-crypto';
 
 import { ApiError } from '@/api/errors';
-import type { MoveOption, Page, Problem, Session, Visit } from '@/api/types';
+import type {
+  AssistantReply,
+  ChangeDraft,
+  Conversation,
+  MoveOption,
+  Page,
+  Problem,
+  Session,
+  Visit,
+} from '@/api/types';
 import { brand } from '@/brand';
 import { clearSession, getSession, setSession } from '@/session';
 
@@ -112,6 +121,48 @@ export const api = {
       'POST',
       `/visits/${encodeURIComponent(id)}/move`,
       { body: { option_id: optionId }, idempotencyKey },
+    );
+    return data;
+  },
+
+  /** The visit's chat: the last messages, the draft still waiting, and whether a person has it. */
+  async assistantMessages(id: string): Promise<Conversation> {
+    const { data } = await request<{ data: Conversation }>(
+      'GET',
+      `/visits/${encodeURIComponent(id)}/assistant/messages`,
+    );
+    return data;
+  },
+
+  /**
+   * Writes to the assistant. No Idempotency-Key: a message never changes the visit, and sent twice
+   * it at most replaces the draft (design, section 7).
+   */
+  async sendAssistantMessage(id: string, body: string): Promise<AssistantReply> {
+    const { data } = await request<{ data: AssistantReply }>(
+      'POST',
+      `/visits/${encodeURIComponent(id)}/assistant/messages`,
+      { body: { body } },
+    );
+    return data;
+  },
+
+  /** The customer's tap on the draft. The answer is the moved visit. */
+  async confirmDraft(draftId: string, idempotencyKey: string): Promise<Visit> {
+    const { data } = await request<{ data: Visit }>(
+      'POST',
+      `/change-drafts/${encodeURIComponent(draftId)}/confirm`,
+      { idempotencyKey },
+    );
+    return data;
+  },
+
+  /** "Not this". The answer is the draft, now discarded. */
+  async discardDraft(draftId: string, idempotencyKey: string): Promise<ChangeDraft> {
+    const { data } = await request<{ data: ChangeDraft }>(
+      'POST',
+      `/change-drafts/${encodeURIComponent(draftId)}/discard`,
+      { idempotencyKey },
     );
     return data;
   },

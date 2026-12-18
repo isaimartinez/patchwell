@@ -4,15 +4,18 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import type { User, Visit } from '@/api/types';
 import { getSession, setSession } from '@/session';
 import {
+  conversation,
   dana,
   fakeApi,
   morgan,
   movable,
   movedFromPicker,
   openDays,
+  openProposal,
   problem,
   type Reply,
   visit,
+  withAssistant,
 } from '@/testing/fake-api';
 import { brand } from '@/brand';
 
@@ -85,12 +88,52 @@ it('greys out a blocked action and shows the API’s reason under it', async () 
 it('shows only actions the app knows', async () => {
   await openVisit(
     morgan,
-    ok(visit({ allowed_actions: ['change_date', 'message_assistant', 'request_person'] })),
+    ok(visit({ allowed_actions: ['change_date', 'message_assistant', 'request_person', 'later'] })),
   );
 
   expect(await screen.findByRole('button', { name: 'Change the date' })).toBeEnabled();
-  expect(screen.queryByText('Write to the assistant')).toBeNull();
-  expect(tappable()).toEqual(['Change the date', 'Ask for a person']);
+  expect(tappable()).toEqual(['Change the date', 'Write to the assistant', 'Ask for a person']);
+});
+
+it('offers "Write to the assistant" only when the API lists it, and opens the chat', async () => {
+  fakeApi({
+    'GET /visits/v1': ok(withAssistant()),
+    'GET /visits/v1/assistant/messages': { status: 200, body: { data: conversation() } },
+  });
+  setSession({ token: 'tok', user: morgan });
+  await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Write to the assistant' }));
+
+  expect(await screen.findByRole('heading', { name: 'Assistant' })).toBeOnTheScreen();
+  expect(screen).toHavePathname('/visits/v1/assistant');
+});
+
+it('offers "Write to the assistant" with a proposal open, when the API lists it', async () => {
+  await openVisit(
+    morgan,
+    ok(
+      openProposal({
+        allowed_actions: [
+          'accept_proposal',
+          'decline_proposal',
+          'message_assistant',
+          'request_person',
+        ],
+      }),
+    ),
+  );
+
+  expect(await screen.findByRole('button', { name: 'Write to the assistant' })).toBeEnabled();
+});
+
+it('turns "Write to the assistant" off offline', async () => {
+  await openVisit(morgan, ok(withAssistant()));
+  expect(await screen.findByRole('button', { name: 'Write to the assistant' })).toBeEnabled();
+
+  await act(async () => onlineManager.setOnline(false));
+
+  expect(screen.getByRole('button', { name: 'Write to the assistant' })).toBeDisabled();
 });
 
 it('opens the picker from "Change the date" when the API allows it', async () => {
