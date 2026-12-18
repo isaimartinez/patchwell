@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Actions\ProposeDates;
+use App\Enums\RescheduleReason;
 use App\Enums\Role;
 use App\Enums\VisitStatus;
 use App\Models\ProDay;
@@ -14,7 +16,7 @@ use Illuminate\Support\Str;
 
 /**
  * The demo: Morgan (customer), Dana and Kai (pros), and Morgan's visits with Dana in rows 1, 2,
- * 12 and 13 of docs/system-design.md, section 4. Dates are counted from today in the property's
+ * 5, 12 and 13 of docs/system-design.md, section 4. Dates are counted from today in the property's
  * zone, so the rows hold whatever day the demo runs. Kai has no visits.
  */
 class DemoSeeder extends Seeder
@@ -48,6 +50,7 @@ class DemoSeeder extends Seeder
         $visit(-3);                                           // Row 12: the date passed, still scheduled
         $visit(-10, status: VisitStatus::Completed);          // Row 13
         $visit(-6, status: VisitStatus::Cancelled);           // Row 13
+        $answer = $visit(5);                                  // Row 5, once Dana offers dates below
 
         // Both pros work the next 14 days. Dana's booked days count her scheduled visits.
         foreach ([$dana, $kai] as $pro) {
@@ -62,6 +65,18 @@ class DemoSeeder extends Seeder
                 ]);
             }
         }
+
+        // Row 5: Dana cannot make it and offers two days, held for Morgan. Made by the same Action
+        // that #17 puts behind an endpoint.
+        app(ProposeDates::class)->handle(
+            $answer,
+            $dana,
+            ProDay::query()->where('pro_id', $dana->id)
+                ->whereIn('date', [$today->addDays(7)->toDateString(), $today->addDays(8)->toDateString()])
+                ->pluck('id')->all(),
+            RescheduleReason::Equipment,
+            'My mower is in the shop for a few days.',
+        );
     }
 
     private function person(string $name, string $email, Role $role): User

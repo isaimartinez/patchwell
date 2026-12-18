@@ -1,7 +1,10 @@
 <?php
 
+use App\Models\ProDay;
+use App\Models\RescheduleProposal;
 use App\Models\User;
 use App\Models\Visit;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
 // The demo data of `php artisan migrate:fresh --seed`, with dates counted from today.
@@ -23,7 +26,7 @@ it('seeds a customer and two pros, all on the Patchwell brand', function () {
     expect(Visit::query()->where('pro_id', $kai->id)->count())->toBe(0);
 });
 
-it('seeds Morgan\'s visits with Dana in rows 1, 2, 12 and 13, dated from today', function () {
+it('seeds Morgan\'s visits with Dana in rows 1, 2, 5, 12 and 13, dated from today', function () {
     $morgan = User::query()->where('email', 'morgan@patchwell.test')->sole();
     Sanctum::actingAs($morgan);
 
@@ -40,6 +43,7 @@ it('seeds Morgan\'s visits with Dana in rows 1, 2, 12 and 13, dated from today',
 
     expect($visits)->toBe([
         ['2026-12-18', '2026-12-18..2026-12-18', 'scheduled', null, ['past_cutoff'], 'Dana'],
+        ['2026-12-22', '2026-12-22..2026-12-22', 'scheduled', 'answer_needed', ['proposal_open'], 'Dana'],
         ['2026-12-23', '2026-12-23..2026-12-24', 'scheduled', null, [], 'Dana'],
         ['2026-12-14', '2026-12-14..2026-12-14', 'scheduled', 'date_passed', [], 'Dana'],
         ['2026-12-11', '2026-12-11..2026-12-11', 'cancelled', 'cancelled', [], 'Dana'],
@@ -49,4 +53,25 @@ it('seeds Morgan\'s visits with Dana in rows 1, 2, 12 and 13, dated from today',
 
 it('puts Morgan\'s property in America/Mexico_City', function () {
     expect(Visit::query()->with('property')->get()->pluck('property.timezone')->unique()->all())->toBe(['America/Mexico_City']);
+});
+
+it('seeds one open proposal from Dana, made by the propose Action, with its two days held (row 5)', function () {
+    $proposal = RescheduleProposal::query()->with(['visit', 'options.proDay'])->sole();
+    $dana = User::query()->where('email', 'dana@patchwell.test')->sole();
+
+    expect($proposal->status->value)->toBe('pending')
+        ->and($proposal->pro_id)->toBe($dana->id)
+        ->and($proposal->reason->value)->toBe('equipment')
+        ->and($proposal->note)->toBe('My mower is in the shop for a few days.')
+        ->and($proposal->visit->scheduled_date->toDateString())->toBe('2026-12-22')
+        ->and($proposal->visit->version)->toBe(2)
+        ->and($proposal->expires_at->toIso8601ZuluString())->toBe('2026-12-18T18:00:00Z')
+        ->and($proposal->options->map(fn ($option) => $option->proDay->date->toDateString())->sort()->values()->all())
+        ->toBe(['2026-12-24', '2026-12-25']);
+
+    // Dana's days count her scheduled visits and the two held offers.
+    expect(ProDay::query()->where('pro_id', $dana->id)->where('booked', '>', 0)->orderBy('date')->pluck('booked', 'date')->mapWithKeys(fn ($booked, $date) => [substr($date, 0, 10) => $booked])->all())
+        ->toBe(['2026-12-18' => 1, '2026-12-22' => 1, '2026-12-23' => 1, '2026-12-24' => 1, '2026-12-25' => 1]);
+
+    expect(DB::table('analytics_events')->where('name', 'Reschedule Proposed')->count())->toBe(1);
 });
