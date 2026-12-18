@@ -87,7 +87,7 @@ flowchart TB
     end
     plan --> build --> ship
 
-    classDef human fill:#f6e7b0,stroke:#8a6d00
+    classDef human fill:#f6e7b0,stroke:#8a6d00,color:#2b2100
     class OK,MG human
 ```
 
