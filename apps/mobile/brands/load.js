@@ -28,6 +28,11 @@ function brandIds(dir = brandsDir) {
     .sort();
 }
 
+/** One folder's brand.json, parsed but not checked. */
+function readBrand(id, dir = brandsDir) {
+  return JSON.parse(readFileSync(join(dir, id, 'brand.json'), 'utf8'));
+}
+
 /** Every brand's config by id. Throws BrandConfigError if any folder breaks the schema. */
 function loadBrands(dir = brandsDir) {
   const configs = {};
@@ -36,7 +41,7 @@ function loadBrands(dir = brandsDir) {
     const file = `brands/${id}/brand.json`;
     let config;
     try {
-      config = JSON.parse(readFileSync(join(dir, id, 'brand.json'), 'utf8'));
+      config = readBrand(id, dir);
     } catch (error) {
       problems.push(`${file}: is not valid JSON (${error.message})`);
       continue;
@@ -66,4 +71,4 @@ function chooseBrand(configs, requested) {
   return requested;
 }
 
-module.exports = { brandsDir, brandIds, loadBrands, chooseBrand, BrandConfigError };
+module.exports = { brandsDir, brandIds, readBrand, loadBrands, chooseBrand, BrandConfigError };

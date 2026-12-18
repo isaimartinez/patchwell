@@ -1,7 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-import { brandIds, brandsDir, loadBrands } from '../../brands/load';
+import { brandIds, loadBrands, readBrand } from '../../brands/load';
 import {
   avoidedPrimary,
   colorRoles,
@@ -21,9 +18,7 @@ import { allBrands } from '@/brand';
 
 // Read each file directly, so one bad palette fails its own tests instead of stopping the file.
 const ids = brandIds();
-const configs: Record<string, unknown> = Object.fromEntries(
-  ids.map((id) => [id, JSON.parse(readFileSync(join(brandsDir, id, 'brand.json'), 'utf8'))]),
-);
+const configs: Record<string, unknown> = Object.fromEntries(ids.map((id) => [id, readBrand(id)]));
 
 it('loads every folder through the same check the build runs', () => {
   expect(() => loadBrands()).not.toThrow();
