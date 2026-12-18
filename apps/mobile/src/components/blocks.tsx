@@ -61,7 +61,21 @@ export function DayBlocks({ label }: { label: string }) {
   );
 }
 
+/** Where the chat will be: a question, an answer, and the composer's place. */
+export function ChatBlocks({ label }: { label: string }) {
+  return (
+    <View accessible accessibilityLabel={label} role="progressbar" style={styles.rows}>
+      <Block width="70%" height={type.body.lineHeight + space.xl} />
+      <View style={styles.end}>
+        <Block width="55%" height={type.body.lineHeight + space.xl} />
+      </View>
+      <Block width="80%" height={type.body.lineHeight * 2 + space.xl} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  end: { alignItems: 'flex-end' },
   days: { flexDirection: 'row', gap: space.md },
   day: { flex: 1, height: size.dateChip, borderRadius: radius.chip },
   block: { backgroundColor: colors.divider, borderRadius: radius.sm },

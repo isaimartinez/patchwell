@@ -92,6 +92,50 @@ export type Visit = {
 
 export type Page<T> = { data: T[]; meta: { next_cursor: string | null } };
 
+/** A date of a draft: the day, its words, and the pieces for a date tile. */
+export type DraftDate = DateLabel & { parts: ProposalOption['parts'] };
+
+export type DraftStatus = 'pending' | 'confirmed' | 'discarded' | 'expired';
+
+/**
+ * A change the assistant prepared ("The assistant", added in #16). Nothing has moved: only the
+ * customer's confirm moves the visit. `line` and `confirm_label` are the server's words.
+ */
+export type ChangeDraft = {
+  id: string;
+  status: DraftStatus;
+  /** The visit's date as it is now. */
+  from: DraftDate;
+  to: DraftDate;
+  pro: Person;
+  line: string;
+  confirm_label: string;
+  expires_at: string;
+};
+
+export type AssistantMessage = {
+  id: string | number;
+  role: 'customer' | 'assistant';
+  body: string;
+  created_at: string;
+};
+
+/** `GET /visits/{visit}/assistant/messages`: the last messages, oldest first. */
+export type Conversation = {
+  messages: AssistantMessage[];
+  /** The pending draft still in time, or null. */
+  draft: ChangeDraft | null;
+  /** Anyone asked for a person on this visit, from the button or the assistant. */
+  handed_off: boolean;
+};
+
+/** `POST /visits/{visit}/assistant/messages`: the reply, the pending draft and the handoff. */
+export type AssistantReply = {
+  reply: string;
+  draft: ChangeDraft | null;
+  handed_off: boolean;
+};
+
 /** application/problem+json */
 export type Problem = {
   type?: string;
