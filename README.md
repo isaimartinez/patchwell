@@ -19,7 +19,7 @@ Patchwell is a fictional brand. The product is a demo, built in a stack I had ne
 | Ticket | What | Status |
 | --- | --- | --- |
 | [#12](https://github.com/isaimartinez/patchwell/issues/12) | See your visits, as a customer or a pro | Merged: [#21](https://github.com/isaimartinez/patchwell/pull/21) API, [#22](https://github.com/isaimartinez/patchwell/pull/22) app |
-| [#13](https://github.com/isaimartinez/patchwell/issues/13) | The customer answers a pro's dates: pick one of the offered days, or ask for another pro | Merged: [#25](https://github.com/isaimartinez/patchwell/pull/25) API, [#27](https://github.com/isaimartinez/patchwell/pull/27) app. Criterion 6, a retry during the first request, comes in a third PR |
+| [#13](https://github.com/isaimartinez/patchwell/issues/13) | The customer answers a pro's dates: pick one of the offered days, or ask for another pro | Merged: [#25](https://github.com/isaimartinez/patchwell/pull/25) API, [#27](https://github.com/isaimartinez/patchwell/pull/27) app, [#29](https://github.com/isaimartinez/patchwell/pull/29) a retry waits for the first request |
 
 The [system design](docs/system-design.md) has the rules, states, API contract and flows ([also as a page](docs/system-design.html)). Its architecture:
 
@@ -122,6 +122,7 @@ flowchart TB
 | [#22](https://github.com/isaimartinez/patchwell/pull/22) | #12, app | [Every criterion and UI state in the browser](https://github.com/isaimartinez/patchwell/pull/22#issuecomment-7824787419) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/22#issuecomment-7824787872) |
 | [#25](https://github.com/isaimartinez/patchwell/pull/25) | #13, API | [Every criterion as real HTTP calls, races on PostgreSQL](https://github.com/isaimartinez/patchwell/pull/25#issuecomment-7825746287) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/25#issuecomment-7825746870) |
 | [#27](https://github.com/isaimartinez/patchwell/pull/27) | #13, app | [Every criterion and UI state in the browser](https://github.com/isaimartinez/patchwell/pull/27#issuecomment-7825912377) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/27#issuecomment-7825912838) |
+| [#29](https://github.com/isaimartinez/patchwell/pull/29) | #13, criterion 6 | [A retry waits for the first request, on PostgreSQL](https://github.com/isaimartinez/patchwell/pull/29#issuecomment-7826965291) | [3 reviewers](https://github.com/isaimartinez/patchwell/pull/29#issuecomment-7826965913) |
 
 The files behind them are in [`docs/evidence/12/`](docs/evidence/12/) and [`docs/evidence/13/`](docs/evidence/13/): requests and responses, screenshots, tests seen failing, and the timeline.
 
@@ -135,14 +136,14 @@ The top three of the [agent log](docs/agent-log.md):
 
 ## 6. Numbers
 
-On `main` at `c1044fd` (2026-12-18), after #13's API and app were merged and before its third PR. Nothing here is estimated: [`scripts/numbers.py`](scripts/numbers.py) computes each one, and running it again gives the current values.
+On `main` at `2040639` (2026-12-18), with #12 and #13 merged. Nothing here is estimated: [`scripts/numbers.py`](scripts/numbers.py) computes each one, and running it again gives the current values.
 
 | | |
 | --- | --- |
-| Time on tickets #12 and #13, from `docs/evidence/*/timeline*.md` | 2.2 h of agent steps, summed. Wall clock: 0.8 h for #12 and 0.7 h for #13, since the API and the app were built in parallel. The owner's plan approvals took about a minute in all |
-| Pull requests merged | 20 (#1 to #27) |
-| Tests | API: 177 passing and 3 skipped on SQLite, the race tests among them, which run on PostgreSQL in CI. App: 162 passing |
-| Commits co-authored by Claude | 78 of 79 non-merge commits (99%). The other one is GitHub's initial commit |
+| Time on tickets #12 and #13, from `docs/evidence/*/timeline*.md` | 2.5 h of agent steps, summed. Wall clock: 0.8 h for #12 and 1.0 h for #13, since the API and the app were built in parallel. The owner's plan approvals took about a minute in all |
+| Pull requests merged | 21 (#1 to #29) |
+| Tests | API: 177 passing and 5 skipped on SQLite, all of them race tests in `tests/Race`, which run on PostgreSQL in CI. App: 162 passing |
+| Commits co-authored by Claude | 84 of 85 non-merge commits (99%). The other one is GitHub's initial commit |
 
 The timelines cover the tickets only, from #12 on. Research and design before that were not timed.
 
@@ -171,7 +172,7 @@ Checked on 2026-12-17 from a fresh clone of `main` on macOS, with PHP from Larav
 
 ## 8. What comes next, and what was cut
 
-**Next**, in the approved order: the third PR of [#13](https://github.com/isaimartinez/patchwell/issues/13), which proves a retry during the first request, then [#14](https://github.com/isaimartinez/patchwell/issues/14) one config per brand, [#15](https://github.com/isaimartinez/patchwell/issues/15) the customer changes the date, [#16](https://github.com/isaimartinez/patchwell/issues/16) the scheduling assistant, [#17](https://github.com/isaimartinez/patchwell/issues/17) the pro moves a visit or offers dates, [#18](https://github.com/isaimartinez/patchwell/issues/18) unanswered proposals expire. The last ticket carries the metric's SQL. After that: an MCP server so outside assistants can use the same tools, a runbook, and a post-launch review template.
+**Next**, in the approved order: [#14](https://github.com/isaimartinez/patchwell/issues/14) one config per brand, [#15](https://github.com/isaimartinez/patchwell/issues/15) the customer changes the date, [#16](https://github.com/isaimartinez/patchwell/issues/16) the scheduling assistant, [#17](https://github.com/isaimartinez/patchwell/issues/17) the pro moves a visit or offers dates, [#18](https://github.com/isaimartinez/patchwell/issues/18) unanswered proposals expire. The last ticket carries the metric's SQL. After that: an MCP server so outside assistants can use the same tools, a runbook, and a post-launch review template.
 
 **Cut on purpose** ([section 2 of the design](docs/system-design.md#2-context-and-goal)):
 
