@@ -24,7 +24,7 @@ Agents never merge, force-push or push to `main`. `.claude/settings.json` and `.
 - Never invent a result. Write "unverified" for anything that was not checked.
 - A check is not trusted until it has been seen failing.
 - Never commit `.env` files or `docs/research/private/`. Never publish names or terms from the private research.
-- The product uses the Patchwell brand only. No names, logos, copy or screenshots of real companies in `apps/`.
+- The product uses fictional brands only: Patchwell and, from #14, a fictional second brand. No names, logos, colors, copy or screenshots of real companies in `apps/`.
 - One ticket per pull request, ideally under 400 changed lines without lockfiles and generated code.
 - When something goes wrong, add it to `docs/agent-log.md`. If a rule should change, add a line to Lessons below.
 

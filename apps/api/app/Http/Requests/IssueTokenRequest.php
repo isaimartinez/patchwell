@@ -21,7 +21,10 @@ final class IssueTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email', 'exists:users,email'],
+            'email' => ['required', 'string', 'email'],
+            // The build's brand. It only narrows the search: a person of another brand gets the
+            // same 404 as one who does not exist (#14).
+            'brand' => ['required', 'string', 'max:40', 'regex:/^[a-z0-9][a-z0-9-]*$/'],
         ];
     }
 }

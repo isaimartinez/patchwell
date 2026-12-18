@@ -23,15 +23,25 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $completed_at
  * @property array{from: string, to: string, by: string, reason: string|null, note: string|null, at: string}|null $last_move
  * @property int $version
+ * @property string $brand the customer's, and the pro's: the database refuses any other (#14)
  */
 #[Fillable([
     'customer_id', 'pro_id', 'property_id', 'status', 'service', 'original_date', 'scheduled_date',
-    'window_start', 'window_end', 'last_move', 'version', 'completed_at',
+    'window_start', 'window_end', 'last_move', 'version', 'completed_at', 'brand',
 ])]
 class Visit extends Model
 {
     /** @use HasFactory<VisitFactory> */
     use HasFactory, HasUlids;
+
+    protected static function booted(): void
+    {
+        // A visit takes its customer's brand. The composite foreign keys then refuse a pro of
+        // another brand. The seeder runs without model events, so it sets the brand itself.
+        static::creating(function (Visit $visit) {
+            $visit->brand ??= User::query()->whereKey($visit->customer_id)->value('brand');
+        });
+    }
 
     protected function casts(): array
     {

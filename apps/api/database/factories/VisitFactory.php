@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class VisitFactory extends Factory
 {
     /**
-     * A scheduled visit a week from today, on a window of one day, at a property of its customer.
+     * A scheduled visit a week from today, on a window of one day, at a property of its customer,
+     * with a pro of the customer's brand (#14: the database refuses any other).
      *
      * @return array<string, mixed>
      */
@@ -24,7 +25,9 @@ class VisitFactory extends Factory
 
         return [
             'customer_id' => User::factory(),
-            'pro_id' => User::factory()->pro(),
+            'pro_id' => fn (array $attributes) => User::factory()->pro()->create([
+                'brand' => User::query()->whereKey($attributes['customer_id'])->value('brand'),
+            ]),
             'property_id' => fn (array $attributes) => Property::factory()->create(['customer_id' => $attributes['customer_id']]),
             'status' => VisitStatus::Scheduled,
             'service' => 'Lawn mowing',

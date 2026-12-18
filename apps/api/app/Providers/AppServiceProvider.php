@@ -38,8 +38,9 @@ class AppServiceProvider extends ServiceProvider
                 ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
         }
 
-        // Per person and address, so switching between sample people on one machine still works.
+        // Per person and address, so switching between sample people on one machine still works. A
+        // person is a brand and an email (#14).
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(config()->integer('patchwell.rate_limits.login'))
-            ->by(mb_strtolower($request->string('email')->trim()->toString()).'|'.$request->ip()));
+            ->by($request->string('brand')->trim()->toString().'|'.mb_strtolower($request->string('email')->trim()->toString()).'|'.$request->ip()));
     }
 }

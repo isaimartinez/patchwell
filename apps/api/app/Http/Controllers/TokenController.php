@@ -17,7 +17,7 @@ final class TokenController extends Controller
 {
     public function store(IssueTokenRequest $request, IssueToken $issue): JsonResponse
     {
-        return (new IssuedTokenResource($issue->handle($request->string('email')->toString())))
+        return (new IssuedTokenResource($issue->handle($request->string('email')->toString(), $request->string('brand')->toString())))
             ->response()
             ->setStatusCode(201);
     }
