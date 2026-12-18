@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
 import { ApiError } from '@/api/errors';
-import type { Page, Problem, Session, Visit } from '@/api/types';
+import type { MoveOption, Page, Problem, Session, Visit } from '@/api/types';
 import { clearSession, getSession, setSession } from '@/session';
 
 export { ApiError, isNetworkError } from '@/api/errors';
@@ -90,6 +90,25 @@ export const api = {
       'POST',
       `/proposals/${encodeURIComponent(proposalId)}/decline`,
       { idempotencyKey },
+    );
+    return data;
+  },
+
+  /** The days this visit can move to now, sorted by date. It can be empty. */
+  async moveOptions(id: string): Promise<MoveOption[]> {
+    const { data } = await request<{ data: MoveOption[] }>(
+      'GET',
+      `/visits/${encodeURIComponent(id)}/move-options`,
+    );
+    return data;
+  },
+
+  /** Moves the visit to one of its move options. The answer is the moved visit. */
+  async moveVisit(id: string, optionId: string, idempotencyKey: string): Promise<Visit> {
+    const { data } = await request<{ data: Visit }>(
+      'POST',
+      `/visits/${encodeURIComponent(id)}/move`,
+      { body: { option_id: optionId }, idempotencyKey },
     );
     return data;
   },

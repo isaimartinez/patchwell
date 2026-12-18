@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { ProposalOption } from '@/api/types';
+import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-card';
 import { duration, easing, pickCheckFrom, reducedFade, spring } from '@/theme/motion';
 import { useReducedMotion } from '@/theme/reduced-motion';
@@ -19,20 +20,25 @@ import { useTheme } from '@/theme/use-theme';
 const perRow = 2;
 
 /**
- * The days a proposal offers, each drawn from the API's parts: the weekday, the day, then the month,
- * or "Picked" once picked. With `onPick` they are a radio group; without it the customer cannot
- * answer now, so they are only shown.
+ * The days a proposal offers, or a visit can move to, each drawn from the API's parts: the weekday,
+ * the day, then the month, or "Picked" once picked. With `onPick` they are a radio group named
+ * `label`; without it the customer cannot answer now, so they are only shown. A day in `taken`
+ * filled up: it says "Taken" and cannot be picked.
  */
 export function ProposalOptions({
   options,
   picked,
   disabled,
   onPick,
+  label = 'Dates offered',
+  taken = [],
 }: {
   options: ProposalOption[];
   picked: string | null;
   disabled: boolean;
   onPick?: (id: string) => void;
+  label?: string;
+  taken?: readonly string[];
 }) {
   const rows: ProposalOption[][] = [];
   options.forEach((option, index) => {
@@ -44,7 +50,7 @@ export function ProposalOptions({
     <View
       style={styles.rows}
       role={onPick ? 'radiogroup' : undefined}
-      aria-label={onPick ? 'Dates offered' : undefined}
+      aria-label={onPick ? label : undefined}
     >
       {rows.map((row) => (
         <View key={row[0]?.id} style={styles.row}>
@@ -54,6 +60,7 @@ export function ProposalOptions({
                 <Chip
                   option={option}
                   picked={option.id === picked}
+                  taken={taken.includes(option.id)}
                   disabled={disabled}
                   onPress={() => onPick(option.id)}
                 />
@@ -87,14 +94,17 @@ function StillChip({ option }: { option: ProposalOption }) {
 function Chip({
   option,
   picked,
-  disabled,
+  taken,
+  disabled: off,
   onPress,
 }: {
   option: ProposalOption;
   picked: boolean;
+  taken: boolean;
   disabled: boolean;
   onPress: () => void;
 }) {
+  const disabled = off || taken;
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const fill = useSharedValue(picked ? 1 : 0);
@@ -125,7 +135,7 @@ function Chip({
     <PressableScale
       role="radio"
       aria-checked={picked}
-      accessibilityLabel={option.label}
+      accessibilityLabel={taken ? `${option.label}, taken` : option.label}
       accessibilityState={{ checked: picked, disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -143,7 +153,11 @@ function Chip({
       />
       <Animated.Text style={[styles.weekday, mutedText]}>{option.parts.weekday}</Animated.Text>
       <Animated.Text style={[styles.day, strongText]}>{option.parts.day}</Animated.Text>
-      {picked ? (
+      {taken ? (
+        <Enter kind="status" testID={`taken-${option.id}`}>
+          <Animated.Text style={[styles.small, mutedText]}>Taken</Animated.Text>
+        </Enter>
+      ) : picked ? (
         <PickedMark textStyle={mutedText} />
       ) : (
         <Animated.Text style={[styles.small, mutedText]}>{option.parts.month}</Animated.Text>

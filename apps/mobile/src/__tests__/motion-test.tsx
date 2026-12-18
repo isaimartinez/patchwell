@@ -246,6 +246,36 @@ it('with reduced motion, the picked look fades in with reducedFade and nothing g
   expect(opacity('pick-fill-po_16')).toBe(1);
 });
 
+it('a day that turns "Taken" fades its new label in over duration.state', async () => {
+  await render(
+    <ProposalOptions
+      options={options}
+      picked={null}
+      taken={[]}
+      disabled={false}
+      onPick={() => {}}
+    />,
+  );
+
+  await screen.rerender(
+    <ProposalOptions
+      options={options}
+      picked={null}
+      taken={['po_16']}
+      disabled={false}
+      onPick={() => {}}
+    />,
+  );
+  expect(opacity('taken-po_16')).toBe(0);
+
+  await wait(duration.state / 2);
+  expect(opacity('taken-po_16')).toBeGreaterThan(0);
+  expect(opacity('taken-po_16')).toBeLessThan(1);
+
+  await wait(duration.state);
+  expect(opacity('taken-po_16')).toBe(1);
+});
+
 it('the links in the top bar scale when pressed, like every other button', async () => {
   await render(
     <TopBar
