@@ -102,23 +102,25 @@ it('lists only the open proposal\'s dates, as po_ ids, even past the customer cu
     ]]);
 })->with(['customer-move on' => true, 'customer-move off' => false]);
 
-it('answers 409 visit_not_movable with the visit when the customer cannot change the date', function (Closure $arrange, string $date) {
+it('answers 409 visit_not_movable with the visit when the customer cannot change the date', function (Closure $arrange, string $date, array $blocked) {
     $arrange->call($this);
 
+    // The visit says which row answered: only rows 2 and 7 grey the button with a reason.
     ($this->list)()
         ->assertConflict()
         ->assertHeader('Content-Type', 'application/problem+json')
         ->assertJson(['status' => 409, 'code' => 'visit_not_movable'])
         ->assertJsonPath('visit.id', $this->scene->visit->id)
-        ->assertJsonPath('visit.scheduled_date.date', $date);
+        ->assertJsonPath('visit.scheduled_date.date', $date)
+        ->assertJsonPath('visit.blocked_actions.*.code', $blocked);
 })->with([
-    'past the cutoff (row 2)' => [fn () => $this->travelTo('2026-12-22 16:00:00'), '2026-12-24'],
-    'looking for a pro (row 7)' => [fn () => Visit::query()->whereKey($this->scene->visit->id)->update(['status' => 'needs_pro', 'pro_id' => null]), '2026-12-24'],
-    'the date passed (row 12)' => [fn () => $this->travelTo('2026-12-25 06:00:00'), '2026-12-24'],
-    'completed (row 13)' => [fn () => Visit::query()->whereKey($this->scene->visit->id)->update(['status' => 'completed']), '2026-12-24'],
-    'cancelled (row 13)' => [fn () => Visit::query()->whereKey($this->scene->visit->id)->update(['status' => 'cancelled']), '2026-12-24'],
-    'customer-move switched off' => [fn () => config(['patchwell.flags.customer_move' => false]), '2026-12-24'],
-    'customer-move off for this customer' => [fn () => Feature::for($this->scene->customer)->deactivate(CustomerMove::class), '2026-12-24'],
+    'past the cutoff (row 2)' => [fn () => $this->travelTo('2026-12-22 16:00:00'), '2026-12-24', ['past_cutoff']],
+    'looking for a pro (row 7)' => [fn () => Visit::query()->whereKey($this->scene->visit->id)->update(['status' => 'needs_pro', 'pro_id' => null]), '2026-12-24', ['looking_for_pro']],
+    'the date passed (row 12)' => [fn () => $this->travelTo('2026-12-25 06:00:00'), '2026-12-24', []],
+    'completed (row 13)' => [fn () => Visit::query()->whereKey($this->scene->visit->id)->update(['status' => 'completed']), '2026-12-24', []],
+    'cancelled (row 13)' => [fn () => Visit::query()->whereKey($this->scene->visit->id)->update(['status' => 'cancelled']), '2026-12-24', []],
+    'customer-move switched off' => [fn () => config(['patchwell.flags.customer_move' => false]), '2026-12-24', []],
+    'customer-move off for this customer' => [fn () => Feature::for($this->scene->customer)->deactivate(CustomerMove::class), '2026-12-24', []],
 ]);
 
 it('shows the list only to the visit\'s customer', function () {
