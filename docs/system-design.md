@@ -36,7 +36,7 @@ Two more choices were approved with them:
 
 **Guardrail.** Median time from a proposal to a confirmed date: accepted by the customer, or taken by another pro after a decline or no answer. It is shown with the share that is still unresolved.
 
-**Assistant.** Share of the customer's schedule changes completed without a person. Guardrail: wrong changes.
+**Assistant.** Share of the customer's schedule changes completed without a person. Guardrail: wrong changes. The query is [`docs/metrics/scheduling-assistant.sql`](metrics/scheduling-assistant.sql) (#16): of the visits where the assistant prepared a change or handed the chat to a person, the share confirmed with no person requested. A conversation that ends with neither is not counted, since a message writes no event.
 
 **Out of scope:** pros who disappear without saying anything, cancelling or skipping a visit, changing the frequency of a plan, fees, pro scoring, arrival times, and pros setting their available days (seeded). Finding the replacement pro is simulated.
 
@@ -260,6 +260,7 @@ erDiagram
         ulid visit_id FK
         ulid pro_day_id FK
         ulid proposal_option_id FK "when answering a proposal"
+        string option_id "the id the assistant was offered, pd_ or po_"
         int visit_version
         string status
         timestamp expires_at
@@ -267,8 +268,9 @@ erDiagram
     ASSISTANT_MESSAGES {
         ulid id PK
         ulid visit_id FK
-        string role
+        string role "customer or assistant"
         text body
+        timestamp created_at "deleted after 30 days"
     }
 ```
 
@@ -277,7 +279,7 @@ Four tables stand apart: `analytics_events` (`name`, `user_id`, `brand`, `proper
 | Constraint or index | What it protects |
 | --- | --- |
 | Unique `visit_id` where the proposal is `pending` | One open proposal per visit |
-| Unique `visit_id` where the draft is `pending` | One open draft per visit |
+| Unique `visit_id` where the draft is `pending` | One open draft per visit. A newer draft first closes the older one: `expired` if its 15 minutes passed, else `discarded` |
 | Unique `(pro_id, date)` on `pro_days` | One counter per pro and day |
 | Check `0 <= booked <= capacity` | A day is never overbooked, even by a bug |
 | Unique `(proposal_id, pro_day_id)` | No repeated dates in a proposal |
@@ -371,6 +373,24 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 // POST /visits/{visit}/assistant/messages -> 200
 { "data": { "reply": "Saturday works for Sam. Want to switch?", "draft": { "id": "01kcq41", "from": {}, "to": {}, "expires_at": "..." }, "handed_off": false } }
 ```
+
+**The assistant (added in #16).** `GET /visits/{visit}/assistant/messages` answers `{ "data": { "messages": [{ "id", "role": "customer" | "assistant", "body", "created_at" }], "draft", "handed_off" } }`, with the last 10 messages oldest first, the pending draft still in time or `null`, and `handed_off` true when anyone asked for a person on the visit. `POST` takes `{ "body" }`, 1 to 500 characters, and answers `{ "data": { "reply", "draft", "handed_off" } }`. Both are the customer's only: someone else's visit is 404, its pro gets 403 `wrong_role`. `GET` still answers when the assistant is switched off, so a draft made before can be confirmed.
+
+```jsonc
+// A draft, in both answers and from discard
+"draft": {
+  "id": "01kcq41a2b3c",
+  "status": "pending",                       // pending, confirmed, discarded, expired
+  "from": { "date": "2027-01-14", "label": "Thursday, January 14", "parts": { "weekday": "Thu", "day": "14", "month": "January" } },
+  "to":   { "date": "2027-01-16", "label": "Saturday, January 16", "parts": { "weekday": "Sat", "day": "16", "month": "January" } },
+  "pro": { "name": "Dana F.", "first_name": "Dana" },
+  "line": "Nothing has changed yet.",
+  "confirm_label": "Move to Saturday",
+  "expires_at": "2027-01-11T15:15:00Z"
+}
+```
+
+`message_assistant` is listed for the customer in rows 1, 2, 5, 7, 8 and 9 when the flags allow it (section 13). Without it the app shows no way to write, and `POST` answers 503 `assistant_unavailable`.
 
 **The proposal in a visit (added in #13).** `proposal` is the visit's latest proposal, or `null`. The app draws the pending one; after it closes it stays for the record.
 
@@ -563,7 +583,9 @@ There is no tool to confirm or decline, and the assistant points to the button f
 
 **Limits.** Six model steps and about 20 seconds per message, 500 characters per customer message, and the last 10 messages as history. Dates and visits are read again on every message, so old data is never reused. The library only limits each model request, so our code keeps the total and gives each step the time that is left.
 
-**Empty or failed runs.** The library returns empty text when the model refuses or runs out of steps. If a draft or a handoff was already saved, the API returns it with a fixed sentence. If not, it returns `assistant_unavailable`.
+**Empty or failed runs.** The library returns empty text when the model refuses or runs out of steps. If a draft or a handoff was already saved, the API returns it with a fixed sentence: "I prepared the change below. Nothing has changed yet." or, after a handoff, "I asked a person to read this chat. You won't have to repeat it." If not, it returns `assistant_unavailable`. The customer's message is saved before the model runs and stays in the history; no reply is saved for a failed run.
+
+**The model.** One setting, Haiku 5.5 by default. Sonnet 5.5 replaces it only if Haiku misses the eval bar (section 10); there is no switch between models per message.
 
 **Privacy.** The model receives the last 10 messages, what `get_visit` returns and the pro's note. We never send the address, email or phone fields, but messages and notes are free text and may contain them. A daily command deletes messages after 30 days.
 
@@ -649,7 +671,7 @@ The metric is one SQL query over this table, added in the last ticket. Demo numb
 
 ## 13. Rollout
 
-**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first. Each has a switch that turns it off for everyone at once.
+**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first; a visit looking for a pro has none, so there only the customer's flag decides. Each has a switch that turns it off for everyone at once. The assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, starts off, and only the seeded customer has the flag, until the evals pass (step 1 below).
 
 | Step | Who | Move on when |
 | --- | --- | --- |
