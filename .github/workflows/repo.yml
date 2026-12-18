@@ -32,3 +32,5 @@ jobs:
         run: npm --prefix scripts/design-page run check
       - name: Skill evals (static)
         run: evals/run.sh --static
+      - name: No brand in the source
+        run: node scripts/brand-scan.mjs
