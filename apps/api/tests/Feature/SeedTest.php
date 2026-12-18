@@ -29,6 +29,22 @@ it('seeds a customer and two pros for each brand', function () {
     expect(Visit::query()->whereIn('pro_id', $spares)->count())->toBe(0);
 });
 
+// The app's sign-in buttons come from each brand folder's demoPeople. Every one of them must be a
+// seeded person of that brand with that role, or its button answers 404.
+it('seeds every sample person each app brand folder offers at sign-in', function () {
+    $folders = glob(base_path('../mobile/brands/*/brand.json')) ?: [];
+    expect($folders)->not->toBeEmpty();
+
+    foreach ($folders as $file) {
+        $brand = basename(dirname($file));
+        $config = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($config['demoPeople'] as $person) {
+            expect(User::query()->where('brand', $brand)->where('email', $person['email'])->first(['name', 'role'])?->toArray())
+                ->toBe(['name' => $person['name'], 'role' => $person['role']], "{$brand}: {$person['email']}");
+        }
+    }
+});
+
 // Criterion 5: the seeder only picks pros of the visit's brand.
 it('pairs every seeded visit, proposal and held day within one brand', function () {
     $visits = Visit::query()->with(['customer', 'pro'])->get();

@@ -107,3 +107,11 @@ After the last restore: `npx jest`, 207 passed.
 | --- | --- |
 | `npx expo config` with the generated file's `// inputs:` line changed to zeros (confirmed with grep, then restored) | `brands/index.generated.ts is out of date with the brand folders. Run npm run brands in apps/mobile.` |
 | `node scripts/brand-scan.mjs` with `'rgba(43,42,102,0.26)'`, `'#2b2a6642'`, `'PATCHWELL'` and `'patchwell'` added to `src/theme/motion.ts` and `'Patchwell'` in a new `scripts/plant.mjs` (confirmed with grep, then removed) | exit 1 with five hits: the rgba and alpha forms as Patchwell's color `#2B2A66`, `PATCHWELL` and `Patchwell` as its name and wordmark. The lowercase id was not a hit, as intended |
+
+## Part C: Quillmoor
+
+| Test | Failure |
+| --- | --- |
+| SeedTest: seeds every sample person each app brand folder offers at sign-in (Pest) | with Jules's role in `brands/quillmoor/brand.json` changed to `customer` (confirmed with grep, then restored): `quillmoor: jules@quillmoor.test`, expected role `customer`, actual `pro`. It passes after the restore |
+
+Quillmoor itself needs no new test: the per-brand tests (schema, contrast, hue, wordmark) pick its folder up, and each of them was seen failing in part B.

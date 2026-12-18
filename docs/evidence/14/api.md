@@ -101,3 +101,24 @@ Rowan's visit waiting for an answer: pro Avery
     {"data":{"token":"5|DaBoFA…","user":{"id":7,"name":"Morgan","role":"customer","brand":"quillmoor"}}}
 
     (the extra row removed afterwards)
+
+## Part C: sign-in across the two brands, and events from a Quillmoor build
+
+Against part A's API on port 8014, freshly seeded (`php artisan migrate:fresh --seed`), 2026-12-18T04:08:21Z. Each request:
+
+```bash
+curl -s -X POST http://localhost:8014/api/v1/auth/token -H 'Content-Type: application/json' -H 'Accept: application/json' -d '<body>'
+```
+
+| Body | Answer (token removed) |
+| --- | --- |
+| `{"email":"rowan@quillmoor.test","brand":"quillmoor"}` | `{"data": {"user": {"id": 4, "name": "Rowan", "role": "customer", "brand": "quillmoor"}}}` |
+| `{"email":"morgan@patchwell.test","brand":"quillmoor"}` | `{"type": "urn:patchwell:problem:not_found", "title": "Not found.", "status": 404, "code": "not_found"}` |
+| `{"email":"rowan@quillmoor.test","brand":"patchwell"}` | the same 404 |
+| `{"email":"nobody@quillmoor.test","brand":"quillmoor"}` | the same 404: another brand's person and an unknown email answer alike |
+
+After Rowan moved a visit in the Quillmoor build (`ui.md`, part C), `php artisan tinker --execute="echo json_encode(DB::table('analytics_events')->orderByDesc('id')->limit(2)->get(['id','name','brand','user_id'])->all());"` printed:
+
+```json
+[{"id":4,"name":"Visit Moved","brand":"quillmoor","user_id":4},{"id":3,"name":"Reschedule Accepted","brand":"quillmoor","user_id":4}]
+```
