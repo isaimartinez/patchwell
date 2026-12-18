@@ -30,7 +30,7 @@ Two more choices were approved with them:
 **Metric.** Of the visits a pro tried to move, the share completed within 7 days of the original date.
 
 - Each visit counts once, however many attempts it had. Moves inside the window and proposals both count, whatever the answer. Counting only the visits that moved would hide the ones the handshake failed to save.
-- The original date is the one the visit had at the pro's first attempt. Accepting a pro's proposal does not change it (owner's decision, 2026-12-17, in #25).
+- The original date is the one the visit had at the pro's first attempt. Accepting a pro's proposal does not change it (owner's decision, 2026-12-17, in #25). A customer's own move before any attempt moves it too, since the visit has no attempt yet (#15).
 - Visits whose original date is less than 7 days ago are left out, since their result is not known yet.
 - The result is always shown split in two, moves inside the window and proposals, so easy moves cannot hide bad ones.
 
@@ -402,6 +402,24 @@ With a pending proposal in time, the customer gets `accept_proposal`, `decline_p
 
 Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a proposal. The client sends back one it received and never builds a date.
 
+**Moving a visit (added in #15).** `GET /visits/{visit}/move-options` lists the days the customer can pick now, sorted by date:
+
+```jsonc
+{ "data": [
+  { "id": "pd_01kcq2aa1c", "date": "2026-12-26", "label": "Saturday, December 26",
+    "parts": { "weekday": "Sat", "day": "26", "month": "December" },
+    "inside_window": false }   // the day is inside the visit's current window
+] }
+```
+
+- With a proposal open, the list is only the proposal's dates, with their `po_` ids (rule 11).
+- Otherwise, when `change_date` is allowed, it is the pro's days with room, tomorrow or later in the property's zone, never the visit's date (rules 2 and 10). The list can be empty.
+- Otherwise the answer is 409 `visit_not_movable` with the visit.
+
+`POST /visits/{visit}/move` takes `{ "option_id" }`, one id from that list, and an `Idempotency-Key`. A `pd_` id moves the visit in one transaction: the version goes up first, then the new day is taken only if it still has room and the old day is released, in id order (rule 12). The window becomes that day, `last_move` is set with `by: "customer"` and no reason, and the answer is the moved visit. A `po_` id of the visit's proposal runs the same accept as `POST /proposals/{proposal}/accept`. A day that filled up, a `pd_` id while a proposal is open, or any id this visit was not offered is 409 `option_unavailable`. Past the cutoff, with no pro or in a final state it is 409 `visit_not_movable`.
+
+In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`. #17 opens them to the pro, with `reason` and `note` on the move. The assistant's confirm (#16) runs the same move with `via: "assistant"`. `change_date` is allowed in rows 1, 3, 4, 6, 9 and 10 when nothing else blocks it.
+
 | Fixed list | Values |
 | --- | --- |
 | Reschedule reasons | `weather`, `equipment`, `health`, `running_behind`, `no_access`, `other` |
@@ -649,7 +667,7 @@ The metric is one SQL query over this table, added in the last ticket. Demo numb
 
 ## 13. Rollout
 
-**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first. Each has a switch that turns it off for everyone at once.
+**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable`, while answering a proposal never checks it. Each has a switch that turns it off for everyone at once.
 
 | Step | Who | Move on when |
 | --- | --- | --- |
