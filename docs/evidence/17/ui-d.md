@@ -48,13 +48,43 @@ Built with `ffmpeg` from 8 of the screenshots above (visit, other days, two pick
 
 ## Seen on the way
 
-- On the one-day December 19 window, after two offers, the API still allowed `move_inside_window` and its label said "You can still move it inside Morgan's window", but there is no other day inside the window. "I can't make …" opened "No days with room". The design greys the button in this case.
+- On the one-day December 19 window, after two offers, the API still allowed `move_inside_window` and its label said "You can still move it inside Morgan's window", but there is no other day inside the window. "I can't make …" opened "No days with room". The design greys the button in this case. Fixed in aa8d397 and c8019d4 (`review-d.md`). The recheck below shows the one-day December 19 picker with "Other days" only.
 - After Dana withdrew, Morgan's list still showed the earlier `dates_offered` notice for December 19 ("Pick one of two dates by …") under the newer "Dana can make it after all". The notices are a history, but the old one reads as still open.
 - With two days picked, `option_unavailable` cleared both picks, including the day that was still free, and showed the API's generic "That day is not available." The one-day case names the day and says the visit stands.
 - After a single-day 409, the full day disappears on the reload, so the "Taken" chip from `proposal-options.tsx` was not seen in the browser.
 - "I can make Saturday, December 19 after all" wraps to two lines with the text left-aligned, like PR C's wrapped button.
 - Picking a day after an error clears the error banner and moves the grid up. One tap meant for Monday 21 landed on Thursday 24 for that reason; the offer went out with 20 and 24.
 - Morgan's visit after the withdraw says "Changes closed on Thursday, December 17 at 10:00 am", which is right for a visit the next day.
-- Four tracked files changed in the worktree at 17:19 to 17:20 during this run, and not by this run: `apps/api/phpunit.xml`, `apps/api/tests/Feature/SeedTest.php`, `docs/plans/17-plan.md` and `docs/system-design.md`. None is read by the running API or app.
+- Four tracked files changed in the worktree at 17:19 to 17:20 during this run, and not by this run: `apps/api/phpunit.xml`, `apps/api/tests/Feature/SeedTest.php`, `docs/plans/17-plan.md` and `docs/system-design.md`. None is read by the running API or app. They were the review's edits, committed in aa8d397 and covered by the recheck below.
 
 Reduced motion: Jest `pro-reschedule-test.tsx` "with reduced motion, the offer still saves" passed (1 passed, 44 skipped with `-t`). Jest `motion-test.tsx` "with reduced motion, a day toggled on among several fades in with reducedFade and nothing grows" passed (1 passed, 18 skipped). Browser: unverified (it needs macOS "Reduce motion" turned on by the owner).
+
+## Recheck after the review fixes
+
+Branch `feat/17-pro-offer-app` at `02fcb95`, which holds the review's fixes (aa8d397, c8019d4). Run on Fri Dec 18 2026, 17:39 to 17:44 CST. The setup was the same as above: a fresh `migrate:fresh --seed`, the API on port 8018 with `PATCHWELL_PRO_MOVE=true` passed on the command line and `--no-reload`, the Expo web app on port 8098, and Chrome. This time the tab held two 390 × 844 iframes of the app side by side: Dana signed in on the left, Morgan on the right. The app keeps its session in memory, so both stayed signed in at once. Each image is Dana's frame, shrunk with `sips -Z 900`, except the last, which shows both frames.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| 1. Offer two days outside the window, then withdraw (row 9) | pass. On the Saturday, December 19 visit, a one-day window, "When can you come?" shows only "Other days" with "Offer up to three. Morgan picks one.". That text comes from `meta.offer.hint` (curl below); in `apps/mobile/src` it is only in the test fake. Dana picked 20 and 21 and Bad weather, then tapped "Offer 2 dates". The screen showed the "Waiting for Morgan" tag, "Dates sent. Saturday, December 19 is still yours.", the days offered, the deadline and "I can make Saturday, December 19 after all". Tapping that showed the "Confirmed" tag and "You kept Saturday, December 19. The dates you offered are closed." | ![](ui-d/r1-other-days.png) ![](ui-d/r1-dates-sent.png) ![](ui-d/r1-withdrawn.png) |
+| 2. Row 6, then a move by the customer | pass. On the Thursday, December 24 visit, Dana offered 21 and 22 (Health) and kept the screen open. Morgan picked Tuesday 22. Without a tap, within about 17 s, Dana's screen showed "Morgan picked Tuesday, December 22" and "Thursday, December 24 is off your list.". Morgan then used "Change the date" to move the visit to Wednesday, December 23. Dana's visit read "Morgan moved it to Wednesday, December 23", not "picked". `picked_offer` was `true` after the pick and `false` after the move | ![](ui-d/r2-pro-picked.png) ![](ui-d/r2-pro-customer-moved.png) |
+| 3. Row 11, the seeded visit | pass. The seeded window is three days (Dec 28 to 30). The limit label "You've offered dates twice for this visit. You can still move it inside Morgan's window." sits under an active "I can't make Monday, December 28", which opens only TUE 29 and WED 30, with no "Other days". The greyed button on a one-day window at the limit: unverified in the browser, covered by the Jest test in `tests-seen-failing-app.md` | ![](ui-d/r3-row-11-visit.png) ![](ui-d/r3-row-11-picker.png) |
+| 4. A visit lost while open | pass. Dana offered Sunday, December 20 on the December 19 visit and left "Dates sent" open. Morgan asked for another pro and confirmed. Without a tap, Dana's screen showed "This visit isn't available." with "Back to your visits" about 2 s later, unchanged 18 s after that. As Dana, `GET /visits/{id}` then answered `404` | ![](ui-d/r4-lost-visit.png) |
+
+As Dana (token not shown), `GET /api/v1/visits/{December 19 visit}/move-options`, with `data` reduced to a count:
+
+```json
+{"meta":{"reasons":[{"code":"weather","label":"Bad weather","note_required":false},{"code":"equipment","label":"Equipment problem","note_required":false},{"code":"health","label":"Health","note_required":false},{"code":"running_behind","label":"Running behind","note_required":false},{"code":"no_access","label":"Can’t get in","note_required":false},{"code":"other","label":"Other","note_required":true}],"offer":{"max":3,"hint":"Offer up to three. Morgan picks one."}},"n_days":12}
+```
+
+`GET /api/v1/visits/{December 24 visit}` after Morgan's pick, trimmed:
+
+```json
+{"status":"scheduled","window":{"start":"2026-12-22","end":"2026-12-22","label":"Dec 22"},"last_move":{"from":{"date":"2026-12-24","label":"Thursday, December 24"},"to":{"date":"2026-12-22","label":"Tuesday, December 22"},"by":"customer","reason":{"code":"health","label":"Health"},"note":null,"inside_window":false,"picked_offer":true,"at":"2026-12-18T23:41:41Z"},"allowed_actions":["propose_dates"]}
+```
+
+After Morgan's own move to the 23rd: `{"from":"2026-12-22","to":"2026-12-23","by":"customer","picked_offer":false,"inside_window":false}`.
+
+Seen on the way:
+
+- Dana's visit list did not refresh when Dana came back to it. It still showed "Thursday, December 24 · Waiting for Morgan" after the visit had moved twice. The list stays mounted under the stack and its query has `staleTime: 30_000`, so going back does not refetch it. The visit screen was right each time. Left as a follow-up.
+- Morgan's list showed two "Wednesday, December 23" visits after the move: the moved one and the seeded one. That is the data, not a bug.
