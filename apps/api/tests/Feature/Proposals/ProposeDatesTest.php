@@ -5,15 +5,17 @@ use App\Analytics\Analytics;
 use App\Enums\RescheduleReason;
 use App\Exceptions\ProposalRefused;
 use App\Exceptions\VisitNotMovable;
+use App\Features\RescheduleHandshake;
 use App\Models\ProDay;
 use App\Models\RescheduleProposal;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
 use Tests\Support\ProposalScene;
 
-// The pro's side arrives with #17. Here the Action is built and tested, and only the seed calls
-// it. "Now" is Thursday, December 17, 2026 at 12:00 in Mexico City. The visit is on Thursday,
-// December 24, with a window to the 25th.
+// The Action on its own, as the seed and the race tests call it; the endpoint is in
+// ProposeDatesEndpointTest. "Now" is Thursday, December 17, 2026 at 12:00 in Mexico City. The
+// visit is on Thursday, December 24, with a window to the 25th.
 
 beforeEach(function () {
     $this->travelTo('2026-12-17 18:00:00');
@@ -70,7 +72,21 @@ it('refuses days that cannot be offered', function (string $date) {
     'today' => ['2026-12-17'],
     'the visit\'s own date' => ['2026-12-24'],
     'more than 14 days after the visit\'s date' => ['2027-01-08'],
+    'a day inside the window, which the pro moves to instead (rule 4)' => ['2026-12-25'],
 ]);
+
+it('offers dates with pro-move off, which only the policy checks, so the seed can (#17)', function () {
+    expect(config('patchwell.flags.pro_move'))->toBeFalse();
+
+    expect($this->scene->propose(['2026-12-26'])->status->value)->toBe('pending');
+});
+
+it('refuses with the handshake off, as the visit screen shows no "Offer other dates"', function () {
+    Feature::for($this->scene->pro)->deactivate(RescheduleHandshake::class);
+
+    expect(fn () => $this->scene->propose(['2026-12-26']))->toThrow(VisitNotMovable::class);
+    expect(RescheduleProposal::query()->count())->toBe(0);
+});
 
 it('offers days up to 14 days after the visit\'s date', function () {
     $proposal = $this->scene->propose(['2027-01-07']);

@@ -94,8 +94,8 @@ class DemoSeeder extends Seeder
             }
         }
 
-        // Row 5: the pro cannot make it and offers two days, held for the customer. Made by the same
-        // Action that #17 puts behind an endpoint.
+        // Row 5: the pro cannot make it and offers two days, held for the customer. Made by the
+        // Action behind `POST /visits/{visit}/proposals`, which also tells the customer (#17).
         app(ProposeDates::class)->handle(
             $answer,
             $pro,
@@ -111,8 +111,9 @@ class DemoSeeder extends Seeder
 
     /**
      * Row 11: two days ago and yesterday the pro offered dates outside the window and withdrew
-     * them, so only a move inside the window is left. Written with the models: #17's
-     * WithdrawProposal Action (PR B) takes over once it exists. Each offer held its days and each
+     * them, so only a move inside the window is left. Written with the models, not with
+     * ProposeDates and WithdrawProposal: those stamp every row with "now", and these two belong to
+     * the past days the demo describes. Each offer held its days and each
      * withdraw gave them back, so the counters stay as the loop above set them. Each opening and
      * each withdraw changed the visit, so its version is 5, and the first offer marked the pro's
      * first attempt.

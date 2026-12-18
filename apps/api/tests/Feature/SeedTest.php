@@ -88,7 +88,8 @@ it('seeds Morgan\'s visits with Dana in rows 1, 2, 5, 11, 12 and 13, dated from 
         ['2026-12-18', '2026-12-18..2026-12-18', 'scheduled', null, ['past_cutoff'], 'Dana'],
         ['2026-12-22', '2026-12-22..2026-12-22', 'scheduled', 'answer_needed', ['proposal_open'], 'Dana'],
         ['2026-12-23', '2026-12-23..2026-12-24', 'scheduled', null, [], 'Dana'],
-        ['2026-12-27', '2026-12-27..2026-12-29', 'scheduled', null, [], 'Dana'],
+        // Row 11 is also row 9: Dana withdrew her second offer and kept the date (#17).
+        ['2026-12-27', '2026-12-27..2026-12-29', 'scheduled', 'pro_kept_date', [], 'Dana'],
         ['2026-12-14', '2026-12-14..2026-12-14', 'scheduled', 'date_passed', [], 'Dana'],
         ['2026-12-11', '2026-12-11..2026-12-11', 'cancelled', 'cancelled', [], 'Dana'],
         ['2026-12-07', '2026-12-07..2026-12-07', 'completed', 'completed', [], 'Dana'],

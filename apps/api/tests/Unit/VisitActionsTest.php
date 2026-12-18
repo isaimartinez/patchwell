@@ -175,6 +175,7 @@ function proActionSet(
     array $flags = [],
     string $now = '2026-12-17 18:00:00',
     int $viewerId = 2,
+    bool $rulesOnly = false,
 ): ActionSet {
     $flags += ['pro_move' => true, 'handshake' => true, 'pro_move_switch' => true, 'handshake_switch' => true];
     config([
@@ -205,7 +206,11 @@ function proActionSet(
         $proposals === 0 ? [] : range(1, $proposals),
     )));
 
-    return app(VisitActions::class)->for($visit, $viewer, CarbonImmutable::parse($now, 'UTC'));
+    $actions = app(VisitActions::class);
+
+    return $rulesOnly
+        ? $actions->forProByRules($visit, $viewer, CarbonImmutable::parse($now, 'UTC'))
+        : $actions->for($visit, $viewer, CarbonImmutable::parse($now, 'UTC'));
 }
 
 /** proActionSet's lists as codes, "action:reason" for the blocked ones. */
@@ -281,3 +286,18 @@ it('gives the pro no actions while pro-move is off, as in #15', function (array 
 it('gives a pro who is not the visit\'s pro no actions', function () {
     expect(proActionsFor('scheduled', '2026-12-23', viewerId: 3))->toBe([[], []]);
 });
+
+// The Actions (ProposeDates, WithdrawProposal) ask the same rows with pro-move aside: the flag
+// is the policy's, so the seed can still offer dates while it is off (#17, PR B).
+it('decides the pro\'s rows by the rules alone for the Actions, with pro-move off', function (string $date, array $allowed, array $blocked, ?string $proposal = null, int $proposals = 0, array $flags = [], int $viewerId = 2) {
+    expect(proActionsFor('scheduled', $date, $proposal, $proposals, ['pro_move' => false, 'pro_move_switch' => false] + $flags, viewerId: $viewerId, rulesOnly: true))
+        ->toBe([$allowed, $blocked]);
+})->with([
+    'row 1' => ['2026-12-23', ['move_inside_window', 'propose_dates'], []],
+    'row 5' => ['2026-12-23', ['withdraw_proposal'], ['move_inside_window:proposal_open', 'propose_dates:proposal_open'], 'pending until 2026-12-18 18:00', 1],
+    'row 11' => ['2026-12-23', ['move_inside_window'], ['propose_dates:proposal_limit_reached'], 'withdrawn until 2026-12-18 18:00', 2],
+    'past the cutoff' => ['2026-12-17', [], ['move_inside_window:past_cutoff', 'propose_dates:past_cutoff']],
+    'the handshake off' => ['2026-12-23', ['move_inside_window'], [], null, 0, ['handshake' => false]],
+    'row 12' => ['2026-12-16', [], []],
+    'another pro' => ['2026-12-23', [], [], null, 0, [], 3],
+]);

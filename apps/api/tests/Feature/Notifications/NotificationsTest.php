@@ -147,9 +147,9 @@ it('tells the pro which date the customer picked (row 6)', function () {
         ->assertJsonPath('data.0.body', 'Thursday, December 24 is off your list.')
         ->assertJsonPath('data.0.visit_id', $this->scene->visit->id);
 
-    // The customer made the change, so the customer is told nothing.
+    // The customer made the change, so the customer is told nothing more than the dates were offered.
     Sanctum::actingAs($this->scene->customer);
-    $this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'dates_offered');
 });
 
 it('tells the released pro the customer chose another pro, though the visit is no longer theirs (row 7)', function () {
@@ -177,5 +177,6 @@ it('tells nobody when an answer is refused', function () {
     $this->postJson("/api/v1/proposals/{$proposal->id}/accept", ['option_id' => ProposalScene::option($proposal, '2026-12-26')], ($this->key)())
         ->assertConflict();
 
-    expect(DB::table('notifications')->count())->toBe(0);
+    // Only the offer itself (#17, PR B) was told.
+    expect(DB::table('notifications')->where('data', 'not like', '%dates_offered%')->count())->toBe(0);
 });

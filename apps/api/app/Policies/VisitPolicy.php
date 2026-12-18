@@ -58,4 +58,19 @@ final class VisitPolicy
             ? Response::allow()
             : Response::deny('Only the customer can change the date.');
     }
+
+    /**
+     * Offer other dates: the visit's pro, while the pro has `pro-move` (#17). The customer, and the
+     * pro with it off, get 403 `wrong_role`. Whether the rules allow it now is ProposeDates' answer.
+     */
+    public function propose(User $user, Visit $visit): Response
+    {
+        if ($this->view($user, $visit)->denied()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $visit->isPro($user) && Feature::for($user)->active(ProMove::class)
+            ? Response::allow()
+            : Response::deny('Only the visit\'s pro can offer dates.');
+    }
 }

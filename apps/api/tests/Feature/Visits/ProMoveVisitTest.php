@@ -38,11 +38,12 @@ function proMovedNothing(ProposalScene $scene, int $version = 1, array $booked =
         ->and($visit->original_date->toDateString())->toBe('2026-12-24')
         ->and($visit->version)->toBe($version)
         ->and($visit->last_move)->toBeNull()
-        ->and($visit->pro_tried_at)->toBeNull()
+        // A proposal made in the scene is the pro's first attempt, and tells the customer (#17, PR B).
+        ->and($visit->pro_tried_at === null)->toBe($version === 1)
         ->and($scene->booked())->toBe($booked)
         ->and(DB::table('analytics_events')->whereNot('name', 'Reschedule Proposed')->count())->toBe(0)
         ->and(DB::table('idempotency_keys')->count())->toBe(0)
-        ->and(DB::table('notifications')->count())->toBe(0);
+        ->and(DB::table('notifications')->where('data', 'not like', '%dates_offered%')->count())->toBe(0);
 }
 
 it('moves the visit inside the window at once, keeping the window, and answers with the moved visit (row 3)', function () {
