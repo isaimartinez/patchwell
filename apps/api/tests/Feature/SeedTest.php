@@ -51,7 +51,7 @@ it('pairs every seeded visit, proposal and held day within one brand', function 
 
     expect($visits)->toHaveCount(12)
         ->and($visits->every(fn (Visit $visit) => $visit->customer->brand === $visit->brand && $visit->pro?->brand === $visit->brand))->toBeTrue()
-        ->and($visits->countBy('brand')->all())->toBe(['patchwell' => 6, 'quillmoor' => 6]);
+        ->and($visits->countBy('brand')->sortKeys()->all())->toBe(['patchwell' => 6, 'quillmoor' => 6]);
 
     $proposals = RescheduleProposal::query()->with(['visit', 'options.proDay'])->get();
     expect($proposals->every(fn (RescheduleProposal $proposal) => $proposal->pro_id === $proposal->visit->pro_id

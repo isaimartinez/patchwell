@@ -195,3 +195,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 ## 2026-12-18: #14, Quillmoor
 
 - **A cause written down before it was checked.** The first evidence said the app "read the refused connection as no network" when the API was stopped. The same screen came back with the API answering 500, which ruled that out. The real cause was the hidden browser pane: React Query pauses retries on an unfocused page and the visit screen calls a paused query "offline". The evidence now says what was seen and what caused it, and the behavior is a follow-up of its own.
+
+## 2026-12-18: #14, a seed test that only held on SQLite
+
+- **What went wrong:** after merging #15, CI's PostgreSQL run of #30 failed on `SeedTest`. The test compared `countBy('brand')` of an unordered query with `['patchwell' => 6, 'quillmoor' => 6]`, and `toBe` also checks key order. PostgreSQL returned quillmoor's visits first; SQLite and the local PostgreSQL run returned them in insert order.
+- **Why it was missed:** the gate runs Pest on SQLite only. The local PostgreSQL suite passed once on the same code, because without `orderBy` the row order is not fixed.
+- **What changed:** the counts are sorted by key. The other new #14 tests were checked for the same assumption: their lists come from the API, which sorts, or from queries with `orderBy`, or hold a single value.
+- **Lesson:** a test that compares rows read without `orderBy` holds by chance. Sort in the query or in the test.
