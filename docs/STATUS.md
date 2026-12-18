@@ -46,7 +46,6 @@ Every session starts by reading this file and `CLAUDE.md`.
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
   - `expo-blur`: not installed, so there is no glass blur on iOS yet.
   - Card outline: the identity says cards have no outline, but `visit-row.tsx` still draws a border.
-  - `docs/system-design.html`: its template still uses the palette from before Glass (primary `#4A2A6A`). Rebuild it in Glass.
 - Phase 5: the video script.
 - GIFs: the README shows #13's accept and #15's move, both from the browser, each a few frames that show the steps and not the motion's timing. #16's draft confirmed was recorded in Chrome but never exported (`docs/evidence/16/ui.md`). The pro's side (#17) has none yet.
 

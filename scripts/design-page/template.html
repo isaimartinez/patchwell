@@ -3,113 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Patchwell system design</title>
-<meta name="claude:search" content="System design document for Patchwell, a demo lawn care marketplace. It explains how a pro and a customer agree on a new visit date, and how a text assistant drafts a change the customer confirms. Includes decisions, states and what each side sees, architecture and sequence diagrams, data model, API contract, evals and rollout. Purple and white, with a row of section links.">
+<meta name="claude:search" content="System design document for Patchwell, a demo lawn care marketplace. It explains how a pro and a customer agree on a new visit date, and how a text assistant drafts a change the customer confirms. Includes decisions, states and what each side sees, architecture and sequence diagrams, data model, API contract, evals and rollout. Glass day theme: a cool light page in ink indigo, with a frosted row of section links.">
 <meta name="source-hash" content="{{HASH}}">
 <!--
 Generated from docs/system-design.md by scripts/design-page. Edit the Markdown, not this file.
-Embedded fonts, both under the SIL Open Font License 1.1 (https://openfontlicense.org):
-Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
-Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
+Colors and fonts come from docs/design/identity.html, day theme only.
+Embedded fonts, under the SIL Open Font License 1.1 (https://openfontlicense.org):
+Geist and Geist Mono. Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
 -->
 <style>
 {{FONTS}}
-:root{color-scheme:light;--background:#EDEFEA;--surface:#FFFFFF;--text:#231A2C;--muted:#5A5164;--primary:#4A2A6A;--pressed:#371D52;--soft:#E7E0F0;--onSoft:#CDBCE0;--border:#857C90;--divider:#D3D6CF;--success:#1C5F4C;--successSoft:#DCEBE5;--warning:#6F4A00;--warningSoft:#F7E8C6;--focus:#1D5FD1;--display:"Bricolage Grotesque",sans-serif;--body:"Atkinson Hyperlegible Next",sans-serif}
+{{TOKENS}}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--background);color:var(--text);font:400 17px/26px var(--body);overflow-x:clip}
+html{scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--background);color:var(--text);font:400 17px/26px var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
 .in{max-width:1120px;margin:auto;padding-inline:max(16px,4vw)}
 h1,h2,h3,h4,h5,p,ul,ol,figure{margin:0}
-h1,h2,h3{font-family:var(--display);font-weight:700;text-wrap:balance}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.06;letter-spacing:-.02em}
-h2{font-size:clamp(28px,4vw,36px);line-height:1.1;letter-spacing:-.02em;margin-bottom:24px}
-h3{font-size:22px;line-height:28px;letter-spacing:-.01em;margin:40px 0 12px}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance}
+h1{font-size:clamp(34px,5vw,48px);font-weight:700;line-height:1.05;letter-spacing:-.03em}
+h2{font-size:clamp(28px,4vw,36px);font-weight:700;line-height:1.1;letter-spacing:-.025em;margin-bottom:24px}
+h3{font-size:21px;font-weight:600;line-height:26px;letter-spacing:-.015em;margin:40px 0 12px}
+b,strong{font-weight:700}
 a{color:var(--primary);text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
-code{font:400 .9em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+code{font:500 .88em/1.5 var(--mono);background:var(--primarySoft);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+.mono{font:500 15px/20px var(--mono);letter-spacing:.05em;text-transform:uppercase}
+svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
-header{background:var(--primary);color:#fff;padding-block:clamp(28px,5vw,64px)}
+/* Hero: the page wash, the patch and a solid card with the moved visit */
+header{background:var(--wash),var(--background);border-bottom:1px solid var(--divider);padding-block:clamp(32px,5vw,64px)}
 header .in{display:grid;gap:32px 56px;align-items:center}
-header .name{font:700 24px/1 var(--display);letter-spacing:-.02em;margin-bottom:28px}
-header .say{font-size:19px;line-height:29px;margin-top:18px;max-width:46ch}
-header a{color:#fff}header .meta{color:var(--onSoft);margin-top:18px;font-size:16px}
-.scene{background:var(--surface);color:var(--text);border-radius:16px;padding:20px;display:grid;gap:18px;max-width:520px;width:100%}
-.who{font-weight:600;font-size:16px;line-height:22px}
-.who small{display:block;font-weight:400;font-size:15px;color:var(--muted)}
-.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.two-up{grid-template-columns:repeat(2,minmax(0,1fr))}
-.chip{border:1.5px solid var(--border);border-radius:12px;padding:10px;font-weight:600;font-size:15px;line-height:20px}
-.chip b,.day b{display:block;font:700 32px/36px var(--display);letter-spacing:-.02em}
-.chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
-.move{display:grid;grid-template-columns:88px minmax(24px,1fr) 88px;align-items:center;margin-top:8px}
-.day{border:1.5px solid var(--border);border-radius:12px;padding:10px;text-align:center;font-weight:600;font-size:15px;line-height:20px;color:var(--muted)}
-.day.new{background:var(--primary);border-color:var(--primary);color:#fff}
-.sew{height:3px;margin-inline:4px;background:repeating-linear-gradient(90deg,var(--primary) 0 9px,transparent 9px 15px)}
+.patch{position:relative;display:inline-block;margin-bottom:28px;padding:15px 20px 16px;border-radius:22px;background:var(--primary);color:var(--onPrimary);font:700 28px/1 var(--display);letter-spacing:-.04em;box-shadow:var(--card)}
+.patch::after{content:"";position:absolute;inset:7px;border:2px dashed var(--stitchOnPrimary);border-radius:16px}
+header .say{font-size:19px;line-height:29px;margin-top:18px;max-width:46ch;color:var(--textMuted)}
+header .meta{margin-top:18px;font-size:15px;line-height:22px;color:var(--textMuted)}
+.scene{background:var(--surface);border-radius:24px;padding:20px;display:grid;gap:22px;max-width:520px;width:100%;box-shadow:var(--cardAsk)}
+.who{font-weight:600;font-size:17px;line-height:24px}
+.who small{display:block;font-weight:400;font-size:15px;line-height:22px;color:var(--textMuted)}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.chip{display:flex;flex-direction:column;align-items:flex-start;padding:12px 14px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface);color:var(--textMuted);box-shadow:var(--card)}
+.chip b{margin:4px 0 10px;font:700 48px/48px var(--display);letter-spacing:-.045em;color:var(--text)}
+.chip small{display:flex;align-items:center;gap:4px;font-size:15px;line-height:20px}
+.chip.on{border-radius:32px;background:var(--primary);border-color:var(--primary);color:var(--onPrimary)}
+.chip.on b{color:inherit}
+.move{display:grid;grid-template-columns:minmax(0,96px) minmax(32px,1fr) minmax(0,132px);align-items:center;margin-top:12px}
+.day{display:grid;justify-items:center;gap:4px;padding:10px 8px;border-radius:20px;border:1.5px solid var(--border);text-align:center;color:var(--textMuted)}
+.day b{font:700 36px/36px var(--display);letter-spacing:-.04em}
+.day.new{padding-block:14px;border-radius:28px;background:var(--primary);border-color:var(--primary);color:var(--onPrimary);box-shadow:var(--card)}
+.day.new b{font-size:48px;line-height:48px;letter-spacing:-.045em}
+/* The stitch: 8 px dashes, 6 px gaps, 3 px thick, between two 8 px dots */
+.sew{position:relative;height:12px;margin:0 6px;background:repeating-linear-gradient(90deg,var(--primary) 0 8px,transparent 8px 14px) 12px 50%/calc(100% - 24px) 3px no-repeat}
+.sew::before,.sew::after{content:"";position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--primary)}
+.sew::before{left:0}.sew::after{right:0}
 
-nav{background:var(--pressed);z-index:2}
+/* Section links: navigation, so it is the one glass layer */
+nav{z-index:2;background:var(--surface);border-bottom:1px solid var(--divider)}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){nav{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom-color:var(--glassEdge);box-shadow:var(--glassShadow)}}
 .scroll{overflow-x:auto}
 nav .scroll{scrollbar-width:none;display:flex;gap:4px;max-width:1120px;margin:auto;padding:0 max(8px,calc(4vw - 8px))}
-nav a{flex:none;color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:20px;padding:14px 10px;border-bottom:3px solid transparent}
-nav a:hover{text-decoration:underline}nav a[aria-current]{border-color:var(--onSoft)}
-nav a:focus-visible{outline-color:#fff;outline-offset:-4px}
+nav a{flex:none;display:flex;align-items:center;min-height:48px;padding:0 10px;border-bottom:3px solid transparent;color:var(--primary);text-decoration:none;font-weight:600;font-size:16px;line-height:20px}
+nav a:hover{text-decoration:underline}nav a[aria-current]{border-color:var(--primary)}
+nav a:focus-visible{outline-offset:-4px}
 @media(min-width:900px){header .in{grid-template-columns:1.1fr 1fr}nav{position:sticky;top:0}}
 
 section{padding-block:clamp(40px,6vw,72px)}
-section:nth-of-type(even){background:var(--surface)}
+section+section{border-top:1px solid var(--divider)}
 .in>p,.in>ul,.in>ol:not(.situations){max-width:70ch}
 .in>*+p,.in>*+ul,.in>*+ol{margin-top:14px}
 .in>h3+*{margin-top:0}
 .in>ul,.in>ol:not(.situations){padding-left:22px}.in>ul li+li,.in>ol:not(.situations)>li+li{margin-top:8px}
 li::marker{color:var(--primary);font-weight:700}
 
+/* Solid cards: tone and a soft shadow, no outline */
 .decisions{display:grid;gap:16px;margin-top:24px}
 @media(min-width:900px){.decisions{grid-template-columns:repeat(3,1fr)}}
-.decisions article{background:var(--surface);border-radius:16px;padding:22px}
-.decisions h3{font:600 16px/22px var(--body);color:var(--muted);letter-spacing:0;margin:0}
-.decisions .answer{font-size:21px;line-height:29px;margin:8px 0 12px}
+.decisions article{background:var(--surface);border-radius:24px;padding:22px;box-shadow:var(--card)}
+.decisions h3{font:600 16px/20px var(--body);color:var(--textMuted);letter-spacing:0;margin:0}
+.decisions .answer{font-size:21px;line-height:29px;margin:10px 0 12px}
 
 .situations{list-style:none;padding:0;margin-top:20px;border-top:1.5px solid var(--border)}
 .situations li{display:grid;gap:12px 32px;padding:20px 0;border-bottom:1px solid var(--divider)}
-.situations h4{font:700 20px/26px var(--display)}
-.situations h4 span{color:var(--primary);margin-right:6px}
-.situations h5{font-size:15px;line-height:22px;font-weight:600;color:var(--muted)}
+.situations h4{font-size:21px;font-weight:600;line-height:26px;letter-spacing:-.015em}
+.situations h4 span{font-weight:700;color:var(--primary);margin-right:6px}
+.situations h5{font-size:15px;line-height:22px;font-weight:600;color:var(--textMuted)}
 .can{margin-top:6px}.can b{color:var(--primary)}
 @media(min-width:820px){.situations li{grid-template-columns:230px 1fr 1fr}}
 
 table{width:100%;border-collapse:collapse;margin-top:18px;font-size:16px;line-height:24px}
-th{text-align:left;font-weight:600;font-size:15px;color:var(--muted);padding:8px 20px 8px 0;border-bottom:1.5px solid var(--border);vertical-align:bottom}
+th{text-align:left;font-weight:600;font-size:15px;line-height:22px;color:var(--textMuted);padding:8px 20px 8px 0;border-bottom:1.5px solid var(--border);vertical-align:bottom}
 td{padding:12px 20px 12px 0;border-bottom:1px solid var(--divider);vertical-align:top}
 td:first-child{min-width:110px}
 .two td:first-child{width:34%}
-@media(max-width:700px){.stack thead{position:absolute;clip-path:inset(50%)}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--divider)}.stack td{display:block;border:0;padding:4px 0}.stack td:empty{display:none}.stack td::before{content:attr(data-l);display:block;font-weight:600;font-size:14px;line-height:20px;color:var(--muted)}.stack td[data-l=""]::before{display:none}}
+@media(max-width:700px){.stack thead{position:absolute;clip-path:inset(50%)}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--divider)}.stack td{display:block;border:0;padding:4px 0}.stack td:empty{display:none}.stack td::before{content:attr(data-l);display:block;font-weight:600;font-size:15px;line-height:22px;color:var(--textMuted)}.stack td[data-l=""]::before{display:none}}
 
-.diagram{margin-top:20px;background:var(--surface);border-radius:16px;border:1px solid var(--divider)}
-.diagram .scroll{padding:20px}
+.diagram{margin-top:20px;background:var(--surface);border-radius:24px;box-shadow:var(--card)}
+.diagram .scroll{padding:20px;border-radius:24px}
 .diagram svg{display:block;margin:auto;height:auto;min-width:calc(var(--w,680px)*.8)}
-/* the theme paints every actor name white, and these have no box behind them */
+/* the theme paints every actor name in onPrimary, and these have no box behind them */
 .diagram text.actor-man{fill:var(--text);font-weight:600}
 .code{position:relative;margin-top:18px}
-pre{margin:0;overflow-x:auto;background:var(--text);color:#fff;border-radius:12px;padding:56px 20px 20px;font-size:15px;line-height:23px}
-pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
-.copy{position:absolute;top:6px;right:8px;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#fff;font:600 15px/20px var(--body);cursor:pointer}
-.copy:hover{text-decoration:underline}.copy:focus-visible{outline-color:#fff;outline-offset:-4px}
-footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#fff}
-@media print{nav,.copy{display:none}section{break-inside:auto}pre{background:none;color:inherit;border:1px solid var(--border);padding-top:20px;white-space:pre-wrap}}
+pre{margin:0;overflow-x:auto;background:var(--text);color:var(--background);border-radius:16px;padding:56px 20px 20px;font:500 14px/22px var(--mono)}
+pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:4px;right:8px;min-height:48px;padding:0 14px;border:0;border-radius:16px;background:transparent;color:var(--background);font:600 15px/20px var(--body);cursor:pointer}
+.copy:hover{text-decoration:underline}.copy:focus-visible{outline-color:var(--background);outline-offset:-4px}
+footer{border-top:1px solid var(--divider);padding-block:28px;font-size:15px;line-height:22px;color:var(--textMuted)}
+@media print{nav,.copy{display:none}header{background:none}section{break-inside:auto}.decisions article,.diagram,.scene{box-shadow:none;border:1px solid var(--divider)}pre{background:none;color:inherit;border:1px solid var(--border);padding-top:20px;white-space:pre-wrap}}
 </style>
 </head>
 <body>
 <header><div class="in">
   <div>
-    <p class="name">Patchwell</p>
+    <p class="patch">Patchwell</p>
     <h1>When a pro can’t make it, both sides agree on the new date</h1>
     <p class="say">System design for the reschedule handshake, and for a text assistant that drafts a change and never makes it alone.</p>
     <p class="meta">Status: {{STATUS}}.<br>Builds on: {{BUILDS_ON}}</p>
   </div>
   <div class="scene" role="img" aria-label="Example: Sam offers Saturday 26 and Monday 28. The customer picks Saturday. The visit moves from Thursday 24 to Saturday 26.">
     <div><p class="who">Sam can’t make Thursday<small>Equipment problem. Offers two dates.</small></p>
-      <div class="chips two-up"><div class="chip on">Sat<b>26</b>Picked</div><div class="chip">Mon<b>28</b>Open</div></div></div>
+      <div class="chips"><div class="chip on"><span class="mono">Sat</span><b>26</b><small><svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Picked</small></div><div class="chip"><span class="mono">Mon</span><b>28</b><small>Open</small></div></div></div>
     <div><p class="who">The customer picks Saturday<small>The old day is released only when the new one is taken.</small></p>
-      <div class="move"><div class="day">Was Thu<b>24</b></div><div class="sew"></div><div class="day new">Now Sat<b>26</b></div></div></div>
+      <div class="move"><div class="day"><span class="mono">Was Thu</span><b>24</b></div><div class="sew"></div><div class="day new"><span class="mono">Now Sat</span><b>26</b></div></div></div>
   </div>
 </div></header>
 <nav aria-label="Sections"><div class="scroll">{{NAV}}</div></nav>
