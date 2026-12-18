@@ -24,7 +24,7 @@ Agents never merge, force-push or push to `main`. `.claude/settings.json` and `.
 - Never invent a result. Write "unverified" for anything that was not checked.
 - A check is not trusted until it has been seen failing.
 - Never commit `.env` files or `docs/research/private/`. Never publish names or terms from the private research.
-- The product uses fictional brands only: Patchwell and the brands in `apps/mobile/brands/`. No names, logos, colors, copy or screenshots of real companies in `apps/`. Code holds no brand: names, colors, fonts and brand strings come from a brand's folder, and `scripts/brand-scan.mjs` checks it (#14).
+- The product uses fictional brands only: Patchwell and the brands in `apps/mobile/brands/`. No names, logos, colors, copy or screenshots of real companies in `apps/`. Code holds no brand: names, colors, fonts and brand strings come from a brand's folder, and `scripts/brand-scan.mjs` checks it (#14). A font's license file keeps its upstream copyright lines word for word, even when they name a real project or company: the license requires them.
 - One ticket per pull request, ideally under 400 changed lines without lockfiles and generated code.
 - When something goes wrong, add it to `docs/agent-log.md`. If a rule should change, add a line to Lessons below.
 

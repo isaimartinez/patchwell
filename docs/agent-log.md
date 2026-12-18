@@ -192,6 +192,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **A hue band drawn from the edge cases, not from the colors.** The first band for "orange" started at hue 30, because the tests probed the edges of the band itself. Tailwind's orange-700 sits at hue 17 and passed. A reviewer caught it. Rules about named colors are now tested with common named examples, not only with the edges of the number range.
 - **"Unchanged" without a measurement.** The part B evidence said the visit list looked as before, but the top bar's name had moved from SemiBold to Bold. The first browser run also used a server started with `CI=1`, which does not reload, so after the fix it kept serving the old bundle. The font is now read from the page, and the server is restarted after each change.
 
+## 2026-12-18: #14, Quillmoor
+
+- **A cause written down before it was checked.** The first evidence said the app "read the refused connection as no network" when the API was stopped. The same screen came back with the API answering 500, which ruled that out. The real cause was the hidden browser pane: React Query pauses retries on an unfocused page and the visit screen calls a paused query "offline". The evidence now says what was seen and what caused it, and the behavior is a follow-up of its own.
+
 ## 2026-12-18: #14, a seed test that only held on SQLite
 
 - **What went wrong:** after merging #15, CI's PostgreSQL run of #30 failed on `SeedTest`. The test compared `countBy('brand')` of an unordered query with `['patchwell' => 6, 'quillmoor' => 6]`, and `toBe` also checks key order. PostgreSQL returned quillmoor's visits first; SQLite and the local PostgreSQL run returned them in insert order.
