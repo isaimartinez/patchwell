@@ -24,7 +24,9 @@ use InvalidArgumentException;
  * The customer picks one of the pro's dates (row 6, rules 1, 11 and 12). In one transaction: the
  * proposal closes if it is still pending and in time, the visit moves at its version and its
  * window becomes that day, the hold on that day becomes the booking, and the old day and the
- * other held days are released. Tried up to three times on a deadlock.
+ * other held days are released. On a deadlock it is tried again
+ * up to `transaction_attempts` times: here when the Action runs on its own (the race tests), and
+ * over HTTP by the Idempotency middleware, whose transaction this one is nested in.
  */
 final class AcceptProposal
 {
@@ -46,7 +48,7 @@ final class AcceptProposal
             $visit = Visit::query()->findOrFail($proposal->visit_id);
 
             if (! $proposal->isOpenAt($now)) {
-                throw new ProposalClosed($visit, 'These dates are closed.');
+                throw new ProposalClosed($visit, ProposalClosed::WHEN_READ);
             }
 
             $picked = ProDay::query()->findOrFail($option->pro_day_id);
@@ -59,7 +61,7 @@ final class AcceptProposal
                 'accepted_date' => $to->toDateString(),
                 'closed_at' => $now,
             ]) !== 1) {
-                throw new ProposalClosed($visit, 'These dates were closed during this request.');
+                throw new ProposalClosed($visit, ProposalClosed::WHEN_WRITTEN);
             }
 
             if (! $this->version->bump($visit, [
@@ -102,6 +104,6 @@ final class AcceptProposal
             ]);
 
             return $visit->fresh(VisitResource::WITH) ?? $visit;
-        }, 3);
+        }, config()->integer('patchwell.transaction_attempts'));
     }
 }

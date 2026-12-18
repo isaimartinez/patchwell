@@ -42,6 +42,10 @@ return [
         'login' => 5,
     ],
 
+    // How many times a change's transaction is tried on a deadlock (section 6). Over HTTP the
+    // Idempotency middleware runs the whole request again; an Action run on its own retries itself.
+    'transaction_attempts' => 3,
+
     // How long a saved Idempotency-Key answers retries (section 7, "Idempotency").
     'idempotency_key_hours' => 24,
 

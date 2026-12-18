@@ -9,8 +9,11 @@ use App\Http\Problem;
 use App\Models\IdempotencyKey;
 use App\Models\User;
 use Closure;
+use Illuminate\Database\DetectsConcurrencyErrors;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as IlluminateResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,9 +22,15 @@ use Symfony\Component\HttpFoundation\Response;
  * Design, section 7, "Idempotency". The key is the first row written in the request's
  * transaction and the response is added to it before the commit. A failed request rolls back
  * and leaves no key, so it can be retried. A retry gets the saved response.
+ *
+ * This transaction is the outermost one, so it is the one that retries on a deadlock (section 6,
+ * "Deadlocks"): Laravel retries only the outermost transaction, and an Action's own transaction
+ * is nested in this one. The whole request runs again, up to `transaction_attempts` times.
  */
 final class Idempotency
 {
+    use DetectsConcurrencyErrors;
+
     public function handle(Request $request, Closure $next): Response
     {
         $key = $request->header('Idempotency-Key');
@@ -54,13 +63,20 @@ final class Idempotency
                 $response = $next($request);
 
                 if (! $response->isSuccessful()) {
+                    // A deadlock was already turned into a 500 by the routing pipeline. Throw it
+                    // again, so this transaction rolls back and runs the request once more.
+                    $exception = $response instanceof JsonResponse || $response instanceof IlluminateResponse ? $response->exception : null;
+                    if ($exception !== null && $this->causedByConcurrencyError($exception)) {
+                        throw $exception;
+                    }
+
                     throw new FailedRequest($response); // roll back, so no key is kept
                 }
 
                 $row->update(['status_code' => $response->getStatusCode(), 'body' => $response->getContent()]);
 
                 return $response;
-            });
+            }, config()->integer('patchwell.transaction_attempts'));
         } catch (FailedRequest $failed) {
             return $failed->response;
         } catch (UniqueConstraintViolationException) {

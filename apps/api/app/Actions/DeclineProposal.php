@@ -21,8 +21,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * The customer asks for another pro (row 7). In one transaction: the proposal closes if it is
  * still pending and in time, the visit keeps its date, loses its pro and needs one, its version
- * goes up, and every held day and the pro's original day are released. Tried up to three times
- * on a deadlock.
+ * goes up, and every held day and the pro's original day are released. On a deadlock it is tried
+ * again up to `transaction_attempts` times: here when the Action runs on its own (the race
+ * tests), and over HTTP by the Idempotency middleware, whose transaction this one is nested in.
  */
 final class DeclineProposal
 {
@@ -40,7 +41,7 @@ final class DeclineProposal
             $visit = Visit::query()->findOrFail($proposal->visit_id);
 
             if (! $proposal->isOpenAt($now)) {
-                throw new ProposalClosed($visit, 'These dates are closed.');
+                throw new ProposalClosed($visit, ProposalClosed::WHEN_READ);
             }
 
             $oldDay = $this->days->of($visit);
@@ -49,7 +50,7 @@ final class DeclineProposal
                 'status' => ProposalStatus::Declined,
                 'closed_at' => $now,
             ]) !== 1) {
-                throw new ProposalClosed($visit, 'These dates were closed during this request.');
+                throw new ProposalClosed($visit, ProposalClosed::WHEN_WRITTEN);
             }
 
             if (! $this->version->bump($visit, ['status' => VisitStatus::NeedsPro->value, 'pro_id' => null])) {
@@ -67,6 +68,6 @@ final class DeclineProposal
             ]);
 
             return $visit->fresh(VisitResource::WITH) ?? $visit;
-        }, 3);
+        }, config()->integer('patchwell.transaction_attempts'));
     }
 }
