@@ -134,14 +134,14 @@ The top three of the [agent log](docs/agent-log.md):
 
 ## 6. Numbers
 
-**Pending**, filled in once #13 is merged. Nothing here is estimated: [`scripts/numbers.py`](scripts/numbers.py) computes each one.
+On `main` at `c1044fd` (2026-12-18), after #13's API and app were merged and before its third PR. Nothing here is estimated: [`scripts/numbers.py`](scripts/numbers.py) computes each one, and running it again gives the current values.
 
 | | |
 | --- | --- |
-| Hours, summed from `docs/evidence/*/timeline*.md` | Pending |
-| Pull requests merged | Pending |
-| Tests (API and app) | Pending |
-| Commits co-authored by Claude | Pending |
+| Time on tickets #12 and #13, from `docs/evidence/*/timeline*.md` | 2.2 h of agent steps, summed. Wall clock: 0.8 h for #12 and 0.7 h for #13, since the API and the app were built in parallel. The owner's plan approvals took about a minute in all |
+| Pull requests merged | 20 (#1 to #27) |
+| Tests | API: 177 passing and 3 skipped on SQLite, the race tests among them, which run on PostgreSQL in CI. App: 162 passing |
+| Commits co-authored by Claude | 78 of 79 non-merge commits (99%). The other one is GitHub's initial commit |
 
 The timelines cover the tickets only, from #12 on. Research and design before that were not timed.
 

@@ -100,7 +100,9 @@ def run_suite(label, command, cwd, pattern):
     if result.returncode != 0 or not found:
         print(f"- {label}: could not count (exit {result.returncode}). Run `{' '.join(command)}` in {cwd}")
         return False
-    print(f"- {label}: {found[-1]} passing, from `{' '.join(command)}` in {cwd}")
+    skipped = [next(g for g in m if g) for m in re.findall(r"(\d+) skipped|\"skipped\":(\d+)", out)]
+    extra = f", {skipped[-1]} skipped" if skipped and skipped[-1] != "0" else ""
+    print(f"- {label}: {found[-1]} passing{extra}, from `{' '.join(command)}` in {cwd}")
     return True
 
 
