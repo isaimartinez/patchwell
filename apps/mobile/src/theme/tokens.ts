@@ -113,6 +113,19 @@ export const border = { hairline: 1, control: 1.5, strong: 2 } as const;
 
 export const size = { touch: 48, control: 56, dateChip: 132 } as const;
 
+/**
+ * Widths in the chat, as a share of the column (screens.html, the assistant group): a bubble, the
+ * answer's placeholder and its second line, and the still blocks while the chat loads.
+ */
+export const chatWidth = {
+  bubble: '88%',
+  working: '70%',
+  workingLine: '60%',
+  loadingQuestion: '70%',
+  loadingMine: '55%',
+  loadingAnswer: '80%',
+} as const;
+
 /** What a sheet dims behind it, by day and by night. */
 export const veils = {
   light: { color: palettes.light.text, opacity: 0.42 },

@@ -1,6 +1,6 @@
 import { type DimensionValue, StyleSheet, View } from 'react-native';
 
-import { colors, radius, size, space, type } from '@/theme/tokens';
+import { chatWidth, colors, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 /** A still placeholder. Loading never pulses and never spins. */
@@ -65,11 +65,11 @@ export function DayBlocks({ label }: { label: string }) {
 export function ChatBlocks({ label }: { label: string }) {
   return (
     <View accessible accessibilityLabel={label} role="progressbar" style={styles.rows}>
-      <Block width="70%" height={type.body.lineHeight + space.xl} />
+      <Block width={chatWidth.loadingQuestion} height={type.body.lineHeight + space.xl} />
       <View style={styles.end}>
-        <Block width="55%" height={type.body.lineHeight + space.xl} />
+        <Block width={chatWidth.loadingMine} height={type.body.lineHeight + space.xl} />
       </View>
-      <Block width="80%" height={type.body.lineHeight * 2 + space.xl} />
+      <Block width={chatWidth.loadingAnswer} height={type.body.lineHeight * 2 + space.xl} />
     </View>
   );
 }
