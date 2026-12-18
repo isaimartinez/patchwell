@@ -1,0 +1,66 @@
+{
+  "name": "Patchwell",
+  "default": true,
+  "wordmark": { "text": "Patchwell", "font": "bold", "letterSpacing": -1.4, "style": "patch" },
+  "fonts": {
+    "display": { "family": "Geist_700Bold", "file": "fonts/Geist_700Bold.ttf" },
+    "regular": { "family": "Geist_400Regular", "file": "fonts/Geist_400Regular.ttf" },
+    "semibold": { "family": "Geist_600SemiBold", "file": "fonts/Geist_600SemiBold.ttf" },
+    "bold": { "family": "Geist_700Bold", "file": "fonts/Geist_700Bold.ttf" },
+    "mono": { "family": "GeistMono_500Medium", "file": "fonts/GeistMono_500Medium.ttf" }
+  },
+  "fontLicense": "fonts/OFL.txt",
+  "colors": {
+    "light": {
+      "background": "#EEF0F6",
+      "surface": "#FFFFFF",
+      "text": "#151829",
+      "textMuted": "#4A5068",
+      "primary": "#2B2A66",
+      "primaryPressed": "#1E1D4D",
+      "onPrimary": "#FFFFFF",
+      "primarySoft": "#E5E5F5",
+      "stitchOnPrimary": "#B4B3E4",
+      "border": "#6C7290",
+      "divider": "#D9DCE6",
+      "disabled": "#E2E4EB",
+      "success": "#17604B",
+      "successSoft": "#DCEEE6",
+      "warning": "#694600",
+      "warningSoft": "#F5E9CC",
+      "error": "#9E1F36",
+      "errorSoft": "#F9E2E6",
+      "focus": "#0B6A80"
+    },
+    "dark": {
+      "background": "#10121C",
+      "surface": "#1A1D2B",
+      "text": "#ECEEF7",
+      "textMuted": "#A7ACC2",
+      "primary": "#C3C2FF",
+      "primaryPressed": "#ADACF5",
+      "onPrimary": "#14142E",
+      "primarySoft": "#26264A",
+      "stitchOnPrimary": "#4B4A9E",
+      "border": "#7D83A0",
+      "divider": "#2A2E3E",
+      "disabled": "#2A2D3B",
+      "success": "#86D8B4",
+      "successSoft": "#13302A",
+      "warning": "#EAC37C",
+      "warningSoft": "#33280F",
+      "error": "#FF9EAD",
+      "errorSoft": "#3B1B24",
+      "focus": "#8FD3EE"
+    }
+  },
+  "strings": {
+    "signInHeading": "Who’s using the app?",
+    "personTeam": "the Patchwell team"
+  },
+  "demoPeople": [
+    { "name": "Morgan", "role": "customer", "email": "morgan@patchwell.test" },
+    { "name": "Dana", "role": "pro", "email": "dana@patchwell.test" },
+    { "name": "Kai", "role": "pro", "email": "kai@patchwell.test" }
+  ]
+}
