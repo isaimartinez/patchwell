@@ -32,3 +32,52 @@ Changes a Patchwell build does show, on purpose:
 - The night glass fill is the brand's night `surface` at 66%, `rgb(26 29 43 / .66)`, where identity.md had `rgb(30 33 48 / .66)`. Night is off and no component reads `glass` yet, so nothing on screen changes; identity.md now gives the new value.
 
 Loading, empty, error and offline states and motion are unchanged in this part; part C walks every screen of #12 and #13 in both brands and checks reduced motion.
+
+## Part C: Quillmoor, and both brands' screens
+
+Branch `feat/14-quillmoor` at `28f0030` (the Quillmoor folder on top of part B), 2026-12-18 between 04:07:17Z and 04:13:13Z. Two web builds from the same code against part A's API on port 8014, freshly seeded at 04:08Z, in the desktop app's browser:
+
+- Patchwell: `npx expo start --web --port 8094 --clear`, no `EXPO_PUBLIC_BRAND`, so the default brand.
+- Quillmoor: the same command on port 8096 with `EXPO_PUBLIC_BRAND=quillmoor`. (8095 was taken by the #15 session.)
+
+Adding Quillmoor changed no hand-written code: its commit holds `brands/quillmoor/` and the regenerated `brands/index.generated.ts`, nothing else (`git show --stat`).
+
+### The Quillmoor build
+
+Read from the page: the title is "Quillmoor"; the loaded fonts are `SpaceGrotesk_700Bold`, `SpaceGrotesk_400Regular`, `SpaceGrotesk_600SemiBold` and `SpaceMono_400Regular`; the wordmark is the plain style, `SpaceGrotesk_700Bold` at `-0.6px` in `rgb(90, 31, 94)`, the day primary `#5A1F5E`. `npx expo config` with `EXPO_PUBLIC_BRAND=quillmoor` gives the name, slug and scheme `quillmoor`, the bundle id and package `com.quillmoor.app`, and the splash and root background `#F3EFF2`.
+
+Criteria 6 and 7 for Quillmoor: `npx jest src/__tests__/brand-schema-test.ts -t quillmoor` runs its 45 tests (schema, 21 contrast pairs in each theme, hue) and all pass. Its primaries are plum: `#5A1F5E` by day (hue 296, saturation 50%, 10.29:1 on the background) and `#EBB8EE` by night (hue 297, 11.27:1). The pair closest to its minimum still clears it by 22% (night) and 38% (day). The fonts come from `npm pack @expo-google-fonts/space-grotesk@0.4.1` and `@expo-google-fonts/space-mono@0.4.2` (licensed `MIT AND OFL-1.1`); `fonts/OFL.txt` is the two packages' `LICENSE_FONT` files, word for word, one after the other.
+
+| Screen (#12, #13) | Quillmoor | Patchwell |
+| --- | --- | --- |
+| Sign-in: the brand's heading and its three seeded people | [pass](ui/c-quillmoor-sign-in.jpg): "Who’s signing in?", Rowan, Avery, Jules; signing in as Rowan posts to `/auth/token` and gets 201 | [pass](ui/b-patchwell-sign-in.jpg) (part B) |
+| Customer list, next date first | [pass](ui/c-quillmoor-list-customer.jpg) | [pass](ui/b-patchwell-visits.jpg) (part B) |
+| Pro list | [pass](ui/c-quillmoor-list-pro.jpg): Avery sees Rowan's visits, including the moved one | [pass](ui/c-patchwell-list-pro.jpg): Dana |
+| Empty list | [pass](ui/c-quillmoor-empty-pro.jpg): Jules | [pass](ui/c-patchwell-empty-pro.jpg): Kai |
+| Open proposal: reason, note, dates, deadline | [pass](ui/c-quillmoor-dates.jpg) | [pass](ui/b-patchwell-dates.jpg) (part B) |
+| Pick a date | [pass](ui/c-quillmoor-picked.jpg) | [pass](ui/c-patchwell-picked.jpg) |
+| "Ask for another pro" sheet, closed with "Keep …'s dates" | [pass](ui/c-quillmoor-decline-sheet.jpg) | [pass](ui/c-patchwell-decline-sheet.jpg) |
+| "Ask for a person" sheet, closed with "Not now" | [pass](ui/c-quillmoor-ask-person.jpg): "Someone from the Quillmoor team …" | [pass](ui/b-patchwell-ask-person.jpg) (part B) |
+| Move, then the confirmed moment (Was / Now) | [pass](ui/c-quillmoor-moved.jpg): `POST /proposals/…/accept` 200; the database then held "Reschedule Accepted" and "Visit Moved" with brand `quillmoor` for Rowan | [pass](ui/c-patchwell-moved.jpg) |
+| "Nobody came", only "Ask for a person" | [pass](ui/c-quillmoor-nobody-came.jpg) | [pass](ui/c-patchwell-nobody-came.jpg) |
+| Past the cutoff: "Change the date" off, with the API's reason | [pass](ui/c-quillmoor-past-cutoff.jpg) | [pass](ui/c-patchwell-past-cutoff.jpg) |
+| Offline list (the browser's `offline` event, not a real cut) | [pass](ui/c-quillmoor-offline-list.jpg) | [pass](ui/c-patchwell-offline-list.jpg) |
+| API stopped, a visit not loaded yet | [shown](ui/c-quillmoor-api-down.jpg): the app read the refused connection as no network and showed "You’re offline. This visit shows up when you have signal." The 5xx error state was not produced; `retry-test.ts` covers it | not run |
+
+### Another brand's person
+
+The app lists only its own brand's people, so it cannot ask for another brand's person. Against the same server, at 04:08:21Z:
+
+| Request | Answer |
+| --- | --- |
+| `POST /auth/token` `{"email":"rowan@quillmoor.test","brand":"quillmoor"}` | 201, Rowan, brand `quillmoor` |
+| `{"email":"morgan@patchwell.test","brand":"quillmoor"}` | 404 `not_found` |
+| `{"email":"rowan@quillmoor.test","brand":"patchwell"}` | 404 `not_found` |
+| `{"email":"nobody@quillmoor.test","brand":"quillmoor"}` | 404 `not_found`, the same answer as for another brand's person |
+
+### Not covered
+
+- "This visit isn't available" (#12 criterion 4) was not walked: it needs a URL typed in the address bar, and loading a URL signs the person out, since the token lives in memory. The screen code is shared; `visit-screen-test.tsx` covers it.
+- Reduced motion in the browser: unverified. The browser pane cannot emulate the setting, and the macOS setting is off. `motion-test.tsx` covers `reducedFade`, and #14 changes no motion.
+- Loading blocks were not captured: the local API answers before a screenshot.
+- Native builds (iOS, Android) and haptics: unverified, nothing ran on a phone or a simulator.
