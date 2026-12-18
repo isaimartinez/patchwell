@@ -28,4 +28,17 @@ final class VisitPolicy
 
         return $user->role === Role::Customer ? Response::allow() : Response::deny('Only the customer can ask for a person.');
     }
+
+    /**
+     * Reading and writing the conversation. Whether the assistant is on is not checked here: with
+     * it off, the conversation and its draft can still be read (design, section 13).
+     */
+    public function messageAssistant(User $user, Visit $visit): Response
+    {
+        if ($this->view($user, $visit)->denied()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $user->role === Role::Customer ? Response::allow() : Response::deny('Only the customer can write to the assistant.');
+    }
 }

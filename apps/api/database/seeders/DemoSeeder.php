@@ -6,6 +6,7 @@ use App\Actions\ProposeDates;
 use App\Enums\RescheduleReason;
 use App\Enums\Role;
 use App\Enums\VisitStatus;
+use App\Features\SchedulingAssistant;
 use App\Models\ProDay;
 use App\Models\Property;
 use App\Models\User;
@@ -13,11 +14,13 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 
 /**
  * The demo: Morgan (customer), Dana and Kai (pros), and Morgan's visits with Dana in rows 1, 2,
  * 5, 12 and 13 of docs/system-design.md, section 4. Dates are counted from today in the property's
- * zone, so the rows hold whatever day the demo runs. Kai has no visits.
+ * zone, so the rows hold whatever day the demo runs. Kai has no visits. Morgan has the scheduling
+ * assistant, which still needs its switch, PATCHWELL_SCHEDULING_ASSISTANT, turned on.
  */
 class DemoSeeder extends Seeder
 {
@@ -28,6 +31,8 @@ class DemoSeeder extends Seeder
         $morgan = $this->person('Morgan', 'morgan@patchwell.test', Role::Customer);
         $dana = $this->person('Dana', 'dana@patchwell.test', Role::Pro);
         $kai = $this->person('Kai', 'kai@patchwell.test', Role::Pro);
+
+        Feature::for($morgan)->activate(SchedulingAssistant::class);
 
         $home = Property::query()->create(['customer_id' => $morgan->id, 'timezone' => self::ZONE]);
         $today = CarbonImmutable::now(self::ZONE)->startOfDay();

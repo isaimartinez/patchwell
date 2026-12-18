@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
@@ -74,6 +75,18 @@ class Visit extends Model
     public function proposal(): HasOne
     {
         return $this->hasOne(RescheduleProposal::class)->latestOfMany();
+    }
+
+    /** @return HasMany<ChangeDraft, $this> */
+    public function changeDrafts(): HasMany
+    {
+        return $this->hasMany(ChangeDraft::class);
+    }
+
+    /** @return HasMany<AssistantMessage, $this> */
+    public function assistantMessages(): HasMany
+    {
+        return $this->hasMany(AssistantMessage::class);
     }
 
     public function isCustomer(User $user): bool

@@ -7,17 +7,20 @@ namespace App\Visits;
 use App\Enums\BlockedReason;
 use App\Enums\VisitAction;
 use App\Enums\VisitStatus;
+use App\Features\RescheduleHandshake;
+use App\Features\SchedulingAssistant;
 use App\Models\RescheduleProposal;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Laravel\Pennant\Feature;
 
 /**
  * The one place that decides what each side can do with a visit right now, and why the rest is
  * blocked (docs/system-design.md, section 4). The app draws what this returns and holds no rules.
  * So far: rows 1, 2, 5, 6, 7, 9, 12 and 13. Pro actions arrive with #17. Needs the visit's
- * `property` and `proposal.pro` loaded.
+ * `property`, `pro` and `proposal.pro` loaded.
  */
 final class VisitActions
 {
@@ -30,7 +33,15 @@ final class VisitActions
             return new ActionSet;
         }
 
-        $allowed = [VisitAction::RequestPerson];
+        // Row 12: only "Ask for a person". The notice `date_passed` says why, so no button is greyed.
+        if ($this->datePassed($visit, $now)) {
+            return new ActionSet([VisitAction::RequestPerson]);
+        }
+
+        // Rows 1, 2, 5, 7 and 9. Asked only here, so rows 12 and 13 never read the flags.
+        $allowed = $this->assistantOn($visit, $viewer)
+            ? [VisitAction::MessageAssistant, VisitAction::RequestPerson]
+            : [VisitAction::RequestPerson];
 
         if ($visit->status === VisitStatus::NeedsPro) { // Row 7, and row 8 with #18
             return new ActionSet($allowed, [new BlockedAction(
@@ -40,16 +51,11 @@ final class VisitActions
             )]);
         }
 
-        // Row 12: only "Ask for a person". The notice `date_passed` says why, so no button is greyed.
-        if ($this->datePassed($visit, $now)) {
-            return new ActionSet($allowed);
-        }
-
         // Row 5. Its dates are the only ones the customer can pick (rule 11), and the customer
         // cutoff does not apply to answering (rule 10).
         if (($proposal = $this->openProposal($visit, $now)) !== null) {
             return new ActionSet(
-                [VisitAction::AcceptProposal, VisitAction::DeclineProposal, VisitAction::RequestPerson],
+                [VisitAction::AcceptProposal, VisitAction::DeclineProposal, ...$allowed],
                 [new BlockedAction(VisitAction::ChangeDate, BlockedReason::ProposalOpen, "Answer {$proposal->pro->firstName()}’s dates first")],
             );
         }
@@ -99,6 +105,20 @@ final class VisitActions
         );
 
         return $startOfDay->subHours(config()->integer('patchwell.customer_cutoff_hours'));
+    }
+
+    /**
+     * The customer's `scheduling-assistant` (which also checks both switches) and, when the visit
+     * has a pro, that pro's `reschedule-handshake` (design, section 13). With no pro (row 7) the
+     * assistant can still answer and hand off, and it has no days to offer.
+     */
+    private function assistantOn(Visit $visit, User $customer): bool
+    {
+        if (! Feature::for($customer)->active(SchedulingAssistant::class)) {
+            return false;
+        }
+
+        return $visit->pro === null || Feature::for($visit->pro)->active(RescheduleHandshake::class);
     }
 
     private function zone(Visit $visit): string

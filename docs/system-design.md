@@ -583,7 +583,7 @@ There is no tool to confirm or decline, and the assistant points to the button f
 
 **Limits.** Six model steps and about 20 seconds per message, 500 characters per customer message, and the last 10 messages as history. Dates and visits are read again on every message, so old data is never reused. The library only limits each model request, so our code keeps the total and gives each step the time that is left.
 
-**Empty or failed runs.** The library returns empty text when the model refuses or runs out of steps. If a draft or a handoff was already saved, the API returns it with a fixed sentence: "I prepared the change below. Nothing has changed yet." or, after a handoff, "I asked a person to read this chat. You won't have to repeat it." If not, it returns `assistant_unavailable`. The customer's message is saved before the model runs and stays in the history; no reply is saved for a failed run.
+**Empty or failed runs.** The library returns empty text when the model refuses or runs out of steps. If a draft or a handoff was already saved, the API returns it with a fixed sentence: "I prepared the change below. Nothing has changed yet." or, after a handoff, "I asked a person to read this chat. You won’t have to repeat it." If not, it returns `assistant_unavailable`. The customer's message is saved before the model runs and stays in the history; no reply is saved for a failed run.
 
 **The model.** One setting, Haiku 5.5 by default. Sonnet 5.5 replaces it only if Haiku misses the eval bar (section 10); there is no switch between models per message.
 

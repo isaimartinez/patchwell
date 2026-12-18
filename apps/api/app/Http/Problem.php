@@ -25,6 +25,8 @@ final class Problem
         'proposal_already_open' => 'This visit already has dates waiting for an answer.',
         'proposal_limit_reached' => 'You already offered dates twice for this visit.',
         'option_unavailable' => 'That day is not available.',
+        'draft_closed' => 'This change is closed, so nothing moved.',
+        'assistant_unavailable' => 'The assistant can’t answer right now. Nothing has changed.',
         'validation_failed' => 'Some of the data is not valid.',
         'rate_limited' => 'Too many requests. Try again in a minute.',
         'bad_request' => 'This request cannot be handled.',

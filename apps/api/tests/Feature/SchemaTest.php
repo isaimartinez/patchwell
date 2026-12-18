@@ -84,3 +84,48 @@ it('indexes proposals by status and deadline, for the expiry sweep', function ()
 
     expect($columns)->toContain(['status', 'expires_at']);
 });
+
+// The assistant (#16): its messages and its drafts.
+
+function draftRow(Visit $visit, string $status = 'pending'): array
+{
+    $day = ProDay::query()->where('pro_id', $visit->pro_id)->first() ?? ProDay::factory()->create(['pro_id' => $visit->pro_id]);
+
+    return [
+        'id' => strtolower((string) Str::ulid()),
+        'visit_id' => $visit->id,
+        'pro_day_id' => $day->id,
+        'proposal_option_id' => null,
+        'option_id' => 'pd_'.$day->id,
+        'visit_version' => 1,
+        'status' => $status,
+        'expires_at' => now()->addMinutes(15),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ];
+}
+
+it('keeps one pending draft per visit, and any number of closed ones', function () {
+    $visit = Visit::factory()->create();
+    DB::table('change_drafts')->insert(draftRow($visit, 'discarded'));
+    DB::table('change_drafts')->insert(draftRow($visit, 'expired'));
+    DB::table('change_drafts')->insert(draftRow($visit, 'confirmed'));
+    DB::table('change_drafts')->insert(draftRow($visit));
+    DB::table('change_drafts')->insert(draftRow(Visit::factory()->create())); // another visit's
+
+    expect(fn () => DB::table('change_drafts')->insert(draftRow($visit)))->toThrow(QueryException::class);
+});
+
+it('stores the assistant\'s messages by visit and time, and nothing about updates', function () {
+    expect(Schema::getColumnListing('assistant_messages'))->toEqualCanonicalizing(['id', 'visit_id', 'role', 'body', 'created_at'])
+        ->and(collect(Schema::getIndexes('assistant_messages'))->pluck('columns')->all())->toContain(['visit_id', 'created_at']);
+});
+
+it('ties a draft to its visit, its day and, when it answers a proposal, the proposal\'s option', function () {
+    expect(Schema::getColumnListing('change_drafts'))->toEqualCanonicalizing([
+        'id', 'visit_id', 'pro_day_id', 'proposal_option_id', 'option_id', 'visit_version', 'status', 'expires_at', 'created_at', 'updated_at',
+    ]);
+    expect(collect(Schema::getForeignKeys('change_drafts'))->pluck('foreign_table', 'columns.0')->sortKeys()->all())->toBe([
+        'pro_day_id' => 'pro_days', 'proposal_option_id' => 'proposal_options', 'visit_id' => 'visits',
+    ]);
+});
