@@ -238,7 +238,7 @@ The boards are plain HTML. identity.html samples the `motion.ts` springs into a 
 ## Dark theme notes
 
 - The app follows the device setting. The boards also let you pick day or night by hand.
-- In the app today: `src/theme/tokens.ts` has both palettes, and `useTheme()` in `src/theme/use-theme.ts` returns the one in use. Night stays off (`followDeviceTheme = false`, and `"userInterfaceStyle": "light"` in `app.json`) until every screen reads its colors from `useTheme()` instead of the static `colors`. Turning it on is those two lines. `expo-blur` is not installed yet; the first screen with a floating control adds it.
+- In the app today: Patchwell's palettes and fonts are in `apps/mobile/brands/patchwell/brand.json` (#14), and every other brand sets the same roles and passes the same contrast table. `src/theme/tokens.ts` reads both palettes from the build's brand, and `useTheme()` in `src/theme/use-theme.ts` returns the one in use. Night stays off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()` instead of the static `colors`. Turning it on is those two lines. `expo-blur` is not installed yet; the first screen with a floating control adds it.
 - Night is designed, not inverted. Every pair above was measured in both themes.
 - `primary` becomes a light lavender, `#C3C2FF`, with dark text on it (`onPrimary` `#14142E`). The main button, the picked chip and the new date are light fills with dark text.
 - Surfaces are lighter than the page, so tone does the work that shadows do by day.
