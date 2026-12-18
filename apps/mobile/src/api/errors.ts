@@ -1,4 +1,4 @@
-import type { Visit } from '@/api/types';
+import type { FieldErrors, Visit } from '@/api/types';
 
 /** An answer from the API that is not a success, read from its problem+json body. */
 export class ApiError extends Error {
@@ -9,6 +9,8 @@ export class ApiError extends Error {
     readonly retryAfter: number | null,
     /** A 409 sends the visit as it is now. */
     readonly visit: Visit | null = null,
+    /** A 422 sends what is wrong with each field, in the server's words. */
+    readonly errors: FieldErrors | null = null,
   ) {
     super(`${status} ${code}`);
     this.name = 'ApiError';

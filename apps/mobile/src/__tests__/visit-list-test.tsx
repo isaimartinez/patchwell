@@ -1,6 +1,6 @@
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
-import type { User, Visit } from '@/api/types';
+import type { Notification, User, Visit } from '@/api/types';
 import { queryClient } from '@/query';
 import { getSession, setSession } from '@/session';
 import {
@@ -8,6 +8,7 @@ import {
   fakeApi,
   lookingForPro,
   morgan,
+  notification,
   openProposal,
   problem,
   visit,
@@ -93,7 +94,10 @@ it('loads the next page with the cursor when the list reaches its end', async ()
   await fireEvent(screen.getByTestId('visit-list'), 'onEndReached');
 
   expect(await screen.findByText('Thursday, January 21')).toBeOnTheScreen();
-  expect(calls.map((call) => call.path)).toEqual(['/visits', '/visits?cursor=next%3D%3D']);
+  expect(calls.map((call) => call.path).filter((path) => path.startsWith('/visits'))).toEqual([
+    '/visits',
+    '/visits?cursor=next%3D%3D',
+  ]);
 });
 
 it('shows still blocks while the visits load', async () => {
@@ -185,6 +189,95 @@ it('opens a visit when its row is tapped', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: /Thursday, January 14/ }));
 
   expect(screen).toHavePathname('/visits/v1');
+});
+
+const notices = (data: Notification[]) => ({
+  status: 200,
+  body: { data, meta: { next_cursor: null } },
+});
+/** Every text on screen, in the order it is drawn. */
+const drawn = () =>
+  screen.getAllByText(/./).map((node) => [node.props.children as unknown].flat().join(''));
+
+const movedTitle = 'Dana moved your visit to Friday, January 15';
+const movedBody = 'Bad weather. Friday, January 15 is still inside your window.';
+const offeredTitle = 'Dana offered other dates';
+
+it('shows the customer’s notices above the visits, newest first as the API sent them, each tagged "Notice"', async () => {
+  const { calls } = fakeApi({
+    'GET /visits': page([visit()]),
+    'GET /notifications': notices([
+      notification(),
+      notification({
+        id: 'n0',
+        code: 'dates_offered',
+        title: offeredTitle,
+        body: 'Dana can’t make Thursday, January 14. Pick one of the new dates.',
+        created_at: '2027-01-10T18:00:00Z',
+      }),
+    ]),
+  });
+  await openList(morgan);
+
+  expect(await screen.findByRole('heading', { name: movedTitle })).toBeOnTheScreen();
+  expect(screen.getByText(movedBody)).toBeOnTheScreen();
+  expect(screen.getByRole('heading', { name: offeredTitle })).toBeOnTheScreen();
+  expect(screen.getAllByText('Notice')).toHaveLength(2);
+  expect(drawn().indexOf(movedTitle)).toBeLessThan(drawn().indexOf(offeredTitle));
+  expect(drawn().indexOf(offeredTitle)).toBeLessThan(drawn().indexOf('Thursday, January 14'));
+  expect(calls.filter((call) => call.path.startsWith('/notifications'))).toHaveLength(1);
+});
+
+it('shows the pro a notice about a visit that left their list, even with no visits', async () => {
+  fakeApi({
+    'GET /visits': page([]),
+    'GET /notifications': notices([
+      notification({
+        code: 'customer_declined',
+        title: 'Morgan chose another pro',
+        body: 'Thursday, January 14’s visit left your list, and the day is free again.',
+        visit_id: null,
+      }),
+    ]),
+  });
+  await openList(dana);
+
+  expect(
+    await screen.findByRole('heading', { name: 'Morgan chose another pro' }),
+  ).toBeOnTheScreen();
+  expect(
+    screen.getByText('Thursday, January 14’s visit left your list, and the day is free again.'),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('Notice')).toBeOnTheScreen();
+  expect(screen.getByText('No visits yet')).toBeOnTheScreen();
+});
+
+it('shows no notice card when there are none', async () => {
+  fakeApi({ 'GET /visits': page([visit()]), 'GET /notifications': notices([]) });
+  await openList(morgan);
+
+  expect(await screen.findByText('Thursday, January 14')).toBeOnTheScreen();
+  expect(screen.queryByText('Notice')).toBeNull();
+});
+
+it('still shows the visits, with nothing in the way, when the notices fail', async () => {
+  const failed = problem(500, 'server_error', 'Server error');
+  fakeApi({ 'GET /visits': page([visit()]), 'GET /notifications': [failed, failed, failed] });
+  await openList(morgan);
+
+  expect(await screen.findByText('Thursday, January 14')).toBeOnTheScreen();
+  expect(screen.queryByText('Notice')).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+});
+
+it('does not wait for the notices to show the visits', async () => {
+  fakeApi({ 'GET /visits': page([visit()]), 'GET /notifications': 'never' });
+  await openList(morgan);
+
+  expect(await screen.findByText('Thursday, January 14')).toBeOnTheScreen();
+  expect(screen.queryByText('Notice')).toBeNull();
+  expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
 });
 
 it('signs out and goes back to sign-in', async () => {

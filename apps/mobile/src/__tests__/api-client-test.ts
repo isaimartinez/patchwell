@@ -5,9 +5,16 @@ import {
   changeDraft,
   chatMessage,
   conversation,
+  dana,
   fakeApi,
   morgan,
+  movedByPro,
+  notification,
   problem,
+  proDays,
+  proposal,
+  proVisit,
+  reasons,
   visit,
 } from '@/testing/fake-api';
 
@@ -150,6 +157,121 @@ it('moves a visit to the option it is given, with the Idempotency-Key, and retur
   });
   expect(calls[0]?.headers['Idempotency-Key']).toBe('key-1');
   expect(result).toEqual(moved);
+});
+
+it('asks for the pro’s days and the reasons to pick from, as the API sends them', async () => {
+  setSession({ token: 'tok-1', user: dana });
+  const { calls } = fakeApi({
+    'GET /visits/v1/move-options': {
+      status: 200,
+      body: { data: proDays(), meta: { reasons: reasons() } },
+    },
+  });
+
+  const result = await api.rescheduleOptions('v1');
+
+  expect(calls[0]).toMatchObject({ method: 'GET', path: '/visits/v1/move-options' });
+  expect(result).toEqual({ options: proDays(), reasons: reasons() });
+});
+
+it('moves a visit for the pro with the reason and the note, and the customer’s move with neither', async () => {
+  setSession({ token: 'tok-1', user: dana });
+  const moved = movedByPro('pro');
+  const { calls } = fakeApi({ 'POST /visits/v1/move': { status: 200, body: { data: moved } } });
+
+  const result = await api.moveVisit('v1', 'pd_15', 'key-1', {
+    reason: 'weather',
+    note: 'Heavy rain all Thursday.',
+  });
+  await api.moveVisit('v1', 'pd_15', 'key-2');
+
+  expect(calls[0]?.body).toEqual({
+    option_id: 'pd_15',
+    reason: 'weather',
+    note: 'Heavy rain all Thursday.',
+  });
+  expect(calls[0]?.headers['Idempotency-Key']).toBe('key-1');
+  expect(calls[1]?.body).toEqual({ option_id: 'pd_15' });
+  expect(result).toEqual(moved);
+});
+
+it('offers dates with the Idempotency-Key, and returns the visit with its new proposal', async () => {
+  setSession({ token: 'tok-1', user: dana });
+  const now = proVisit({ proposal: proposal() });
+  const { calls } = fakeApi({ 'POST /visits/v1/proposals': { status: 201, body: { data: now } } });
+
+  const result = await api.proposeDates(
+    'v1',
+    { option_ids: ['pd_16', 'pd_18'], reason: 'equipment', note: null },
+    'key-1',
+  );
+
+  expect(calls[0]).toMatchObject({
+    method: 'POST',
+    path: '/visits/v1/proposals',
+    body: { option_ids: ['pd_16', 'pd_18'], reason: 'equipment', note: null },
+  });
+  expect(calls[0]?.headers['Idempotency-Key']).toBe('key-1');
+  expect(result).toEqual(now);
+});
+
+it('withdraws a proposal with the Idempotency-Key, and returns the visit', async () => {
+  setSession({ token: 'tok-1', user: dana });
+  const now = proVisit({ proposal: proposal({ status: 'withdrawn' }) });
+  const { calls } = fakeApi({
+    'POST /proposals/p1/withdraw': { status: 200, body: { data: now } },
+  });
+
+  const result = await api.withdrawProposal('p1', 'key-1');
+
+  expect(calls[0]).toMatchObject({ method: 'POST', path: '/proposals/p1/withdraw' });
+  expect(calls[0]?.body).toBeUndefined();
+  expect(calls[0]?.headers['Idempotency-Key']).toBe('key-1');
+  expect(result).toEqual(now);
+});
+
+it('reads the first page of notices, and the next one with the cursor', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const first = { data: [notification()], meta: { next_cursor: 'n==' } };
+  const { calls } = fakeApi({
+    'GET /notifications': { status: 200, body: first },
+    'GET /notifications?cursor=n%3D%3D': {
+      status: 200,
+      body: { data: [], meta: { next_cursor: null } },
+    },
+  });
+
+  const page = await api.listNotifications();
+  await api.listNotifications('n==');
+
+  expect(page).toEqual(first);
+  expect(calls.map((call) => call.path)).toEqual([
+    '/notifications',
+    '/notifications?cursor=n%3D%3D',
+  ]);
+});
+
+it('keeps the field errors of a 422', async () => {
+  setSession({ token: 'tok-1', user: dana });
+  const errors = { note: ['Add a note of 280 characters or fewer.'] };
+  fakeApi({
+    'POST /visits/v1/move': {
+      ...problem(422, 'validation_failed', 'Some of the data is not valid.'),
+      body: {
+        title: 'Some of the data is not valid.',
+        status: 422,
+        code: 'validation_failed',
+        errors,
+      },
+    },
+  });
+
+  const error = await api
+    .moveVisit('v1', 'pd_15', 'key-1', { reason: 'other', note: 'x' })
+    .catch((e: unknown) => e);
+
+  expect(error).toBeInstanceOf(ApiError);
+  expect(error).toMatchObject({ status: 422, code: 'validation_failed', errors });
 });
 
 it('reads the assistant chat of a visit, as the API sends it', async () => {

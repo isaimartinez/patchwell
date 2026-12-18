@@ -6,3 +6,9 @@ export const poll = { proposal: 15_000 } as const;
 
 /** Characters in one message to the assistant: the API's limit (design, section 7). */
 export const assistant = { messageLength: 500 } as const;
+
+/**
+ * Characters in the pro's note with a move or an offer: the API's limit (#17). The API still checks
+ * it and answers 422 with the field's message.
+ */
+export const reschedule = { noteLength: 280 } as const;
