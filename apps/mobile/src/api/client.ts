@@ -2,14 +2,12 @@ import { randomUUID } from 'expo-crypto';
 
 import { ApiError } from '@/api/errors';
 import type { Page, Problem, Session, Visit } from '@/api/types';
+import { brand } from '@/brand';
 import { clearSession, getSession, setSession } from '@/session';
 
 export { ApiError, isNetworkError } from '@/api/errors';
 
 const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1';
-
-/** The build's brand id. Sign-in only finds people of this brand (#14). */
-const brand = process.env.EXPO_PUBLIC_BRAND || 'patchwell';
 
 /** One per tap. Retries of that tap send the same key, so the API returns the saved response. */
 export function newIdempotencyKey() {
@@ -50,7 +48,7 @@ async function request<T>(method: string, path: string, options: Options = {}): 
 export const api = {
   async signIn(email: string): Promise<Session> {
     const { data } = await request<{ data: Session }>('POST', '/auth/token', {
-      body: { email, brand },
+      body: { email, brand: brand.id },
     });
     const session = { token: data.token, user: data.user };
     setSession(session);

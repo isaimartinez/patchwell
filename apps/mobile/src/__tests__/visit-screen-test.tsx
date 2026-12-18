@@ -3,6 +3,7 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { User, Visit } from '@/api/types';
 import { getSession, setSession } from '@/session';
 import { dana, fakeApi, morgan, problem, type Reply, visit } from '@/testing/fake-api';
+import { brand } from '@/brand';
 
 const ok = (data: Visit) => ({ status: 200, body: { data } });
 
@@ -175,6 +176,6 @@ it('says a visit that is not there is not available, without retrying, with a wa
 it('goes back to sign-in when the token is no longer valid', async () => {
   await openVisit(morgan, problem(401, 'unauthenticated', 'Unauthenticated'));
 
-  expect(await screen.findByText('Who’s using the app?')).toBeOnTheScreen();
+  expect(await screen.findByText(brand.config.strings.signInHeading)).toBeOnTheScreen();
   expect(getSession()).toBeNull();
 });

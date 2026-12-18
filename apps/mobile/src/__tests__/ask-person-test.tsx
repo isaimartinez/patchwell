@@ -4,6 +4,7 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-rout
 
 import { setSession } from '@/session';
 import { type Call, fakeApi, morgan, problem, type Reply, visit } from '@/testing/fake-api';
+import { brand } from '@/brand';
 
 let mockReducedMotion = false;
 jest.mock('@/theme/reduced-motion', () => ({ useReducedMotion: () => mockReducedMotion }));
@@ -40,7 +41,7 @@ it('asks first, and "Not now" sends nothing', async () => {
   expect(sheet().getByText('Ask for a person?')).toBeOnTheScreen();
   expect(
     sheet().getByText(
-      'They will see this visit, so you won’t have to repeat it. The visit stays as it is.',
+      `Someone from ${brand.config.strings.personTeam} will see this visit, so you won’t have to repeat it. The visit stays as it is.`,
     ),
   ).toBeOnTheScreen();
   await fireEvent.press(sheet().getByRole('button', { name: 'Not now' }));

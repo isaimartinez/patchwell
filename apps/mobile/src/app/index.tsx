@@ -4,10 +4,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
+import { brand } from '@/brand';
 import { Button } from '@/components/action-button';
 import { Note } from '@/components/screen-state';
 import { Wordmark } from '@/components/wordmark';
-import { demoPeople } from '@/demo-people';
 import { useOnline } from '@/query';
 import { useSession } from '@/session';
 import { colors, space, type } from '@/theme/tokens';
@@ -30,12 +30,12 @@ export default function SignIn() {
           <Wordmark />
         </View>
         <Text style={styles.title} role="heading">
-          Who’s using the app?
+          {brand.config.strings.signInHeading}
         </Text>
         <Text style={styles.body}>This is a demo with sample people.</Text>
         {!online && <Note tone="off">You’re offline. Signing in needs signal.</Note>}
         {signIn.isError && <Note tone="bad">We couldn’t sign you in. Try again.</Note>}
-        {demoPeople.map((person, index) => (
+        {brand.config.demoPeople.map((person, index) => (
           <Button
             key={person.email}
             label={`Continue as ${person.name}, ${roleWord[person.role]}`}

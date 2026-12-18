@@ -1,4 +1,5 @@
 import { api, ApiError, newIdempotencyKey } from '@/api/client';
+import { brand } from '@/brand';
 import { getSession, setSession } from '@/session';
 import { fakeApi, morgan, problem, visit } from '@/testing/fake-api';
 
@@ -11,7 +12,7 @@ it("signs in with an email and the build's brand, and keeps the token in memory"
 
   const session = await api.signIn('morgan@patchwell.test');
 
-  expect(calls[0]?.body).toEqual({ email: 'morgan@patchwell.test', brand: 'patchwell' });
+  expect(calls[0]?.body).toEqual({ email: 'morgan@patchwell.test', brand: brand.id });
   expect(session).toEqual({ token: 'tok-1', user: morgan });
   expect(getSession()).toEqual({ token: 'tok-1', user: morgan });
 });
