@@ -15,6 +15,16 @@ final class DateLabels
         return $date->format('l, F j');
     }
 
+    /**
+     * The pieces of a day for the date chips: "Sat", "26", "December".
+     *
+     * @return array{weekday: string, day: string, month: string}
+     */
+    public static function parts(CarbonImmutable $date): array
+    {
+        return ['weekday' => $date->format('D'), 'day' => $date->format('j'), 'month' => $date->format('F')];
+    }
+
     /** "Dec 24", "Dec 24 to 25" or "Dec 31 to Jan 2". */
     public static function window(CarbonImmutable $start, CarbonImmutable $end): string
     {
