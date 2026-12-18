@@ -51,3 +51,13 @@ Each test was run before the code it covers existed, or with the code broken on 
 | | same, with the pauses taken out of the test instead (restored) | two accepts and accept against decline still passed: the processes overlapped and the status guard stopped the loser. The third failed: `accept => 'proposal_closed by status_guard'` (the decline won). No run produced a loser stopped `by read`, so that case is asserted against but was not observed |
 | AcceptProposalTest: keeps the accepted proposal's title after the visit moves again | `vendor/bin/pest tests/Feature/Proposals --filter='title after'` | `Expected 'Dana can’t make Thursday, December 24', actual 'Dana can’t make Sunday, December 27'` |
 | ProposeDatesTest: holds each offered day (now also `missed_date`) | same, `--filter='holds each offered day'` | `Call to a member function toDateString() on null` |
+
+## PR C
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| IdempotencyRaceTest (2 tests, PostgreSQL 15 locally): a retry during the first request waits and replays; a waiting retry runs the request itself when the first fails | `DB_CONNECTION=pgsql ... DB_DATABASE=patchwell_test vendor/bin/pest tests/Race/IdempotencyRaceTest.php`, before `tests/Support/RaceRequestCommand.php` existed | both: `crashed: Command "race:request" is not defined` |
+| | same, once the command existed | both passed, three runs in a row: the middleware already waits and replays on PostgreSQL, so it was not changed |
+| IdempotencyRaceTest: a retry during the first request waits and replays | same, with the `catch (UniqueConstraintViolationException)` branch taken out of `Idempotency` (diff confirmed, file restored and compared with `cmp`) | `Failed asserting that 500 is identical to 200.` (the waiting retry's insert failed once the first committed, and nothing replayed). The second test passed, as it should: its retry's insert succeeds |
+| IdempotencyRaceTest: a waiting retry runs the request itself when the first fails | same, with `Idempotency` saving the failed response and committing its key instead of throwing `FailedRequest` (diff confirmed, restored, `cmp`) | `Failed asserting that 500 is identical to 200.` (the retry replayed the first's 500) |
+| IdempotencyRaceTest: both tests, the overlap checks | same, with the test's pauses changed so the retry starts after the first request ended (`--start-after=4` and `5`; diff confirmed, test restored, `cmp`) | both fail on the timestamps: `Failed asserting that 1797554565.71 is less than 1797554563.72` (the retry read the key after the first request committed or rolled back), so neither test passes without a real overlap |
