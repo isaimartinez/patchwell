@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { ProposalOption } from '@/api/types';
+import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-card';
 import { duration, easing, pickCheckFrom, reducedFade, spring } from '@/theme/motion';
 import { useReducedMotion } from '@/theme/reduced-motion';
@@ -153,7 +154,9 @@ function Chip({
       <Animated.Text style={[styles.weekday, mutedText]}>{option.parts.weekday}</Animated.Text>
       <Animated.Text style={[styles.day, strongText]}>{option.parts.day}</Animated.Text>
       {taken ? (
-        <Animated.Text style={[styles.small, mutedText]}>Taken</Animated.Text>
+        <Enter kind="status" testID={`taken-${option.id}`}>
+          <Animated.Text style={[styles.small, mutedText]}>Taken</Animated.Text>
+        </Enter>
       ) : picked ? (
         <PickedMark textStyle={mutedText} />
       ) : (
