@@ -17,7 +17,7 @@ Command: `vendor/bin/pest tests/Feature/Auth/TokenTest.php tests/Feature/SchemaT
 | BrandPairingTest: refuses a visit whose pro is of another brand | Exception [Illuminate\Database\QueryException] not thrown. |
 | BrandPairingTest: refuses to assign a pro of another brand to an existing visit | Exception [Illuminate\Database\QueryException] not thrown. |
 
-BrandPairingTest "refuses to move a visit to another brand while its people stay" passed before the change, for the wrong reason: the `brand` column did not exist, so the update threw. After the change it throws on the composite foreign key. It was not seen failing for its real reason.
+BrandPairingTest "refuses to move a visit to another brand while its people stay" passed before the change, for the wrong reason: the `brand` column did not exist, so the update threw. After review it was run with the two composite foreign keys removed from the migration (checked: no `references` left in the file) and failed with `Exception [Illuminate\Database\QueryException] not thrown.`; the keys were put back from a copy and it passes.
 
 Command: `vendor/bin/pest tests/Feature/SeedTest.php` with the seeder from `main` put back in place for the run (checked: it had no `quillmoor`), then restored from a copy.
 
@@ -36,3 +36,10 @@ Command: `npx jest src/__tests__/api-client-test.ts src/__tests__/sign-in-test.t
 | --- | --- |
 | api-client-test: signs in with an email and the build's brand | `toEqual`: expected `brand: "patchwell"` in the body, received only `email`. |
 | sign-in-test: signs in as Dana | `toMatchObject`: expected `brand: "patchwell"` in the body, received only `email`. |
+
+## Part A, after review
+
+| Test or check | Failure before the fix |
+| --- | --- |
+| TokenTest: keeps a separate sign-in limit for the same email in another brand | Expected response status code [201] but received 429. |
+| The migration on PostgreSQL, run on a database migrated to the step before it that already held a Quillmoor customer's visit, without the backfill | `Foreign key violation: insert or update on table "visits" violates foreign key constraint "visits_customer_id_brand_foreign"`. With the backfill the same run ends with the visit's brand `quillmoor`. Checked by hand on the local PostgreSQL 15, not by a Pest test |
