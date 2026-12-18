@@ -20,5 +20,5 @@
 | gate, PR C | 2026-12-18T23:13:58Z | 2026-12-18T23:15:04Z | 1 | done: GATE GREEN |
 | verify-ui, PR D (end from the subagent's run time of 9 minutes 51 seconds) | 2026-12-18T23:15:10Z | 2026-12-18T23:25:01Z | 9 | done |
 | review, PR D, and its fixes (API aa8d397, app c8019d4) | 2026-12-18T23:15:10Z | 2026-12-18T23:39:48Z | 24 | done |
-| verify-ui recheck, PR D (times from the run's own report, 17:39 to 17:44 CST) | 2026-12-18T23:39:00Z | 2026-12-18T23:44:13Z | 5 | done: 4 of 4 pass |
+| verify-ui recheck, PR D (times from the run's own report, 17:39 to 17:44:13 CST; its start was given only to the minute) | 2026-12-18T23:39:00Z | 2026-12-18T23:44:13Z | 5 | done: 4 of 4 pass |
 | gate, PR D (on 1767783) | 2026-12-18T23:45:23Z | 2026-12-18T23:46:16Z | 0 | done: GATE GREEN |
