@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { Session } from '@/api/types';
 import { queryClient } from '@/query';
+import { forgetJustMoved } from '@/visits/just-moved';
 
 // The signed-in person. Kept in memory only: closing the app signs them out.
 
@@ -26,6 +27,7 @@ export function clearSession() {
   if (current === null) return;
   current = null;
   queryClient.clear();
+  forgetJustMoved();
   emit();
 }
 
