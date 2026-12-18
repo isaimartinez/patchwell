@@ -2,6 +2,8 @@
 
 Branch `feat/15-move-api` at `dfbf220`, run on 2026-12-18T03:41:33Z (`America/Mexico_City` is the seeded property's zone, where it was still December 17). Seeded with `php artisan migrate:fresh --seed`, served with `php artisan serve --port=8015` on SQLite (port 8000 was taken by another session's server). Tokens come from the real `POST /auth/token`. Each body below is a `jq` summary of the real response, not the whole body. Dana's booked days and the events were read with `artisan tinker` between the calls. The script was kept outside the repo.
 
+The server ran with `PATCHWELL_CUSTOMER_MOVE=true` in its `.env`. After this run, the review changed two things: the switch now ships off by default until the app's picker (e1eb17e), and the move takes its days before the visit (71b3d25). The second changes only the order of two updates inside the transaction; the calls below were not run again after it, and the Pest and race runs on the final commit are in `review.md`.
+
 | Criterion | Result | Calls |
 | --- | --- | --- |
 | 1. "Change the date" lists the pro's days with room, tomorrow or later, never the current date, with labels | pass: 12 days from tomorrow, without the visit's date (23) or the day seeded full (26), each with `label` and `parts` | 1.1 to 1.5 |
