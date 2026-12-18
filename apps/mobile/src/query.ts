@@ -1,8 +1,15 @@
-import { focusManager, QueryClient } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
+import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { retryChange, retryDelay, retryRead } from '@/api/retry';
+
 export const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000 } },
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: retryRead, retryDelay },
+    mutations: { retry: retryChange, retryDelay },
+  },
 });
 
 /** Refetch when the app comes back to the front. Browsers already do this on their own. */
@@ -12,4 +19,30 @@ export function watchAppFocus() {
     focusManager.setFocused(state === 'active'),
   );
   return () => subscription.remove();
+}
+
+/**
+ * Online or not, from NetInfo on iOS and Android. On the web, React Query already listens to the
+ * browser's online and offline events. Offline, queries keep their last data and changes wait.
+ */
+export function watchOnline() {
+  if (Platform.OS === 'web') return () => {};
+  onlineManager.setEventListener((setOnline) =>
+    NetInfo.addEventListener((state) => setOnline(state.isConnected !== false)),
+  );
+  return () => {};
+}
+
+const isOnline = () => onlineManager.isOnline();
+
+export function useOnline() {
+  return useSyncExternalStore(onlineManager.subscribe, isOnline, isOnline);
+}
+
+/** "2:40 pm": when the data on screen was loaded. It is a clock time, not a visit date. */
+export function clockTime(ms: number) {
+  const time = new Date(ms);
+  const hours = time.getHours();
+  const minutes = String(time.getMinutes()).padStart(2, '0');
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
 }

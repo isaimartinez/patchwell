@@ -1,0 +1,107 @@
+import { api, ApiError, newIdempotencyKey } from '@/api/client';
+import { getSession, setSession } from '@/session';
+import { fakeApi, morgan, problem, visit } from '@/testing/fake-api';
+
+// The client adds the token and the key, reads problem+json and ends the session on a 401.
+
+it('signs in with an email and keeps the token in memory', async () => {
+  const { calls } = fakeApi({
+    'POST /auth/token': { status: 201, body: { data: { token: 'tok-1', user: morgan } } },
+  });
+
+  const session = await api.signIn('morgan@patchwell.test');
+
+  expect(calls[0]?.body).toEqual({ email: 'morgan@patchwell.test' });
+  expect(session).toEqual({ token: 'tok-1', user: morgan });
+  expect(getSession()).toEqual({ token: 'tok-1', user: morgan });
+});
+
+it('sends the token on every request after sign-in', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const { calls } = fakeApi({
+    'GET /visits': { status: 200, body: { data: [visit()], meta: { next_cursor: null } } },
+  });
+
+  await api.listVisits();
+
+  expect(calls[0]?.headers.Authorization).toBe('Bearer tok-1');
+});
+
+it('asks for the next page with the cursor the API sent', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const { calls } = fakeApi({
+    'GET /visits': { status: 200, body: { data: [], meta: { next_cursor: null } } },
+  });
+
+  await api.listVisits('abc==');
+
+  expect(calls[0]?.path).toBe('/visits?cursor=abc%3D%3D');
+});
+
+it('sends the Idempotency-Key it is given with a handoff', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const { calls } = fakeApi({ 'POST /visits/v1/handoff': { status: 201, body: { data: {} } } });
+
+  await api.requestPerson('v1', 'key-1');
+
+  expect(calls[0]?.headers['Idempotency-Key']).toBe('key-1');
+  expect(calls[0]?.body).toEqual({ reason: 'asked_for_person' });
+});
+
+it('makes a new key each time', () => {
+  const first = newIdempotencyKey();
+  const second = newIdempotencyKey();
+
+  expect(first).toMatch(/^[0-9a-f-]{36}$/);
+  expect(second).not.toBe(first);
+});
+
+it('turns problem+json into an error with its status, code and title', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  fakeApi({
+    'GET /visits/v9': problem(429, 'rate_limited', 'Too many requests', { 'retry-after': '30' }),
+  });
+
+  const error = await api.getVisit('v9').catch((e: unknown) => e);
+
+  expect(error).toBeInstanceOf(ApiError);
+  expect(error).toMatchObject({
+    status: 429,
+    code: 'rate_limited',
+    title: 'Too many requests',
+    retryAfter: 30,
+  });
+});
+
+it('keeps the current visit that a 409 sends', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const now = visit({ status: 'cancelled', notice: { code: 'cancelled', label: 'Cancelled' } });
+  fakeApi({
+    'POST /visits/v1/handoff': {
+      ...problem(409, 'visit_changed', 'This visit changed'),
+      body: { title: 'This visit changed', status: 409, code: 'visit_changed', visit: now },
+    },
+  });
+
+  const error = await api.requestPerson('v1', 'key-1').catch((e: unknown) => e);
+
+  expect(error).toMatchObject({ status: 409, code: 'visit_changed', visit: now });
+});
+
+it('ends the session on a 401', async () => {
+  setSession({ token: 'expired', user: morgan });
+  fakeApi({ 'GET /visits': problem(401, 'unauthenticated', 'Unauthenticated') });
+
+  await expect(api.listVisits()).rejects.toMatchObject({ code: 'unauthenticated' });
+  expect(getSession()).toBeNull();
+});
+
+it('signs out with DELETE and forgets the token', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const { calls } = fakeApi({ 'DELETE /auth/token': { status: 204 } });
+
+  await api.signOut();
+
+  expect(calls[0]?.method).toBe('DELETE');
+  expect(getSession()).toBeNull();
+});

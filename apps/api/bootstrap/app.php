@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Problem;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -23,10 +27,37 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // One body for every 404, so it does not tell a missing record from someone else's.
-        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
-            return $e->getStatusCode() === 404 && $request->is('api/*')
-                ? response()->json(['message' => 'Not found.'], 404)
-                : null;
+        // Errors are application/problem+json with a stable code (design, section 7, "Errors").
+        $exceptions->render(fn (AuthenticationException $e, Request $request) => $request->is('api/*')
+            ? Problem::response(401, 'unauthenticated')
+            : null);
+
+        $exceptions->render(fn (ValidationException $e, Request $request) => $request->is('api/*')
+            ? Problem::response(422, 'validation_failed', ['errors' => $e->errors()])
+            : null);
+
+        // Everything else. One body for every 404, so it does not tell a missing record from
+        // someone else's. A failure never shows its message: it is in the log, not the response.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if (! $request->is('api/*') || $e instanceof HttpResponseException) {
+                return null;
+            }
+
+            $status = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500;
+            $code = match (true) {
+                $status === 403 => 'wrong_role',
+                $status === 404 => 'not_found',
+                $status === 405 => 'method_not_allowed',
+                $status === 429 => 'rate_limited',
+                $status >= 500 => 'server_error',
+                default => 'bad_request',
+            };
+
+            /** @var array<string, string> $headers */
+            $headers = $e instanceof HttpExceptionInterface
+                ? array_intersect_key($e->getHeaders(), array_flip(['Retry-After', 'Allow']))
+                : [];
+
+            return Problem::response($status, $code, headers: $headers);
         });
     })->create();

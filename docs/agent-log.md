@@ -123,6 +123,24 @@ This is part of the output. The other three checks also named only the new failu
 
 No branch of that name exists on GitHub afterwards. The permission rules and the `.env` rule were not tried in the app, only in the run above.
 
+## 2026-12-17: "next date first" built as "oldest date first"
+
+- **What went wrong:** in #12, the API implementer sorted every visit by date ascending, past ones included. The seeded customer's list opened with a visit completed ten days earlier, and the next visit was fourth. A test asserted that order, so the test agreed with the bug.
+- **How it was caught:** the real `GET /visits` call in `verify-api` showed it, and all three reviewers flagged it on their own. The browser walk made it plain.
+- **What changed:** upcoming visits come first, then past ones. A test of an order is written from the criterion's words, not from what the code returns.
+
+## 2026-12-17: a cursor that skipped visits, hidden by a tidy test
+
+- **What went wrong:** on SQLite, the list's cursor carried the date as `2026-12-28 00:00:00` while the column holds `2026-12-28`, so a page that ended inside a day skipped the rest of that day. The test put exactly two visits on each day, so no page ever ended inside one.
+- **How it was caught:** two reviewers, by reading the code. The fixed test, with the page break inside a day, failed on the old code.
+- **What changed:** pagination tests put the page break inside a group of equal sort keys.
+
+## 2026-12-17: read-only reviewers that could still run commands
+
+- **What went wrong:** the reviewer subagents are read-only in `.claude/agents/`, but this session started before those files existed, so they ran as general-purpose agents told to stay read-only. Two of them used Bash for `grep` and `cat`. Nothing was changed.
+- **How it was caught:** the reviewers said so in their reports.
+- **What changed:** nothing in the rules. From the next session on, `dev-workflow` runs the reviewers from `.claude/agents/`, whose tool lists leave out Bash, and `evals/check.py skills` fails if one of them gains it.
+
 ## 2026-12-17: the Glass restyle
 
 - **A token file rewritten from memory dropped three exports.** `tokens.ts` was written again from scratch for Glass. It lost `veil` and `fonts.display`, and `elevation` changed shape. The tests and the gate stayed green, because nothing on `main` used them. The open app branch for ticket 12 uses all three. Caught by listing every token that branch uses before opening the pull request. The names were put back, and that branch was type-checked against the new tokens: no error came from the theme.

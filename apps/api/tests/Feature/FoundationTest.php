@@ -18,7 +18,7 @@ it('answers 401 in JSON without a token, even with no Accept header', function (
 
     $this->get('/api/v1/private')
         ->assertUnauthorized()
-        ->assertHeader('Content-Type', 'application/json')
+        ->assertHeader('Content-Type', 'application/problem+json')
         ->assertDontSee('secret');
 });
 
@@ -35,7 +35,7 @@ it('lets a user in with a bearer token', function () {
 it('answers 404 in JSON for an unknown path', function () {
     $this->get('/api/v1/nothing-here')
         ->assertNotFound()
-        ->assertHeader('Content-Type', 'application/json');
+        ->assertHeader('Content-Type', 'application/problem+json');
 });
 
 it('answers the same 404 for a missing record and for one that belongs to someone else', function () {
@@ -49,7 +49,7 @@ it('answers the same 404 for a missing record and for one that belongs to someon
     $denied = $this->get("/api/v1/people/{$other->id}")->assertNotFound();
     $missing = $this->get('/api/v1/people/999')->assertNotFound();
 
-    expect($denied->json())->toBe($missing->json())->toBe(['message' => 'Not found.']);
+    expect($denied->json())->toBe($missing->json())->toMatchArray(['status' => 404, 'code' => 'not_found']);
 });
 
 it('stops accepting a token after 30 days', function () {
