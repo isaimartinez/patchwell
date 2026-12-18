@@ -1,76 +1,94 @@
-# Visual identity: Mend
+# Visual identity: Glass
 
-Picked on 2026-12-17 from three directions. The board that shows these tokens running is [`identity.html`](identity.html). Open it in any browser; it needs no network.
+Picked on 2026-12-17 from five directions. It replaces Mend. Glass has a day theme and a night theme. The board that shows these tokens running in both themes is [`identity.html`](identity.html). Open it in any browser; it needs no network.
 
 This file covers the identity only. The product screens are in [`screens.html`](screens.html), built from these tokens.
 
 ## Idea
 
-A patch is a repair you can see and trust. The look comes from workwear: the stitched name patch on a chore coat.
+A calm, cool page under a faint blue-violet wash. The date that matters is set big, in deep ink.
 
-- **One signature: the running stitch.** It edges the name patch. Anywhere else, it means one thing: an old date was joined to a new one. Never use it as a border, a divider or decoration.
-- **Calm by default.** One brand color. Everything else is neutral, or is a status.
-- **Built for outdoors.** High contrast, large type and large targets.
+- **A floating glass layer.** Only controls and navigation float: the back capsule, the links group and the message composer. They are frosted, and content scrolls beneath them. Content itself is solid. Never put glass in the content layer.
+- **One signature: the running stitch.** It joins the old date to the new one, and only after the visit moved. It also edges the name patch. Never use it as a border, a divider or decoration. A draft from the assistant shows "to" between the dates, with no stitch.
+- **Calm by default.** One brand color, ink indigo. Everything else is a cool neutral, or is a status.
+- **Built for outdoors.** High contrast in both themes, large type, large targets.
 
-Avoid: lawn green, lime, orange or yellow buttons, bright blue, leaf or grass marks, pill-shaped buttons, and a colored stripe on the side of a card. The brands in the [product notes](../research/product-notes.md) already use them.
+Avoid: lawn green, lime, orange or yellow buttons, bright saturated blue, leaf or grass marks, pill-shaped buttons, and a colored stripe on one side of a card. The brands in the [product notes](../research/product-notes.md) already use them. Visits have a day, never an hour.
+
+### What it borrows
+
+Ideas only, never assets.
+
+| From | Idea |
+|---|---|
+| Apple HIG, Materials and Liquid Glass | A translucent layer that holds only controls and navigation, and floats above content that scrolls beneath it |
+| Material 3 Expressive | A spring with a slight overshoot for press and enter. The picked date chip morphs to a rounder shape, radius 20 to 32 |
+| Cal.com | Very large, tight numerals for the one date that matters, with almost no other color |
+| recent.design | Small, quiet monospace uppercase labels (SAT, WAS THU, NOW SAT) around the big numbers |
+| Radix Colors | Cool neutral steps with a job each: page, surface, a 3:1 control edge, and ink for fills and text |
 
 ## Wordmark
 
-- "Patchwell" in Bricolage Grotesque Bold, capital P, letter spacing -2%.
-- **Patch version:** white on `primary`, with a dashed inner edge in `stitchOnPrimary`. Use it once per screen at most.
+- "Patchwell" in Geist Bold (700), capital P.
+- **Patch version:** `onPrimary` on `primary`, radius 22, with a 2 px dashed inner edge in `stitchOnPrimary`, 7 px in from the edge. Use it once per screen at most.
 - **Plain version:** `text` or `primary`, no stitch. Use it when the patch would be under 120 px wide, because the stitch stops being readable.
 - Keep clear space around it equal to the height of the "P".
 
 ## Colors
 
-Light theme only. A dark theme is not designed.
+Two themes with the same roles. The app follows the device setting, and a person can switch.
 
-| Role | Hex | Use |
-|---|---|---|
-| `background` | `#EDEFEA` | Page |
-| `surface` | `#FFFFFF` | Cards, inputs, chips |
-| `text` | `#231A2C` | Main text |
-| `textMuted` | `#5A5164` | Secondary text |
-| `primary` | `#4A2A6A` | Main action, picked date, stitch |
-| `primaryPressed` | `#371D52` | Main action while pressed |
-| `onPrimary` | `#FFFFFF` | Text on `primary` |
-| `primarySoft` | `#E7E0F0` | Quiet highlight, pressed secondary button |
-| `stitchOnPrimary` | `#CDBCE0` | Stitch on the patch |
-| `border` | `#857C90` | Edge of anything you can tap or type in |
-| `divider` | `#D3D6CF` | Decorative lines only, never the edge of a control |
-| `disabled` | `#DFE1DB` | Fill of unavailable controls |
-| `success` / `successSoft` | `#1C5F4C` / `#DCEBE5` | Confirmed |
-| `warning` / `warningSoft` | `#6F4A00` / `#F7E8C6` | Waiting for someone |
-| `error` / `errorSoft` | `#9C2230` / `#F9E0E1` | Not done, or needs a fix |
-| `focus` | `#1D5FD1` | Focus ring only: 3 px, 3 px away from the control |
+| Role | Day | Night | Use |
+|---|---|---|---|
+| `background` | `#EEF0F6` | `#10121C` | Page, under a faint wash |
+| `surface` | `#FFFFFF` | `#1A1D2B` | Cards, inputs, chips |
+| `text` | `#151829` | `#ECEEF7` | Main text |
+| `textMuted` | `#4A5068` | `#A7ACC2` | Secondary text, mono labels |
+| `primary` | `#2B2A66` | `#C3C2FF` | Main action, picked date, the new date, stitch |
+| `primaryPressed` | `#1E1D4D` | `#ADACF5` | Main action while pressed |
+| `onPrimary` | `#FFFFFF` | `#14142E` | Text on `primary` |
+| `primarySoft` | `#E5E5F5` | `#26264A` | The proposed date, your own messages, pressed secondary button |
+| `stitchOnPrimary` | `#B4B3E4` | `#4B4A9E` | Stitch on the patch |
+| `border` | `#6C7290` | `#7D83A0` | Edge of anything you can tap or type in |
+| `divider` | `#D9DCE6` | `#2A2E3E` | Lines between rows, loading blocks. Never the edge of a control |
+| `disabled` | `#E2E4EB` | `#2A2D3B` | Fill of unavailable controls |
+| `success` | `#17604B` | `#86D8B4` | Confirmed |
+| `successSoft` | `#DCEEE6` | `#13302A` | Behind a success label |
+| `warning` | `#694600` | `#EAC37C` | Waiting for someone |
+| `warningSoft` | `#F5E9CC` | `#33280F` | Behind a warning label |
+| `error` | `#9E1F36` | `#FF9EAD` | Not done, or needs a fix |
+| `errorSoft` | `#F9E2E6` | `#3B1B24` | Behind an error label |
+| `focus` | `#0B6A80` | `#8FD3EE` | Focus ring only: 3 px, 3 px away from the control |
 
 ### Measured contrast
 
-Computed with the WCAG 2.x formula and rounded down. The board computes them again from its own colors.
+Computed with the WCAG 2.x formula and rounded down, from the hex values above. All 21 pairs pass in both themes. The board computes them again from its own colors.
 
-| Pair | Ratio | Needs |
-|---|---|---|
-| `text` on `background` | 14.44 | 4.5 |
-| `text` on `surface` | 16.72 | 4.5 |
-| `text` on `primarySoft` | 12.99 | 4.5 |
-| `textMuted` on `background` | 6.48 | 4.5 |
-| `textMuted` on `surface` | 7.51 | 4.5 |
-| `textMuted` on `disabled` | 5.69 | 4.5 |
-| `onPrimary` on `primary` | 11.47 | 4.5 |
-| `onPrimary` on `primaryPressed` | 14.38 | 4.5 |
-| `primary` on `background` | 9.90 | 4.5 |
-| `primary` on `surface` | 11.47 | 4.5 |
-| `primary` on `primarySoft` | 8.91 | 4.5 |
-| `success` on `successSoft` | 6.11 | 4.5 |
-| `warning` on `warningSoft` | 6.51 | 4.5 |
-| `error` on `errorSoft` | 6.24 | 4.5 |
-| `error` on `surface` | 7.82 | 4.5 |
-| `error` on `background` | 6.75 | 4.5 |
-| `border` on `surface` | 3.97 | 3 |
-| `border` on `background` | 3.43 | 3 |
-| `stitchOnPrimary` on `primary` | 6.48 | 3 |
-| `focus` on `surface` | 5.81 | 3 |
-| `focus` on `background` | 5.02 | 3 |
+| Pair | Day | Night | Needs |
+|---|---|---|---|
+| `text` on `background` | 15.42 | 16.11 | 4.5 |
+| `text` on `surface` | 17.57 | 14.45 | 4.5 |
+| `text` on `primarySoft` | 14.11 | 12.43 | 4.5 |
+| `textMuted` on `background` | 6.98 | 8.28 | 4.5 |
+| `textMuted` on `surface` | 7.95 | 7.43 | 4.5 |
+| `textMuted` on `disabled` | 6.26 | 6.06 | 4.5 |
+| `onPrimary` on `primary` | 12.91 | 10.67 | 4.5 |
+| `onPrimary` on `primaryPressed` | 15.69 | 8.54 | 4.5 |
+| `primary` on `background` | 11.33 | 11.09 | 4.5 |
+| `primary` on `surface` | 12.91 | 9.94 | 4.5 |
+| `primary` on `primarySoft` | 10.36 | 8.55 | 4.5 |
+| `success` on `successSoft` | 6.19 | 8.42 | 4.5 |
+| `warning` on `warningSoft` | 7.02 | 8.67 | 4.5 |
+| `error` on `errorSoft` | 6.30 | 7.85 | 4.5 |
+| `error` on `surface` | 7.76 | 8.56 | 4.5 |
+| `error` on `background` | 6.81 | 9.54 | 4.5 |
+| `border` on `surface` | 4.72 | 4.48 | 3 |
+| `border` on `background` | 4.14 | 4.99 | 3 |
+| `stitchOnPrimary` on `primary` | 6.46 | 4.50 | 3 |
+| `focus` on `surface` | 6.19 | 10.13 | 3 |
+| `focus` on `background` | 5.44 | 11.30 | 3 |
+
+Glass sits over moving content, so its contrast changes with what is under it. Text on glass uses `primary` or `text`, and the glass fill keeps it readable. That is not measured.
 
 ### Status is never color alone
 
@@ -82,45 +100,77 @@ Computed with the WCAG 2.x formula and rounded down. The board computes them aga
 
 A picked date shows a check and the word "Picked". A taken date says "Taken".
 
+## Glass layer
+
+Three parts float, and nothing else:
+
+| Part | Shape |
+|---|---|
+| Back capsule | 48 tall, radius 18 |
+| Links group | Rows 56 tall, radius 24 |
+| Message composer | A tray with radius 26 and 8 px padding around inputs with radius 18, so the corners are concentric |
+
+| Value | Day | Night |
+|---|---|---|
+| Fill | white at 62%, `rgb(255 255 255 / .62)` | `rgb(30 33 48 / .66)` |
+| Edge | 1 px, white at 90% | 1 px, white at 10% |
+| Blur | 24, saturate 170% | 24, saturate 170% |
+| Shadow | Inner top highlight white at 95%, `0 1px 2px` ink at 6%, `0 12px 32px -12px` `#2B2A66` at 30% | Inner top highlight white at 8%, `0 1px 2px` black at 30%, `0 12px 32px -12px` black at 60% |
+
+- **iOS:** `BlurView` from `expo-blur` (UIVisualEffect, or UIGlassEffect where the OS has it). Tint `light` by day and `dark` by night, intensity about 60.
+- **Android, or Reduce Transparency on:** no blur. Use a solid `surface` with a `divider` edge and elevation 3.
+- **Web:** `backdrop-filter`. Without it, `@supports` falls back to solid `surface`.
+- **Under the top bar:** a fade from `background` to transparent, so content does not collide with the back capsule. On web it uses `color-mix`; natively it is a `LinearGradient`.
+- **The wash:** the page has a faint blue-violet wash, two soft radial gradients over `background`. It is dimmer by night. The board draws it in CSS; the native version is not decided.
+
 ## Typography
 
 Both families use the SIL Open Font License 1.1 and have an Expo package for iOS, Android and web.
 
-| Family | Package | Weights to load |
-|---|---|---|
-| Bricolage Grotesque | `@expo-google-fonts/bricolage-grotesque` | `BricolageGrotesque_700Bold` |
-| Atkinson Hyperlegible Next | `@expo-google-fonts/atkinson-hyperlegible-next` | `AtkinsonHyperlegibleNext_400Regular`, `_600SemiBold`, `_700Bold` |
+| Family | Package | Weights to load | Use |
+|---|---|---|---|
+| Geist | `@expo-google-fonts/geist` | `Geist_400Regular`, `Geist_600SemiBold`, `Geist_700Bold` | Display and body |
+| Geist Mono | `@expo-google-fonts/geist-mono` | `GeistMono_500Medium` | Small uppercase labels: weekday, WAS and NOW, "to" |
 
-Bricolage is for headings and date numbers, at 22 px or larger. Atkinson is for everything else. It was drawn for readers with low vision, and its zero has a slash.
+Letter spacing is given in em, with the value in points for React Native in brackets. Nothing is under 15 px.
 
 | Token | Font | Size / line | Letter spacing | Use |
 |---|---|---|---|---|
-| `display` | Bricolage 700 | 36 / 40 | -0.7 | One per screen at most |
-| `title` | Bricolage 700 | 28 / 32 | -0.5 | Screen title |
-| `heading` | Bricolage 700 | 22 / 28 | -0.3 | Card title |
-| `dateNumber` | Bricolage 700 | 36 / 36 | -0.7 | Day number in a date chip |
-| `body` | Atkinson 400 | 17 / 26 | 0 | Default text |
-| `bodyStrong` | Atkinson 700 | 17 / 26 | 0 | Emphasis inside text |
-| `button` | Atkinson 600 | 18 / 24 | 0 | Buttons |
-| `label` | Atkinson 600 | 16 / 20 | 0 | Field labels, status labels |
-| `small` | Atkinson 400 | 15 / 22 | 0 | Secondary text. Nothing goes smaller |
+| `display` | Geist 700 | 40 / 44 | -0.035em (-1.4) | One per screen at most |
+| `title` | Geist 700 | 26 / 31 | -0.025em (-0.65) | Screen title, balanced lines |
+| `heading` | Geist 600 | 21 / 26 | -0.015em (-0.3) | Card title |
+| `dateNumber` | Geist 700 | 60 / 60 | -0.045em (-2.7) | Day number in a date chip |
+| `dateCard` | Geist 700 | 48 / 48 | -0.04em (-1.9) | Day numbers in the "Change ready" card |
+| `dateHero` | Geist 700 | 76 / 72 | -0.05em (-3.8) | The new date after a visit moved |
+| `body` | Geist 400 | 17 / 26 | 0 | Default text |
+| `bodyStrong` | Geist 700 | 17 / 26 | 0 | Emphasis inside text |
+| `button` | Geist 600 | 17 / 24 | 0 | Buttons and links |
+| `label` | Geist 600 | 16 / 20 | 0 | Field labels, status tags |
+| `small` | Geist 400 | 15 / 22 | 0 | Secondary text. Nothing goes smaller |
+| `monoLabel` | Geist Mono 500 | 15 / 20 | +0.05em (0.75) | Weekday, WAS and NOW, "to". Uppercase |
 
-Sentence case everywhere, buttons included. Let text grow with the OS text size setting.
+Sentence case everywhere, buttons included. Only `monoLabel` is uppercase, and it is never a sentence. Let text grow with the OS text size setting.
 
 ## Spacing, size, radius and elevation
 
 | Group | Tokens |
 |---|---|
 | Spacing | `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `2xl` 32, `3xl` 48 |
-| Touch targets | 48 minimum, 56 for buttons and inputs, 104 tall for date chips. At least 8 between targets |
-| Radius | `sm` 6 for labels, `md` 12 for controls, `lg` 16 for cards, `patch` 20 for the name patch |
-| Border | 1.5 for controls, 2 for secondary buttons and errors |
+| Touch targets | 48 minimum, 56 for buttons and inputs, 132 tall for date chips. At least 8 between targets |
+| Radius | `sm` 10 for tags, `md` 16 for buttons (never a full pill) and the stitch inside the patch, `input` 18 for inputs and the back capsule, `chip` 20 (`picked` 32), `patch` 22, `lg` 24 for cards, `tray` 26 for the composer, `newDate` 28, `sheet` 32 at the top corners. `sm`, `md`, `lg` and `patch` keep their Phase 1 names |
+| Border | 1.5 for controls. 2 in `primary` for the proposed date. Cards have no outline |
 
-| Elevation | Value | Use |
-|---|---|---|
-| `flat` | none | Everything by default |
-| `card` | `0 1px 0 rgba(35,26,44,0.10), 0 6px 18px -8px rgba(35,26,44,0.22)` | A card that asks for an answer |
-| `sheet` | `0 -2px 24px rgba(35,26,44,0.24)` | Bottom sheets and dialogs |
+Solid cards are separated by tone and a soft shadow, not by an outline. By day the shadows are tinted with ink. By night they are black, and cards get a faint inner top highlight instead.
+
+| Elevation | Day | Night | Use |
+|---|---|---|---|
+| `flat` | none | none | Everything not listed below |
+| `card` | `0 1px 2px rgb(21 24 41 / .06), 0 10px 28px -14px rgb(43 42 102 / .26)` | `inset 0 1px 0 rgb(255 255 255 / .04), 0 10px 28px -14px rgb(0 0 0 / .7)` | Cards and date chips |
+| `cardAsk` | `0 1px 2px rgb(21 24 41 / .07), 0 22px 44px -18px rgb(43 42 102 / .38)` | `inset 0 1px 0 rgb(255 255 255 / .06), 0 22px 44px -18px rgb(0 0 0 / .8)` | The card that asks for an answer |
+| `sheet` | `0 -10px 40px rgb(21 24 41 / .2)` | `0 -10px 40px rgb(0 0 0 / .55)` | Bottom sheets and dialogs |
+| `scrim` | `rgb(21 24 41 / .42)` | `rgb(0 0 0 / .6)` | Behind a sheet |
+
+Natively, shadows map to `shadowColor` `#2B2A66` by day and `#000000` by night, with opacity 0.25 to 0.6 on iOS, and to elevation 2 to 6 on Android.
 
 ## Motion
 
@@ -165,21 +215,37 @@ export const reducedFade = {
 } as const satisfies WithTimingConfig;
 ```
 
+The boards are plain HTML. identity.html samples the `motion.ts` springs into a CSS `linear()` curve. screens.html stands in for them with a curve that overshoots a little, `cubic-bezier(.25, 1.15, .4, 1)`. Where a board and `motion.ts` differ, `motion.ts` wins.
+
 ### What each moment does
 
 | Moment | Normal | Reduced motion |
 |---|---|---|
-| Press a button or card | Scales to 0.97 in `quick`, returns with `spring.press`. Color changes at once | Color changes at once. No scale |
+| Press a button, chip or the back capsule | Scales to 0.97 (the back capsule to 0.96) in `quick`, returns with `spring.press`. Color changes at once | Color changes with `reducedFade`. No scale |
 | Card or list item enters | Fades in and rises 8 px. `enter`, `easing.enter` | Fades in. `reducedFade` |
 | Card or list item leaves | Fades out. `quick`, `easing.exit` | Fades out. `reducedFade` |
-| Pick a date | Fill changes in `state`. The check grows from 0.6 with `spring.settle` | The picked look fades in. `reducedFade` |
+| Pick a date | The chip fills in `state` and its radius morphs from 20 to 32 with `spring.settle`. The check grows from 0.6 with `spring.settle` | The picked look fades in. No morph. `reducedFade` |
 | Status changes | The new label fades in. `state`, `easing.standard` | Same, with `reducedFade` |
 | Error appears | Message fades in and drops 4 px. `state`, `easing.enter`. No shaking | Message fades in. `reducedFade` |
-| Visit moved | The stitch draws from the old date to the new one in `state`. The new date fills in `quick`, starting at 150. Total `confirm` | The stitch is already drawn. The new date fades in. `reducedFade` |
-| Loading | Still placeholder blocks in `divider`, no pulse. Content fades in over `quick` | Same, with `reducedFade` |
+| Visit moved | The stitch draws left to right, from the old date to the new one, in `state`. The new date fills in `quick`, starting at 150. Total `confirm` | The stitch is already drawn. The new date fades in. `reducedFade` |
+| Loading | Still placeholder blocks in `divider`, radius 8, no pulse. Content fades in over `quick` | Same, with `reducedFade` |
+| Glass layers | They stay in place while content scrolls beneath. Their blur never animates | Same |
 
 - **The stitch plays only after the API returns the moved visit.** It is the visual form of "a success message needs proof".
+- **The stitch:** 8 px dashes with 6 px gaps, 3 px thick, in `primary`, held between two solid 8 px dots, one at each end.
 - **Haptics** (iOS and Android): selection when picking a date, success with the stitch, error when a change fails.
+
+## Dark theme notes
+
+- The app follows the device setting. The boards also let you pick day or night by hand.
+- In the app today: `src/theme/tokens.ts` has both palettes, and `useTheme()` in `src/theme/use-theme.ts` returns the one in use. Night stays off (`followDeviceTheme = false`, and `"userInterfaceStyle": "light"` in `app.json`) until every screen reads its colors from `useTheme()` instead of the static `colors`. Turning it on is those two lines. `expo-blur` is not installed yet; the first screen with a floating control adds it.
+- Night is designed, not inverted. Every pair above was measured in both themes.
+- `primary` becomes a light lavender, `#C3C2FF`, with dark text on it (`onPrimary` `#14142E`). The main button, the picked chip and the new date are light fills with dark text.
+- Surfaces are lighter than the page, so tone does the work that shadows do by day.
+- Shadows become black, and cards get a faint white highlight along the top edge.
+- Glass becomes dark: a dark fill at 66% with a 10% white edge, and the iOS blur uses the `dark` tint.
+- Status colors become light text on dark soft fills.
+- The patch keeps its stitch, now in `#4B4A9E` on the light `primary`.
 
 ## Voice
 
@@ -227,6 +293,8 @@ It sounds like the rest of the app. It does not pretend to be a person.
 
 ## Not verified
 
-- Reading this in real sunlight, or using it one-handed outdoors. Contrast is measured, sunlight is not.
-- Fonts, shadows, springs and haptics on iOS, Android or Expo web. The board is plain HTML, and `motion.ts` has only been type-checked.
+- Reading either theme in real sunlight, or using it one-handed outdoors. Contrast is measured, sunlight is not.
+- Text contrast on glass, which depends on the content beneath it.
+- Blur performance on low-end Android. The plan there is a solid surface, and that is not tested either.
+- Both themes on real iOS and Android devices: fonts, blur, shadows, springs and haptics. The boards are plain HTML, and `motion.ts` has only been type-checked.
 - Simulation of color blindness. Every status has an icon and a word, so it should hold.

@@ -140,3 +140,9 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **What went wrong:** the reviewer subagents are read-only in `.claude/agents/`, but this session started before those files existed, so they ran as general-purpose agents told to stay read-only. Two of them used Bash for `grep` and `cat`. Nothing was changed.
 - **How it was caught:** the reviewers said so in their reports.
 - **What changed:** nothing in the rules. From the next session on, `dev-workflow` runs the reviewers from `.claude/agents/`, whose tool lists leave out Bash, and `evals/check.py skills` fails if one of them gains it.
+
+## 2026-12-17: the Glass restyle
+
+- **A token file rewritten from memory dropped three exports.** `tokens.ts` was written again from scratch for Glass. It lost `veil` and `fonts.display`, and `elevation` changed shape. The tests and the gate stayed green, because nothing on `main` used them. The open app branch for ticket 12 uses all three. Caught by listing every token that branch uses before opening the pull request. The names were put back, and that branch was type-checked against the new tokens: no error came from the theme.
+- **An edit that changed nothing was taken as done.** A `sed` meant to set the board's enter duration to 240 ms matched no text, so `screens.html` shipped 260 ms while `motion.ts` says 240. The review agent caught it. Lesson: after a scripted edit, check that the new text is there.
+- **A discard was chained after a test.** To see a check fail, a command broke a file on purpose and then restored it with `git checkout`. That would also have thrown away the uncommitted Glass edits in the same file. The permission check stopped it. The file was restored from a copy instead.
