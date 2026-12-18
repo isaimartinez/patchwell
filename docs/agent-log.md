@@ -209,3 +209,9 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why the tests missed it:** the gate runs in a checkout with no `.env`, so every run used the defaults in `config/`.
 - **How it was caught:** verify-api for #16 wrote a local `.env` with the switch on, and the Pest run after it failed.
 - **What changed:** `phpunit.xml` pins the assistant's switch, the handshake's switch, the model and an empty `ANTHROPIC_API_KEY`. Lesson: every setting a test depends on is pinned in `phpunit.xml`, so a local `.env` cannot change a test's result.
+
+## 2026-12-18: #16, a brand name in a code comment
+
+- **What went wrong:** after merging #14, the assistant's instructions were changed to name the customer's brand, and the new comment above that line gave an example with the brand's name. The brand scan from #14 refuses any brand value in `apps/api/app`, comments included, and PR #37's repo checks failed.
+- **Why it was missed:** the branch was merged with a `main` that did not have the brand scan yet (#36 merged later), so the local gate did not run it. CI checks the pull request merged with the newest `main`.
+- **What changed:** the comment no longer names a brand, and the branch was merged with the newest `main`, whose local gate runs the scan. Lesson: fetch and merge `main` right before pushing a branch that touches what another ticket is changing at the same time.
