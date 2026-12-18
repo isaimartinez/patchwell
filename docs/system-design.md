@@ -416,7 +416,7 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 - Otherwise, when `change_date` is allowed, it is the pro's days with room, tomorrow or later in the property's zone, never the visit's date (rules 2 and 10). The list can be empty.
 - Otherwise the answer is 409 `visit_not_movable` with the visit.
 
-`POST /visits/{visit}/move` takes `{ "option_id" }`, one id from that list, and an `Idempotency-Key`. A `pd_` id moves the visit in one transaction: the version goes up first, then the new day is taken only if it still has room and the old day is released, in id order (rule 12). The window becomes that day, `last_move` is set with `by: "customer"` and no reason, and the answer is the moved visit. A `po_` id of the visit's proposal runs the same accept as `POST /proposals/{proposal}/accept`. A day that filled up, a `pd_` id while a proposal is open, or any id this visit was not offered is 409 `option_unavailable`. Past the cutoff, with no pro or in a final state it is 409 `visit_not_movable`.
+`POST /visits/{visit}/move` takes `{ "option_id" }`, one id from that list, and an `Idempotency-Key`. A `pd_` id moves the visit in one transaction: the new day is taken only if it still has room and the old day is released, in id order, then the version goes up (rule 12). Days before the visit is the order every change takes them in, so two changes never wait on each other in a circle. The window becomes that day, `last_move` is set with `by: "customer"` and no reason, and the answer is the moved visit. A `po_` id of the visit's proposal runs the same accept as `POST /proposals/{proposal}/accept`. A day that filled up, a `pd_` id while a proposal is open, or any id this visit was not offered is 409 `option_unavailable`; rule 11 is checked first, so it wins over every other reason. When "Change the date" is not allowed for any other reason (past the cutoff, no pro, a final state, the date passed, a late proposal waiting for #18, the flag off) both endpoints answer 409 `visit_not_movable`; the visit in the answer says which, through `blocked_actions` and `notice`. A move that loses the visit's version to another change is 409 `visit_changed`, and a `po_` id answers what accept answers, such as 409 `proposal_closed`.
 
 In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`. #17 opens them to the pro, with `reason` and `note` on the move. The assistant's confirm (#16) runs the same move with `via: "assistant"`. `change_date` is allowed in rows 1, 3, 4, 6, 9 and 10 when nothing else blocks it.
 
@@ -446,7 +446,7 @@ In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`.
 | 409 | `approval_required` | A pro tries to move outside the window without a proposal |
 | 409 | `option_unavailable` | The day filled up or is not valid for this visit |
 | 409 | `visit_changed` | The visit or its proposal changed after the draft was made, or during this request |
-| 409 | `visit_not_movable` | No pro, final state, or past the cutoff |
+| 409 | `visit_not_movable` | No pro, final state, past the cutoff, the date passed, a late proposal waiting for #18, or the change is switched off |
 | 409 | `draft_closed` | Draft confirmed, discarded or past its 15 minutes |
 | 405 | `method_not_allowed` | The path exists, the method does not |
 | 422 | `validation_failed` | Bad input |
@@ -667,7 +667,7 @@ The metric is one SQL query over this table, added in the last ticket. Demo numb
 
 ## 13. Rollout
 
-**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable`, while answering a proposal never checks it. Each has a switch that turns it off for everyone at once.
+**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable` (`option_unavailable` while a proposal is open), while answering a proposal never checks it. Its switch is off by default until the app's picker ships. Each has a switch that turns it off for everyone at once.
 
 | Step | Who | Move on when |
 | --- | --- | --- |
