@@ -158,3 +158,35 @@ it('takes no deadlock when the move goes to a day the pro is offering at that mo
             ->and($this->scene->booked())->toBe([$visitDay => 1, $shared => 1, $other => 1]);
     }
 });
+
+it('lets exactly one of the pro\'s move inside the window and the customer\'s move win, and the other gets 409 visit_changed', function () {
+    // #17. Both release the visit's old day, which only this visit books, so the loser waits on
+    // that row and then finds nothing to give back. It must answer 409 visit_changed, not a 500.
+    [$visitDay, $inside, $customerDay] = [($this->date)(5), ($this->date)(6), ($this->date)(9)];
+    $scene = ProposalScene::make($visitDay, $inside);
+    $visit = $scene->fresh()->load(['customer', 'pro']);
+
+    $sent = RaceProcesses::startTogether([
+        'pro' => [
+            'race:request', 'POST', "/api/v1/visits/{$visit->id}/move",
+            $visit->pro->createToken('race')->plainTextToken,
+            (string) Str::uuid(),
+            (string) json_encode(['option_id' => 'pd_'.$scene->days[$inside]->id, 'reason' => 'weather', 'note' => null]),
+            '--hold-before-commit=2',
+        ],
+        'customer' => moveRequest($visit, $scene->days[$customerDay]->id),
+    ], ['PATCHWELL_PRO_MOVE' => 'true']);
+
+    $outcomes = collect($sent)->map(fn (array $answer) => $answer['status'] === 200 ? 'ok' : "{$answer['status']} {$answer['code']}")->all();
+    expect(collect($outcomes)->sort()->values()->all())->toBe(['409 visit_changed', 'ok']);
+
+    $winner = array_search('ok', $outcomes, true);
+    $fresh = $scene->fresh();
+    expect($fresh->version)->toBe(2)
+        ->and($fresh->scheduled_date->toDateString())->toBe($winner === 'pro' ? $inside : $customerDay)
+        ->and($fresh->last_move['by'] ?? null)->toBe($winner)
+        ->and($scene->booked())->toBe([$winner === 'pro' ? $inside : $customerDay => 1])
+        ->and(movedEvents())->toBe(1)
+        ->and(IdempotencyKey::query()->count())->toBe(1)
+        ->and(DB::table('notifications')->count())->toBe($winner === 'pro' ? 1 : 0);
+});
