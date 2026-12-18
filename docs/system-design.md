@@ -230,7 +230,7 @@ erDiagram
         date scheduled_date
         date window_start
         date window_end
-        json last_move "from, by, reason, note, at"
+        json last_move "from, to, by, reason, note, inside_window, at"
         int version
         timestamp completed_at
     }
@@ -454,10 +454,10 @@ In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`.
   - After two proposals by this pro on the visit, withdrawn ones included (row 11), `propose_dates` is blocked with `proposal_limit_reached`.
   - Rows 12 and 13, and a late proposal waiting for #18, list nothing.
 - **`move-options`** lists the pro's days with room, tomorrow or later in the property's zone, up to 14 days after the visit's date, never its date, each with `inside_window` (rule 6). Days outside the window are listed only while `propose_dates` is allowed. When neither action is allowed, the answer is 409 `visit_not_movable` with the visit.
-- **Reasons.** For both sides the answer carries `meta.reasons`, the fixed list with its labels, so the app types none.
+- **Reasons.** For both sides the answer carries `meta.reasons`, the fixed list as `{ "code", "label", "note_required" }`, so the app types none of them and does not know that `other` needs a note.
 - **The move.** `POST /visits/{visit}/move` takes `{ "option_id", "reason", "note" }`. `reason` comes from the fixed list. `note` has at most 280 characters and is required with `other` (rule 5); either broken is 422 `validation_failed`. A customer's `reason` and `note` are ignored.
-  - A day inside the window moves the visit at once in one transaction (rule 3): days in id order, then the version. The window stays as it was, `pro_tried_at` is set, `original_date` stays, and `last_move` has `by: "pro"`, the reason and the note.
-  - A day outside the window is 409 `approval_required` (rule 4), and a `po_` id is 409 `option_unavailable`.
+  - A day inside the window moves the visit at once in one transaction (rule 3): days in id order, then the version. The window stays as it was, `pro_tried_at` is set if this is the pro's first attempt, `original_date` stays, and `last_move` has `by: "pro"`, the reason and the note.
+  - A day outside the window is 409 `approval_required` while `propose_dates` is allowed (rule 4). In row 11 or with the handshake off, the pro's list has no such day, so it is 409 `option_unavailable`, as any id the visit was not offered. A `po_` id is 409 `option_unavailable`.
   - The customer is told with a notification. Once `pro_tried_at` is set, a customer's later move leaves `original_date` as it is.
 
 **Notifications (added in #17).** `GET /notifications` answers `{ "data": [{ "id", "code", "title", "body", "visit_id", "created_at" }], "meta": { "next_cursor" } }`. The server writes `title` and `body` when the notice is made, so a released pro can read it after losing the visit. Each change queues its notice after its commit, so a change that rolls back tells nobody. Notices are kept in Laravel's `notifications` table and written to the log. They have no read state.

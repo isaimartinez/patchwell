@@ -6,7 +6,7 @@ Status: approved by the owner on 2026-12-18 ("Approved, four PRs"): API A, API B
 The pro gets their side of the handshake on the endpoints that already exist. `move-options` lists the pro's days with room for 14 days, marked inside or outside the customer's window. `move` takes a `reason` and a `note` from the pro, applies at once inside the window, and answers 409 `approval_required` outside it. `POST /visits/{visit}/proposals` puts the existing `ProposeDates` Action behind an endpoint. A new `WithdrawProposal` Action releases the held days. `VisitActions` gains the three pro actions with their blocked reasons. A stored notification, written after commit, tells each side what the other did, and `GET /notifications` lists it. The app gets a "When can you come?" picker, "Dates sent", "I can make … after all", rows 3, 6, 9 and 11, and notices at the top of the list. Everything pro-facing stays behind a new `pro-move` flag, which is off until the last PR. The work ships as four PRs, split where the ticket says: the move inside the window, then the proposal, for the API and then for the app.
 
 ## Unknowns
-- **Shape of `GET /notifications`.** The design names the endpoint and gives no shape. Assumption: `{ "data": [ { "id", "code", "title", "body", "visit_id", "created_at" } ], "next_cursor" }`, newest first, 20 per page, with the same cursor style as `GET /visits`. The server writes `title` and `body` when the notice is made. Codes:
+- **Shape of `GET /notifications`.** The design names the endpoint and gives no shape. Assumption: `{ "data": [ { "id", "code", "title", "body", "visit_id", "created_at" } ], "meta": { "next_cursor" } }`, newest first, 20 per page, with the same cursor style as `GET /visits`. The server writes `title` and `body` when the notice is made. Codes:
   - `dates_offered` and `moved_by_pro` go to the customer;
   - `pro_kept_date` goes to the customer;
   - `customer_picked` and `customer_declined` go to the pro.
@@ -109,7 +109,7 @@ The pro gets their side of the handshake on the endpoints that already exist. `m
 9. **API (PR B): races on PostgreSQL.**
    - The customer's move against `ProposeDates` exists and runs again.
    - New: the pro's withdraw against the customer's accept, where exactly one wins, the days stay correct, and one event is written.
-   - New: the pro's move inside the window against the customer's move, where exactly one wins.
+   - New: the pro's move inside the window against the customer's move, where exactly one wins. Moved to PR A during its review, with the fix it needed (see `docs/evidence/17/review-a.md`).
 
    Files: `apps/api/tests/Race/WithdrawRaceTest.php` (new), `apps/api/tests/Race/MoveRaceTest.php`, `apps/api/tests/Support/RaceCommand.php`. Tests first: the races themselves, seen failing with the status guard and the version condition removed. Criteria: 8.
 10. **Mobile (PR C): client, notices and the move inside the window.**
