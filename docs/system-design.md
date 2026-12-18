@@ -226,6 +226,7 @@ erDiagram
         bigint property_id FK
         string status
         date original_date "follows the visit until the pro's first attempt, then stays"
+        timestamp pro_tried_at "the pro's first move or proposal, added in #17"
         date scheduled_date
         date window_start
         date window_end
@@ -418,7 +419,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 }
 ```
 
-`pro` and `customer` are `{ "name", "first_name" }`, so the app never splits a name. `last_move` is `null` or `{ "from": { "date", "label" }, "to": { "date", "label" }, "by": "customer" | "pro", "reason": { "code", "label" } | null, "note" | null, "at" }`. An accepted proposal sets it with `by: "customer"` and the proposal's reason and note.
+`pro` and `customer` are `{ "name", "first_name" }`, so the app never splits a name. `last_move` is `null` or `{ "from": { "date", "label" }, "to": { "date", "label" }, "by": "customer" | "pro", "reason": { "code", "label" } | null, "note" | null, "inside_window", "at" }`. An accepted proposal sets it with `by: "customer"` and the proposal's reason and note. `inside_window` (added in #17) is true when the new date was inside the window the visit had before the move; a pro's move is always inside it.
 
 With a pending proposal in time, the customer gets `accept_proposal`, `decline_proposal` and `request_person`, `change_date` is blocked with `proposal_open` ("Answer Sam’s dates first"), and the notice is `answer_needed`: "Waiting for you" for the customer, "Waiting for Morgan" for the pro. After a decline the visit is `needs_pro`, its pro can no longer read it, the customer's notice is `looking_for_pro` ("You asked for another pro. Thursday, December 24 stays booked while we look for one."), and the customer's `change_date` is blocked with `looking_for_pro` ("We’re looking for another pro. You can change the date once one takes the visit."). A pending proposal past `expires_at` lists neither answer, nor `change_date`, until #18 expires it, so a move cannot leave its days held (#15).
 
@@ -445,6 +446,29 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 `POST /visits/{visit}/move` takes `{ "option_id" }`, one id from that list, and an `Idempotency-Key`. A `pd_` id moves the visit in one transaction: the new day is taken only if it still has room and the old day is released, in id order, then the version goes up (rule 12). Days before the visit is the order every change takes them in, so two changes never wait on each other in a circle. The window becomes that day, `last_move` is set with `by: "customer"` and no reason, and the answer is the moved visit. A `po_` id of the visit's proposal runs the same accept as `POST /proposals/{proposal}/accept`. A day that filled up, a `pd_` id while a proposal is open, or any id this visit was not offered is 409 `option_unavailable`; rule 11 is checked first, so it wins over every other reason. When "Change the date" is not allowed for any other reason (past the cutoff, no pro, a final state, the date passed, a late proposal waiting for #18, the flag off) both endpoints answer 409 `visit_not_movable`; the visit in the answer says which, through `blocked_actions` and `notice`. A move that loses the visit's version to another change is 409 `visit_changed`, and a `po_` id answers what accept answers, such as 409 `proposal_closed`.
 
 In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`. #17 opens them to the pro, with `reason` and `note` on the move. The assistant's confirm (#16) runs the same move with `via: "assistant"`. `change_date` is allowed in rows 1, 3, 4, 6, 9 and 10 when nothing else blocks it.
+
+**The pro's side (added in #17).** While the pro has `pro-move` (section 13), the visit's pro can use both endpoints. Otherwise the pro gets 403 `wrong_role`, as in #15.
+
+- **Actions.** The pro gets `move_inside_window`, and `propose_dates` when `reschedule-handshake` is on, until 12:00 on the visit day (rule 8). After that both are blocked with `past_cutoff`.
+  - With a proposal open (row 5), the pro gets only `withdraw_proposal`, and the other two are blocked with `proposal_open`.
+  - After two proposals by this pro on the visit, withdrawn ones included (row 11), `propose_dates` is blocked with `proposal_limit_reached`.
+  - Rows 12 and 13, and a late proposal waiting for #18, list nothing.
+- **`move-options`** lists the pro's days with room, tomorrow or later in the property's zone, up to 14 days after the visit's date, never its date, each with `inside_window` (rule 6). Days outside the window are listed only while `propose_dates` is allowed. When neither action is allowed, the answer is 409 `visit_not_movable` with the visit.
+- **Reasons.** For both sides the answer carries `meta.reasons`, the fixed list with its labels, so the app types none.
+- **The move.** `POST /visits/{visit}/move` takes `{ "option_id", "reason", "note" }`. `reason` comes from the fixed list. `note` has at most 280 characters and is required with `other` (rule 5); either broken is 422 `validation_failed`. A customer's `reason` and `note` are ignored.
+  - A day inside the window moves the visit at once in one transaction (rule 3): days in id order, then the version. The window stays as it was, `pro_tried_at` is set, `original_date` stays, and `last_move` has `by: "pro"`, the reason and the note.
+  - A day outside the window is 409 `approval_required` (rule 4), and a `po_` id is 409 `option_unavailable`.
+  - The customer is told with a notification. Once `pro_tried_at` is set, a customer's later move leaves `original_date` as it is.
+
+**Notifications (added in #17).** `GET /notifications` answers `{ "data": [{ "id", "code", "title", "body", "visit_id", "created_at" }], "meta": { "next_cursor" } }`. The server writes `title` and `body` when the notice is made, so a released pro can read it after losing the visit. Each change queues its notice after its commit, so a change that rolls back tells nobody. Notices are kept in Laravel's `notifications` table and written to the log. They have no read state.
+
+| Code | To | When |
+| --- | --- | --- |
+| `moved_by_pro` | Customer | The pro moved the visit inside the window |
+| `dates_offered` | Customer | The pro offered dates |
+| `pro_kept_date` | Customer | The pro withdrew the dates |
+| `customer_picked` | Pro | The customer picked one of the dates |
+| `customer_declined` | Pro | The customer asked for another pro, and the visit left the pro's list |
 
 | Fixed list | Values |
 | --- | --- |
@@ -695,7 +719,7 @@ The metric is one SQL query over this table, added in the last ticket. Demo numb
 
 ## 13. Rollout
 
-**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first; a visit looking for a pro has none, so there only the customer's flag decides. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable` (`option_unavailable` while a proposal is open), while answering a proposal never checks it. Each has a switch that turns it off for everyone at once. The assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, starts off, and only Patchwell's seeded customer, Morgan, has the flag, until the evals pass (step 1 below). The assistant's instructions name the customer's brand.
+**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first; a visit looking for a pro has none, so there only the customer's flag decides. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable` (`option_unavailable` while a proposal is open), while answering a proposal never checks it. `pro-move` (added in #17) is decided by the pro: off, the pro has no actions and the pro's endpoints answer 403 `wrong_role`, while the customer's answers never check it. Its switch, `PATCHWELL_PRO_MOVE`, stays off until the app's side of #17 lands. Each has a switch that turns it off for everyone at once. The assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, starts off, and only Patchwell's seeded customer, Morgan, has the flag, until the evals pass (step 1 below). The assistant's instructions name the customer's brand.
 
 | Step | Who | Move on when |
 | --- | --- | --- |
