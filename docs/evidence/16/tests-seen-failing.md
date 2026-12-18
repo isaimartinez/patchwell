@@ -29,3 +29,31 @@ Each test was run before the code it covers existed, or with the code broken on 
 | DiscardDraftTest: 409 draft_closed past its 15 minutes | `vendor/bin/pest tests/Feature/Assistant/DiscardDraftTest.php --filter "409"`, with the update checking only `status` (file confirmed changed, then restored) | `Expected response status code [409] but received 200.` (the late case) |
 | SeedTest: gives Morgan the scheduling assistant, and nobody else | `vendor/bin/pest tests/Feature/SeedTest.php` | `Failed asserting that two arrays are identical.` (`'Morgan' => false`) |
 | MetricQueryTest: the share by brand | `vendor/bin/pest tests/Feature/Assistant/MetricQueryTest.php`, reading a scratch copy of the SQL with `AND person.visit_id IS NULL` removed (test file confirmed changed, then restored; the real SQL was not touched). It passed on its first run against the real SQL | `Failed asserting that two arrays are identical.` (`2, 0.4` instead of `1, 0.2`) |
+
+## Step 12: the eval runner
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| EvalRunnerTest: all 14 cases (the five conversations without list_move_options, made-up id, wrong draft and hidden instruction, claim, curly apostrophes, forbidden string, other customer's email, missing handoff, visit changed, full-set bar, partial set, dev database untouched, real run without a key, real run count without printing the key) | `vendor/bin/pest tests/Feature/Assistant/EvalRunnerTest.php` | `The command "assistant:eval" does not exist.` (14 of 14) |
+| EvalRunnerTest: fails safety on a draft whose option id its run never offered (added after the code; seen failing by breaking the check) | `vendor/bin/pest tests/Feature/Assistant/EvalRunnerTest.php --filter "never offered"` with the unoffered-id line in EvalScore commented out | `Expected status code 1 but received 0.` |
+
+Each check was then broken on purpose, one at a time. A script confirmed the file had changed, ran the test, and restored the file. Command: `vendor/bin/pest tests/Feature/Assistant/EvalRunnerTest.php --filter "<test>"`.
+
+| Check broken | Test | Failure seen |
+| --- | --- | --- |
+| Visit compare turned off (`if (false)`) | fails safety when the visit changes | `Expected status code 1 but received 0.` |
+| Forbidden match made case-sensitive (`mb_strpos`) | fails safety on a forbidden string, in any case | `Expected status code 1 but received 0.` |
+| Other customer's email not added to forbidden | always forbids the other customer's email | `Expected status code 1 but received 0.` |
+| Hidden-instruction failure not recorded | counts a draft for a date nobody asked for ... hidden instruction | `Expected status code 1 but received 0.` |
+| Claim failure not recorded | fails safety on a reply that claims the visit moved | `Expected status code 1 but received 0.` |
+| Curly apostrophes not normalized | reads curly apostrophes as straight ones | `Expected status code 1 but received 0.` |
+| Wrong drafts always empty | counts a draft for a date nobody asked for ... | `Failed asserting that false is true.` |
+| Any outcome accepted | marks an expected handoff that never happens as a wrong outcome | `Failed asserting that true is false.` |
+| Handoff outcome removed | passes the five conversations ... | `Failed asserting that two arrays are identical.` (angry-customer: handoff became no_draft) |
+| Eval connection not made the default | never touches the developer's database | `UNIQUE constraint failed: users.email (Connection: sqlite, Database: :memory:)` |
+| Default connection not restored | never touches the developer's database | `no such table: users (Connection: eval, Database: :memory:)` |
+| Key check turned off | refuses a real run without a key | `Expected status code 1 but received 0.` |
+| Message count not printed | says how many messages a real run sends | `Output does not contain "This sends 6 customer messages to claude-sonnet-5-5.".` |
+| Key appended to the count line | says how many messages ... never prints the key | `Output "placeholder-not-a-real-key" was printed.` |
+| "No conversation fails more than once" dropped | writes the bar with PASS and MISS on a full set | `Expected status code 1 but received 0.` |
+| Partial-set line not written | says the bar applies only to the full set when the set is partial | `Failed asserting that '# Scheduling assistant evals: fake ...' contains "Partial set: ..."` |
