@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\UseViewerAddress;
 use App\Http\Problem;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // There is no login page. Without this, a request with no token and no
         // Accept header fails with a 500, because Laravel looks for a "login" route.
         $middleware->redirectGuestsTo(fn () => null);
+
+        // Behind CloudFront, the visitor's address is in a header (docs/deploy.md).
+        $middleware->prepend(UseViewerAddress::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

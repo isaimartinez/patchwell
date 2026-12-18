@@ -10,6 +10,7 @@ docs/research/private/
 node_modules/
 vendor/
 dist/
+dist-brands/
 build/
 coverage/
 .expo/
