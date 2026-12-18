@@ -49,6 +49,12 @@ final class AssistantRun
         return $this->offered[$optionId] ?? null;
     }
 
+    /** @return list<OfferedOption> every option offered so far, for the eval runner's checks */
+    public function offers(): array
+    {
+        return array_values($this->offered);
+    }
+
     public function pastDeadline(?CarbonInterface $now = null): bool
     {
         return CarbonImmutable::instance($now ?? now())->greaterThanOrEqualTo($this->deadline);
