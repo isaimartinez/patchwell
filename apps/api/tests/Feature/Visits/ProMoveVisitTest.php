@@ -205,6 +205,15 @@ it('keeps the original date when the customer moves the visit after the pro did'
         ->toMatchArray(['original_date' => '2026-12-24', 'from' => '2026-12-25', 'to' => '2026-12-27', 'initiated_by' => 'customer']);
 });
 
+it('keeps the time of the pro\'s first attempt when the pro moves the visit again', function () {
+    ($this->move)()->assertOk();
+
+    $this->travelTo('2026-12-17 19:00:00');
+    ($this->move)(['option_id' => ($this->day)('2026-12-24')])->assertOk();
+
+    expect($this->scene->fresh()->pro_tried_at?->toIso8601ZuluString())->toBe('2026-12-17T18:00:00Z');
+});
+
 it('needs a reason from the list, and a note of at most 280 characters, required for other', function (array $body, string $field) {
     ($this->move)($body)
         ->assertUnprocessable()
@@ -215,6 +224,7 @@ it('needs a reason from the list, and a note of at most 280 characters, required
 })->with([
     'no reason' => [['reason' => null], 'reason'],
     'a reason not in the list' => [['reason' => 'tired'], 'reason'],
+    'a reason that is not a string' => [['reason' => ['other']], 'reason'],
     'a note of 281 characters' => [['note' => str_repeat('a', 281)], 'note'],
     'other with no note' => [['reason' => 'other', 'note' => null], 'note'],
     'a note that is not a string' => [['note' => ['a']], 'note'],
