@@ -33,7 +33,8 @@ return [
     // has it while the switch is on.
     'flags' => [
         'reschedule_handshake' => (bool) env('PATCHWELL_RESCHEDULE_HANDSHAKE', true),
-        'customer_move' => (bool) env('PATCHWELL_CUSTOMER_MOVE', true),
+        // Off until the app can open the picker (#15, second PR); the tests turn it on.
+        'customer_move' => (bool) env('PATCHWELL_CUSTOMER_MOVE', false),
     ],
 
     // Requests per minute (section 11). Reads and changes are per user, login per email and IP.
