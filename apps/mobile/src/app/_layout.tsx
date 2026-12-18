@@ -1,7 +1,7 @@
-import { AtkinsonHyperlegibleNext_400Regular } from '@expo-google-fonts/atkinson-hyperlegible-next/400Regular';
-import { AtkinsonHyperlegibleNext_600SemiBold } from '@expo-google-fonts/atkinson-hyperlegible-next/600SemiBold';
-import { AtkinsonHyperlegibleNext_700Bold } from '@expo-google-fonts/atkinson-hyperlegible-next/700Bold';
-import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
+import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
+import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold';
+import { Geist_700Bold } from '@expo-google-fonts/geist/700Bold';
+import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono/500Medium';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -11,16 +11,17 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { queryClient, watchAppFocus } from '@/query';
-import { colors } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const { scheme, colors } = useTheme();
   const [loaded, error] = useFonts({
-    AtkinsonHyperlegibleNext_400Regular,
-    AtkinsonHyperlegibleNext_600SemiBold,
-    AtkinsonHyperlegibleNext_700Bold,
-    BricolageGrotesque_700Bold,
+    Geist_400Regular,
+    Geist_600SemiBold,
+    Geist_700Bold,
+    GeistMono_500Medium,
   });
   // If a font fails to load, the app still opens with the system font. The web never waits, because
   // it has no splash screen to cover a blank page.
@@ -36,7 +37,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <StatusBar style="dark" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
