@@ -13,4 +13,5 @@ Every time comes from `date -u` in the session. Part A is the API PR; parts B an
 | push (part A) | 2026-12-18T03:35:01Z | not logged | | done: PR #30 opened. Its end time was not read |
 | implement and gate (part B) | not logged | 2026-12-18T03:51:46Z | | done: `GATE GREEN`. Started in another worktree during part A's review; the start was not read |
 | verify-ui (part B) | 2026-12-18T03:51:46Z | 2026-12-18T03:53:19Z | 2 | done |
-| review (part B) | 2026-12-18T03:53:19Z | | | |
+| review and fixes (part B) | 2026-12-18T03:53:19Z | 2026-12-18T04:04:52Z | 12 | done: 4 medium and 9 low confirmed and fixed, 3 dismissed (`review-b.md`) |
+| gate (part B) | 2026-12-18T04:04:52Z | 2026-12-18T04:05:36Z | 1 | done: `GATE GREEN` |
