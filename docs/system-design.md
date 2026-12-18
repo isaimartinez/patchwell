@@ -354,6 +354,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
       "expires_label": "Answer by Tuesday, December 22, 3:00 pm.",
       "no_answer_label": "With no answer, Thursday, December 24 stays booked and we look for another pro.",
       "decline_label": "Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.",
+      "withdraw_label": null,
       "options": [
         { "id": "po_01kcq3w14e", "date": "2026-12-26", "label": "Saturday, December 26",
           "parts": { "weekday": "Sat", "day": "26", "month": "December" } },
@@ -412,6 +413,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
   "expires_label": "Answer by Tuesday, December 22, 3:00 pm.",
   "no_answer_label": "With no answer, Thursday, December 24 stays booked and we look for another pro.",
   "decline_label": "Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.",
+  "withdraw_label": null,
   "options": [{
     "id": "po_01kcq3w14e", "date": "2026-12-26", "label": "Saturday, December 26",
     "parts": { "weekday": "Sat", "day": "26", "month": "December" }   // for the date chips
@@ -468,13 +470,14 @@ In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`.
   - The handshake off, past the cutoff, a late proposal or a visit that is not scheduled is 409 `visit_not_movable`.
   - The days are held, the deadline follows rule 7 in the property's zone, `pro_tried_at` keeps the first attempt, and the customer is told.
 - **Withdrawing.** `POST /proposals/{proposal}/withdraw` is the visit's pro's, with an `Idempotency-Key`. The customer gets 403 `wrong_role`, and anyone else 404. In one transaction, the proposal closes if it is still pending and before its deadline, else 409 `proposal_closed`. Then the visit's version goes up, the held days are released and `Reschedule Withdrawn` is written. The visit keeps its date and its pro, and the customer is told. It answers 200 with the visit.
-- **Labels.** Both sides then see the notice `pro_kept_date`. The customer reads "Dana can make it after all. Thursday, December 24 stands." and the pro reads "You kept Thursday, December 24. The dates you offered are closed." It shows while the latest proposal is withdrawn and the visit is still on its missed date.
+- **Labels.** Both sides then see the notice `pro_kept_date`. The customer reads "Dana can make it after all. Thursday, December 24 stands." and the pro reads "You kept Thursday, December 24. The dates you offered are closed." It shows while the latest proposal is withdrawn, the visit is still on its missed date and the visit's pro has `pro-move`, so an app that predates the code never receives it.
 - **The pro's words.** The visit's pro reads a proposal with the same keys:
   - `title`: "Dates sent. Thursday, December 24 is still yours."
   - `expires_label`: "Morgan has until Tuesday, December 22, 3:00 pm."
   - `no_answer_label`: "With no answer, this visit goes to another pro."
   - `decline_label`: "If Morgan asks for another pro, this visit leaves your list."
   - `withdraw_label`: "I can make Thursday, December 24 after all". It is `null` for the customer.
+  - Once the proposal is closed, `title` is "You offered other days for Thursday, December 24" and `withdraw_label` is `null`. The app draws the button from `allowed_actions`, and its words from `withdraw_label`.
 
 **Notifications (added in #17).** `GET /notifications` answers `{ "data": [{ "id", "code", "title", "body", "visit_id", "created_at" }], "meta": { "next_cursor" } }`. The server writes `title` and `body` when the notice is made, so a released pro can read it after losing the visit. Each change queues its notice after its commit, so a change that rolls back tells nobody. Notices are kept in Laravel's `notifications` table and written to the log. They have no read state.
 

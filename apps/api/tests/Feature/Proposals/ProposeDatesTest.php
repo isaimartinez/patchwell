@@ -5,6 +5,7 @@ use App\Analytics\Analytics;
 use App\Enums\RescheduleReason;
 use App\Exceptions\ProposalRefused;
 use App\Exceptions\VisitNotMovable;
+use App\Features\ProMove;
 use App\Features\RescheduleHandshake;
 use App\Models\ProDay;
 use App\Models\RescheduleProposal;
@@ -76,7 +77,10 @@ it('refuses days that cannot be offered', function (string $date) {
 ]);
 
 it('offers dates with pro-move off, which only the policy checks, so the seed can (#17)', function () {
-    expect(config('patchwell.flags.pro_move'))->toBeFalse();
+    // Off both ways: the switch, and Dana's own stored value, whatever the shipped default is.
+    config(['patchwell.flags.pro_move' => false]);
+    Feature::for($this->scene->pro)->deactivate(ProMove::class);
+    Feature::flushCache();
 
     expect($this->scene->propose(['2026-12-26'])->status->value)->toBe('pending');
 });

@@ -107,8 +107,8 @@ it('keeps a closed proposal for the record, with no answers', function () {
 
     ($this->show)()
         ->assertJsonPath('data.proposal.status', 'withdrawn')
-        // Row 9: the visit is still on the date the pro missed, so it stands (#17).
-        ->assertJsonPath('data.notice', ['code' => 'pro_kept_date', 'label' => 'Dana can make it after all. Thursday, December 24 stands.'])
+        // Row 9's notice (#17) waits for Dana's pro-move, which is off here, as shipped.
+        ->assertJsonPath('data.notice', null)
         ->assertJsonPath('data.allowed_actions', ['change_date', 'request_person'])
         ->assertJsonPath('data.blocked_actions', []);
 });

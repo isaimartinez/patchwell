@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Enums\ProposalStatus;
 use App\Models\ProposalOption;
 use App\Models\RescheduleProposal;
 use App\Models\User;
@@ -31,9 +32,10 @@ final class ProposalResource extends JsonResource
         $by = DateLabels::day($expires).', '.DateLabels::time($expires);
         $viewer = $request->user();
 
-        // The visit's pro reads the same keys in the pro's words, and can withdraw (#17, row 5).
+        // The visit's pro reads the same keys in the pro's words, and can withdraw while the
+        // proposal waits (#17, row 5). A closed one is history: no "still yours", nothing to withdraw.
         $labels = $viewer instanceof User && $visit->isPro($viewer)
-            ? $this->forPro($day, $visit->customer->firstName(), $by)
+            ? $this->forPro($day, $visit->customer->firstName(), $by, $this->status === ProposalStatus::Pending)
             : $this->forCustomer($day, $this->pro->firstName(), $by);
 
         return [
@@ -72,15 +74,15 @@ final class ProposalResource extends JsonResource
         ];
     }
 
-    /** @return array{title: string, expires_label: string, no_answer_label: string, decline_label: string, withdraw_label: string} */
-    private function forPro(string $day, string $customer, string $by): array
+    /** @return array{title: string, expires_label: string, no_answer_label: string, decline_label: string, withdraw_label: string|null} */
+    private function forPro(string $day, string $customer, string $by, bool $open): array
     {
         return [
-            'title' => "Dates sent. {$day} is still yours.",
+            'title' => $open ? "Dates sent. {$day} is still yours." : "You offered other days for {$day}",
             'expires_label' => "{$customer} has until {$by}.",
             'no_answer_label' => 'With no answer, this visit goes to another pro.',
             'decline_label' => "If {$customer} asks for another pro, this visit leaves your list.",
-            'withdraw_label' => "I can make {$day} after all",
+            'withdraw_label' => $open ? "I can make {$day} after all" : null,
         ];
     }
 }

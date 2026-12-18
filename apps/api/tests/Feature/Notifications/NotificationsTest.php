@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\MoveVisit;
+use App\Actions\ProposeDates;
+use App\Actions\WithdrawProposal;
 use App\Enums\NotificationCode;
 use App\Enums\RescheduleReason;
 use App\Models\User;
@@ -135,26 +137,40 @@ it('sends a notice only once the change commits, whatever the queue connection s
     expect(DB::table('notifications')->count())->toBe(1);
 });
 
-it('tells nobody, not even the log, when the change rolls back after the notice was sent', function () {
-    // The 409s are thrown before `notify()`, so they cannot show this. Here the change is done and
-    // the notice sent, then the transaction around it fails, as a failure while the Idempotency
-    // middleware saves the answer would.
+it('tells nobody, not even the log, when the change rolls back after the notice was sent', function (string $change) {
+    // The 409s, and a failure while writing analytics, come before `notify()`, so they cannot show
+    // this. Here the change is done and the notice sent, then the transaction around it fails, as a
+    // failure while the Idempotency middleware saves the answer would. Set before anything queues:
+    // the queue keeps the connection it resolved first.
     config(['queue.connections.sync.after_commit' => false]);
+    // An open proposal for the withdraw; the move and the offer close it first, inside the rollback.
+    $proposal = $this->scene->propose(['2026-12-26', '2026-12-28']);
+    DB::table('notifications')->delete(); // the offer's own notice
+    $before = [$this->scene->fresh()->version, $proposal->fresh()->status->value];
     Log::spy();
 
     try {
-        DB::transaction(function () {
-            app(MoveVisit::class)->handle($this->scene->visit, $this->scene->pro, 'pd_'.$this->scene->days['2026-12-25']->id, reason: RescheduleReason::Weather);
+        DB::transaction(function () use ($change, $proposal) {
+            $scene = $this->scene;
+            if ($change !== 'withdraw') {
+                $proposal->update(['status' => 'withdrawn', 'closed_at' => now()]); // nothing open, so the move and the offer are allowed
+            }
+            match ($change) {
+                'move' => app(MoveVisit::class)->handle($scene->fresh(), $scene->pro, 'pd_'.$scene->days['2026-12-25']->id, reason: RescheduleReason::Weather),
+                'propose' => app(ProposeDates::class)->handle($scene->fresh(), $scene->pro, [$scene->days['2026-12-27']->id], RescheduleReason::Weather, null),
+                'withdraw' => app(WithdrawProposal::class)->handle($proposal, $scene->pro),
+            };
 
-            throw new RuntimeException('saving the answer failed');
+            // Not a RuntimeException: Mockery's own failures are, and must not be swallowed here.
+            throw new DomainException('saving the answer failed');
         });
-    } catch (RuntimeException) {
+    } catch (DomainException) {
     }
 
     expect(DB::table('notifications')->count())->toBe(0)
-        ->and($this->scene->fresh()->scheduled_date->toDateString())->toBe('2026-12-24');
+        ->and([$this->scene->fresh()->version, $proposal->fresh()->status->value])->toBe($before);
     Log::shouldNotHaveReceived('info', ['Notice sent', Mockery::any()]);
-});
+})->with(['move', 'propose', 'withdraw']);
 
 it('tells the pro which date the customer picked (row 6)', function () {
     $proposal = $this->scene->propose(['2026-12-26', '2026-12-28']);
