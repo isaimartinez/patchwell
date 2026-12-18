@@ -45,6 +45,19 @@ it('lists the user\'s own notices, newest first', function () {
         ]);
 });
 
+it('keeps newest first among notices made in the same second', function () {
+    // A worker that drains a queue writes many notices in one second; the order they were made in
+    // must survive, through the id.
+    $titles = array_map(fn (int $n) => "Notice {$n}", range(1, 10));
+    foreach ($titles as $title) {
+        ($this->notice)($title);
+    }
+    Sanctum::actingAs($this->scene->customer);
+
+    expect(array_column($this->getJson('/api/v1/notifications')->assertOk()->json('data'), 'title'))
+        ->toBe(array_reverse($titles));
+});
+
 it('pages with a cursor, the same size as every list', function () {
     config(['patchwell.page_size' => 2]);
     foreach (['One', 'Two', 'Three'] as $hour => $title) {
@@ -122,14 +135,25 @@ it('sends a notice only once the change commits, whatever the queue connection s
     expect(DB::table('notifications')->count())->toBe(1);
 });
 
-it('writes no notice for a change answered with a 409', function () {
-    Sanctum::actingAs($this->scene->pro);
+it('tells nobody, not even the log, when the change rolls back after the notice was sent', function () {
+    // The 409s are thrown before `notify()`, so they cannot show this. Here the change is done and
+    // the notice sent, then the transaction around it fails, as a failure while the Idempotency
+    // middleware saves the answer would.
+    config(['queue.connections.sync.after_commit' => false]);
+    Log::spy();
 
-    $this->postJson("/api/v1/visits/{$this->scene->visit->id}/move", ['option_id' => 'pd_'.$this->scene->days['2026-12-26']->id, 'reason' => 'weather'], ($this->key)())
-        ->assertConflict()
-        ->assertJson(['code' => 'approval_required']);
+    try {
+        DB::transaction(function () {
+            app(MoveVisit::class)->handle($this->scene->visit, $this->scene->pro, 'pd_'.$this->scene->days['2026-12-25']->id, reason: RescheduleReason::Weather);
 
-    expect(DB::table('notifications')->count())->toBe(0);
+            throw new RuntimeException('saving the answer failed');
+        });
+    } catch (RuntimeException) {
+    }
+
+    expect(DB::table('notifications')->count())->toBe(0)
+        ->and($this->scene->fresh()->scheduled_date->toDateString())->toBe('2026-12-24');
+    Log::shouldNotHaveReceived('info', ['Notice sent', Mockery::any()]);
 });
 
 it('tells the pro which date the customer picked (row 6)', function () {
@@ -166,16 +190,4 @@ it('tells the released pro the customer chose another pro, though the visit is n
         ->assertJsonPath('data.0.title', 'Morgan chose another pro')
         ->assertJsonPath('data.0.body', 'Thursday, December 24’s visit left your list, and the day is free again.')
         ->assertJsonPath('data.0.visit_id', $this->scene->visit->id);
-});
-
-it('tells nobody when an answer is refused', function () {
-    $proposal = $this->scene->propose(['2026-12-26', '2026-12-28']);
-    $proposal->update(['status' => 'withdrawn', 'closed_at' => now()]);
-    Sanctum::actingAs($this->scene->customer);
-
-    $this->postJson("/api/v1/proposals/{$proposal->id}/decline", [], ($this->key)())->assertConflict()->assertJson(['code' => 'proposal_closed']);
-    $this->postJson("/api/v1/proposals/{$proposal->id}/accept", ['option_id' => ProposalScene::option($proposal, '2026-12-26')], ($this->key)())
-        ->assertConflict();
-
-    expect(DB::table('notifications')->count())->toBe(0);
 });

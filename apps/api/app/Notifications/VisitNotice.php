@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Tells one side what the other did to a visit (design, sections 5 and 8). Push, SMS and email
@@ -32,6 +33,10 @@ final class VisitNotice extends Notification implements ShouldQueue
         public readonly string $visitId,
     ) {
         $this->afterCommit();
+        // A UUIDv7 grows with the time it was made, so notices written in the same second (a
+        // worker draining its queue) still list newest first by id. Laravel only fills in a
+        // random one when none is set.
+        $this->id = Str::uuid7()->toString();
     }
 
     /** To the customer: the pro moved the visit inside the window (row 3). */
