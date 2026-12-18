@@ -8,6 +8,11 @@ function notify(type: Haptics.NotificationFeedbackType) {
   if (supported) Haptics.notificationAsync(type).catch(() => {});
 }
 
+/** A date picked. */
+export function hapticPicked() {
+  if (supported) Haptics.selectionAsync().catch(() => {});
+}
+
 /** A change the API confirmed. */
 export function hapticConfirmed() {
   notify(Haptics.NotificationFeedbackType.Success);

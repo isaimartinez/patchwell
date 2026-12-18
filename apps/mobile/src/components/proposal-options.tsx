@@ -1,0 +1,193 @@
+import { useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+
+import type { ProposalOption } from '@/api/types';
+import { PressableScale } from '@/components/pressable-card';
+import { duration, easing, pickCheckFrom, reducedFade, spring } from '@/theme/motion';
+import { useReducedMotion } from '@/theme/reduced-motion';
+import { border, radius, size, space, type } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
+
+/** Two chips to a row, as the screens draw them. */
+const perRow = 2;
+
+/**
+ * The days a proposal offers, each drawn from the API's parts: the weekday, the day, then the month,
+ * or "Picked" once picked. With `onPick` they are a radio group; without it the customer cannot
+ * answer now, so they are only shown.
+ */
+export function ProposalOptions({
+  options,
+  picked,
+  disabled,
+  onPick,
+}: {
+  options: ProposalOption[];
+  picked: string | null;
+  disabled: boolean;
+  onPick?: (id: string) => void;
+}) {
+  const rows: ProposalOption[][] = [];
+  options.forEach((option, index) => {
+    if (index % perRow === 0) rows.push([]);
+    rows[rows.length - 1]?.push(option);
+  });
+
+  return (
+    <View
+      style={styles.rows}
+      role={onPick ? 'radiogroup' : undefined}
+      aria-label={onPick ? 'Dates offered' : undefined}
+    >
+      {rows.map((row) => (
+        <View key={row[0]?.id} style={styles.row}>
+          {row.map((option) => (
+            <View key={option.id} style={styles.cell}>
+              {onPick ? (
+                <Chip
+                  option={option}
+                  picked={option.id === picked}
+                  disabled={disabled}
+                  onPress={() => onPick(option.id)}
+                />
+              ) : (
+                <StillChip option={option} />
+              )}
+            </View>
+          ))}
+          {row.length < perRow && <View style={styles.cell} />}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function StillChip({ option }: { option: ProposalOption }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={option.label}
+      style={[styles.chip, { borderColor: colors.divider, backgroundColor: colors.surface }]}
+    >
+      <Text style={[styles.weekday, { color: colors.textMuted }]}>{option.parts.weekday}</Text>
+      <Text style={[styles.day, { color: colors.text }]}>{option.parts.day}</Text>
+      <Text style={[styles.small, { color: colors.textMuted }]}>{option.parts.month}</Text>
+    </View>
+  );
+}
+
+function Chip({
+  option,
+  picked,
+  disabled,
+  onPress,
+}: {
+  option: ProposalOption;
+  picked: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const fill = useSharedValue(picked ? 1 : 0);
+  useEffect(() => {
+    fill.set(
+      withTiming(
+        picked ? 1 : 0,
+        reduced ? reducedFade : { duration: duration.state, easing: easing.standard },
+      ),
+    );
+  }, [picked, reduced, fill]);
+
+  // An unavailable date that is not picked takes the disabled fill. The picked one keeps its look,
+  // so the date being saved stays clear.
+  const greyed = disabled && !picked;
+  const { textMuted, text, onPrimary } = colors;
+  // Greyed, the day is muted like the rest.
+  const strong = greyed ? textMuted : text;
+  const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
+  const mutedText = useAnimatedStyle(() => ({
+    color: interpolateColor(fill.get(), [0, 1], [textMuted, onPrimary]),
+  }));
+  const strongText = useAnimatedStyle(() => ({
+    color: interpolateColor(fill.get(), [0, 1], [strong, onPrimary]),
+  }));
+
+  return (
+    <PressableScale
+      role="radio"
+      aria-checked={picked}
+      accessibilityLabel={option.label}
+      accessibilityState={{ checked: picked, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={() => [
+        styles.chip,
+        greyed
+          ? { backgroundColor: colors.disabled, borderColor: colors.disabled }
+          : { backgroundColor: colors.surface, borderColor: colors.border },
+        picked && { borderColor: colors.primary, borderRadius: radius.picked },
+      ]}
+    >
+      <Animated.View
+        testID={`pick-fill-${option.id}`}
+        style={[styles.fill, { backgroundColor: colors.primary }, fillStyle]}
+      />
+      <Animated.Text style={[styles.weekday, mutedText]}>{option.parts.weekday}</Animated.Text>
+      <Animated.Text style={[styles.day, strongText]}>{option.parts.day}</Animated.Text>
+      {picked ? (
+        <PickedMark textStyle={mutedText} />
+      ) : (
+        <Animated.Text style={[styles.small, mutedText]}>{option.parts.month}</Animated.Text>
+      )}
+    </PressableScale>
+  );
+}
+
+/** "Picked", with a check that grows into place. With reduced motion the fill's fade is enough. */
+function PickedMark({ textStyle }: { textStyle: ReturnType<typeof useAnimatedStyle> }) {
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(reduced ? 1 : pickCheckFrom);
+  useEffect(() => {
+    if (!reduced) scale.set(withSpring(1, spring.settle));
+  }, [reduced, scale]);
+  const grow = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+
+  return (
+    <View style={styles.mark}>
+      <Animated.Text testID="pick-check" style={[styles.small, textStyle, grow]} aria-hidden>
+        ✓
+      </Animated.Text>
+      <Animated.Text style={[styles.small, textStyle]}>Picked</Animated.Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  rows: { gap: space.md },
+  row: { flexDirection: 'row', gap: space.md },
+  cell: { flex: 1 },
+  chip: {
+    minHeight: size.dateChip,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.lg,
+    justifyContent: 'space-between',
+    borderRadius: radius.chip,
+    borderWidth: border.control,
+    overflow: 'hidden',
+  },
+  fill: { ...StyleSheet.absoluteFill },
+  weekday: { ...type.monoLabel },
+  day: { ...type.dateNumber },
+  small: { ...type.small },
+  mark: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+});

@@ -1,4 +1,4 @@
-import type { Role, User, Visit } from '@/api/types';
+import type { Proposal, Role, User, Visit } from '@/api/types';
 
 // A stand-in for the API in tests. Only tests import this file.
 
@@ -76,12 +76,114 @@ export function visit(overrides: Partial<Visit> = {}, role: Role = 'customer'): 
     service: 'Lawn mowing',
     scheduled_date: { date: '2027-01-14', label: 'Thursday, January 14' },
     window: { start: '2027-01-14', end: '2027-01-15', label: 'Jan 14 to 15' },
-    ...(role === 'customer' ? { pro: { name: 'Dana R.' } } : { customer: { name: 'Morgan' } }),
+    ...(role === 'customer'
+      ? { pro: { name: 'Dana R.', first_name: 'Dana' } }
+      : { customer: { name: 'Morgan', first_name: 'Morgan' } }),
     notice: null,
     last_move: null,
     proposal: null,
     allowed_actions: role === 'customer' ? ['request_person'] : [],
     blocked_actions: [],
     ...overrides,
+  };
+}
+
+/** A proposal as section 7 sends it ("The proposal in a visit"), from Dana for Thursday, January 14. */
+export function proposal(overrides: Partial<Proposal> = {}): Proposal {
+  return {
+    id: 'p1',
+    status: 'pending',
+    title: 'Dana can’t make Thursday, January 14',
+    reason: { code: 'equipment', label: 'Equipment problem' },
+    note: 'Mower is in the shop until Saturday.',
+    expires_at: '2027-01-12T21:00:00Z',
+    expires_label: 'Answer by Tuesday, January 12, 3:00 pm.',
+    no_answer_label:
+      'With no answer, Thursday, January 14 stays booked and we look for another pro.',
+    decline_label:
+      'Thursday, January 14 stays booked. Dana leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.',
+    options: [
+      {
+        id: 'po_16',
+        date: '2027-01-16',
+        label: 'Saturday, January 16',
+        parts: { weekday: 'Sat', day: '16', month: 'January' },
+      },
+      {
+        id: 'po_18',
+        date: '2027-01-18',
+        label: 'Monday, January 18',
+        parts: { weekday: 'Mon', day: '18', month: 'January' },
+      },
+    ],
+    ...overrides,
+  };
+}
+
+/** Row 5 for the customer: a proposal open and in time. */
+export function openProposal(overrides: Partial<Visit> = {}): Visit {
+  return visit({
+    proposal: proposal(),
+    notice: { code: 'answer_needed', label: 'Waiting for you' },
+    allowed_actions: ['accept_proposal', 'decline_proposal', 'request_person'],
+    blocked_actions: [
+      { action: 'change_date', code: 'proposal_open', label: 'Answer Dana’s dates first' },
+    ],
+    ...overrides,
+  });
+}
+
+/** Row 6: what accept answers, the visit moved to Saturday, January 16. */
+export function movedByCustomer(): Visit {
+  return visit({
+    scheduled_date: { date: '2027-01-16', label: 'Saturday, January 16' },
+    window: { start: '2027-01-16', end: '2027-01-16', label: 'Jan 16' },
+    proposal: proposal({ status: 'accepted' }),
+    last_move: {
+      from: { date: '2027-01-14', label: 'Thursday, January 14' },
+      to: { date: '2027-01-16', label: 'Saturday, January 16' },
+      by: 'customer',
+      reason: { code: 'equipment', label: 'Equipment problem' },
+      note: 'Mower is in the shop until Saturday.',
+      at: '2027-01-11T18:00:00Z',
+    },
+    // Changing the date is #15, so the API lists only what exists.
+    allowed_actions: ['request_person'],
+  });
+}
+
+/** Row 7: what decline answers, the date kept and no pro. */
+export function lookingForPro(): Visit {
+  return visit({
+    status: 'needs_pro',
+    status_label: 'Looking for a pro',
+    pro: null,
+    notice: {
+      code: 'looking_for_pro',
+      label: 'You asked for another pro. Thursday, January 14 stays booked while we look for one.',
+    },
+    proposal: proposal({ status: 'declined' }),
+    allowed_actions: ['request_person'],
+    blocked_actions: [
+      {
+        action: 'change_date',
+        code: 'looking_for_pro',
+        label: 'We’re looking for another pro. You can change the date once one takes the visit.',
+      },
+    ],
+  });
+}
+
+/** Row 9: the pro withdrew, so the original date stands. */
+export function withdrawn(): Visit {
+  return visit({ proposal: proposal({ status: 'withdrawn' }) });
+}
+
+/** A 409 as section 7 sends it: the title to show and the visit as it is now. */
+export function conflict(code: string, title: string, now: Visit) {
+  return {
+    status: 409,
+    headers: { 'content-type': 'application/problem+json' },
+    body: { type: 'about:blank', title, status: 409, code, visit: now },
   };
 }

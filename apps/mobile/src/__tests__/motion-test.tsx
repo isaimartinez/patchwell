@@ -3,10 +3,14 @@ import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AskPersonSheet } from '@/components/ask-person-sheet';
+import { DeclineSheet } from '@/components/decline-sheet';
 import { Enter } from '@/components/enter';
+import { MovedStitch } from '@/components/moved-stitch';
 import { PressableScale } from '@/components/pressable-card';
+import { ProposalOptions } from '@/components/proposal-options';
 import { TopBar } from '@/components/top-bar';
-import { duration } from '@/theme/motion';
+import { duration, pickCheckFrom } from '@/theme/motion';
+import { proposal } from '@/testing/fake-api';
 
 // Rendered without the router, so Reanimated runs for real on Jest's timers.
 
@@ -20,9 +24,10 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
-type Frame = { opacity?: number; transform?: { scale?: number }[] };
-/** The animated style right now, as Reanimated reports it in Jest. */
-const frame = (testID: string): Frame => screen.getByTestId(testID).props.jestAnimatedStyle.value;
+type Frame = { opacity?: number; width?: string; transform?: { scale?: number }[] };
+/** The animated style right now, as Reanimated reports it in Jest. Marks hidden from screen readers count. */
+const frame = (testID: string): Frame =>
+  screen.getByTestId(testID, { includeHiddenElements: true }).props.jestAnimatedStyle.value;
 const opacity = (testID: string) => frame(testID).opacity;
 const scale = () => frame('press-scale').transform?.[0]?.scale;
 
@@ -102,38 +107,144 @@ const noInsets = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-function Sheet({ visible }: { visible: boolean }) {
+function Sheet({ visible, kind }: { visible: boolean; kind: 'ask-person' | 'decline' }) {
+  const shared = {
+    visible,
+    sending: false,
+    failed: false,
+    online: true,
+    onConfirm: () => {},
+    onClose: () => {},
+  };
   return (
     <SafeAreaProvider initialMetrics={noInsets}>
-      <AskPersonSheet
-        visible={visible}
-        sending={false}
-        failed={false}
-        online
-        onConfirm={() => {}}
-        onClose={() => {}}
-      />
+      {kind === 'ask-person' ? (
+        <AskPersonSheet {...shared} />
+      ) : (
+        <DeclineSheet
+          {...shared}
+          proFirstName="Dana"
+          declineLabel="Thursday, January 14 stays booked."
+          failedLabel="We couldn’t save that."
+        />
+      )}
     </SafeAreaProvider>
   );
 }
 
-it.each([false, true])(
-  'the sheet fades out over duration.quick when it closes (reduced motion: %s)',
-  async (reduced) => {
+it.each([
+  ['ask-person', false],
+  ['ask-person', true],
+  ['decline', false],
+  ['decline', true],
+] as const)(
+  'the %s sheet fades out over duration.quick when it closes (reduced motion: %s)',
+  async (kind, reduced) => {
     mockReducedMotion = reduced;
-    const { rerender } = await render(<Sheet visible />);
+    const { rerender } = await render(<Sheet kind={kind} visible />);
     await wait(duration.enter);
 
-    await rerender(<Sheet visible={false} />);
+    await rerender(<Sheet kind={kind} visible={false} />);
     await wait(duration.quick / 2);
-    expect(opacity('ask-person-overlay')).toBeGreaterThan(0);
-    expect(opacity('ask-person-overlay')).toBeLessThan(1);
-    expect(screen.getByTestId('ask-person-overlay')).toHaveProp('pointerEvents', 'none');
+    expect(opacity(`${kind}-overlay`)).toBeGreaterThan(0);
+    expect(opacity(`${kind}-overlay`)).toBeLessThan(1);
+    expect(screen.getByTestId(`${kind}-overlay`)).toHaveProp('pointerEvents', 'none');
 
     await wait(duration.quick);
-    expect(screen.queryByTestId('ask-person-overlay')).toBeNull();
+    expect(screen.queryByTestId(`${kind}-overlay`)).toBeNull();
   },
 );
+
+const thursday = { date: '2027-01-14', label: 'Thursday, January 14' };
+const saturday = { date: '2027-01-16', label: 'Saturday, January 16' };
+const width = () => parseFloat(frame('stitch-thread').width ?? 'NaN');
+
+it('the stitch draws from the old date to the new one in duration.state, then the new date fills', async () => {
+  await render(<MovedStitch from={thursday} to={saturday} play />);
+  expect(width()).toBe(0);
+  // Nothing draws while the thread has no width: no stub of its border.
+  expect(opacity('stitch-thread')).toBe(0);
+  expect(opacity('stitch-fill')).toBe(0);
+
+  await wait(duration.state / 2);
+  expect(width()).toBeGreaterThan(0);
+  expect(width()).toBeLessThan(100);
+  expect(opacity('stitch-thread')).toBeGreaterThan(0);
+  expect(opacity('stitch-fill')).toBe(0);
+
+  await wait(duration.state / 2 + 10);
+  expect(width()).toBe(100);
+  await wait(duration.quick / 2);
+  expect(opacity('stitch-fill')).toBeGreaterThan(0);
+  expect(opacity('stitch-fill')).toBeLessThan(1);
+
+  await wait(duration.confirm - duration.state);
+  expect(opacity('stitch-fill')).toBe(1);
+  expect(opacity('stitch-new')).toBe(1);
+});
+
+it('with reduced motion, the stitch is already drawn and the new date fades in with reducedFade', async () => {
+  mockReducedMotion = true;
+  await render(<MovedStitch from={thursday} to={saturday} play />);
+  expect(width()).toBe(100);
+  expect(opacity('stitch-thread')).toBe(1);
+  expect(opacity('stitch-fill')).toBe(1);
+  expect(opacity('stitch-new')).toBe(0);
+
+  await wait(duration.quick / 2);
+  expect(opacity('stitch-new')).toBeGreaterThan(0);
+  expect(opacity('stitch-new')).toBeLessThan(1);
+
+  await wait(duration.quick / 2 + 10);
+  expect(opacity('stitch-new')).toBe(1);
+});
+
+it('the stitch does not play when the visit was already moved', async () => {
+  await render(<MovedStitch from={thursday} to={saturday} play={false} />);
+
+  expect(width()).toBe(100);
+  expect(opacity('stitch-thread')).toBe(1);
+  expect(opacity('stitch-fill')).toBe(1);
+  expect(opacity('stitch-new')).toBe(1);
+});
+
+const { options } = proposal();
+
+function Options({ picked }: { picked: string | null }) {
+  return <ProposalOptions options={options} picked={picked} disabled={false} onPick={() => {}} />;
+}
+
+it('a picked date fills in duration.state and its check grows from 0.6', async () => {
+  const { rerender } = await render(<Options picked={null} />);
+
+  await rerender(<Options picked="po_16" />);
+  expect(pickCheckFrom).toBe(0.6);
+  expect(frame('pick-check').transform?.[0]?.scale).toBeCloseTo(pickCheckFrom, 2);
+  expect(opacity('pick-fill-po_16')).toBe(0);
+
+  await wait(duration.state / 2);
+  expect(opacity('pick-fill-po_16')).toBeGreaterThan(0);
+  expect(opacity('pick-fill-po_16')).toBeLessThan(1);
+
+  await wait(duration.confirm);
+  expect(opacity('pick-fill-po_16')).toBe(1);
+  expect(frame('pick-check').transform?.[0]?.scale).toBeCloseTo(1, 2);
+});
+
+it('with reduced motion, the picked look fades in with reducedFade and nothing grows', async () => {
+  mockReducedMotion = true;
+  const { rerender } = await render(<Options picked={null} />);
+
+  await rerender(<Options picked="po_16" />);
+  expect(frame('pick-check').transform?.[0]?.scale).toBe(1);
+
+  await wait(duration.quick / 2);
+  expect(opacity('pick-fill-po_16')).toBeGreaterThan(0);
+  expect(opacity('pick-fill-po_16')).toBeLessThan(1);
+
+  await wait(duration.quick / 2 + 10);
+  expect(opacity('pick-fill-po_16')).toBe(1);
+});
 
 it('the links in the top bar scale when pressed, like every other button', async () => {
   await render(

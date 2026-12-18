@@ -70,6 +70,30 @@ export const api = {
     return data;
   },
 
+  /** Picks one of the proposal's dates. The answer is the moved visit. */
+  async acceptProposal(
+    proposalId: string,
+    optionId: string,
+    idempotencyKey: string,
+  ): Promise<Visit> {
+    const { data } = await request<{ data: Visit }>(
+      'POST',
+      `/proposals/${encodeURIComponent(proposalId)}/accept`,
+      { body: { option_id: optionId }, idempotencyKey },
+    );
+    return data;
+  },
+
+  /** Asks for another pro. The answer is the visit, now looking for a pro. */
+  async declineProposal(proposalId: string, idempotencyKey: string): Promise<Visit> {
+    const { data } = await request<{ data: Visit }>(
+      'POST',
+      `/proposals/${encodeURIComponent(proposalId)}/decline`,
+      { idempotencyKey },
+    );
+    return data;
+  },
+
   async requestPerson(id: string, idempotencyKey: string): Promise<void> {
     await request<unknown>('POST', `/visits/${encodeURIComponent(id)}/handoff`, {
       body: { reason: 'asked_for_person' },
