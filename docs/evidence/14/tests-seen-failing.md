@@ -77,3 +77,33 @@ Before that change the same file stopped as a whole ("Test suite failed to run")
 | `node scripts/brand-scan.mjs`, first run | `apps/mobile/src/__tests__/brand-schema-test.ts:153: patchwell's color "#2B2A66"` and two more, exit 1 |
 | `npx expo config` with `EXPO_PUBLIC_BRAND=nope` | `EXPO_PUBLIC_BRAND is "nope", which is not a folder in brands/. Known brands: patchwell`, exit 1 |
 | `npx expo config` with Patchwell's night `focus` removed and wordmark style `round` | `wordmark.style must be "patch" or "plain"` and `colors.dark.focus is missing` |
+
+### Part B after review: every check broken once
+
+The reviewers found that the schema tests had only been seen failing through the per-brand contrast and hue tests. Each check below was broken on purpose in a copy-and-restore loop (a Python script in the session’s scratchpad, not committed): the line was replaced, the file was confirmed changed, `npx jest src/__tests__/brand-schema-test.ts src/__tests__/theme-test.ts` ran, and the file was restored and compared with the original. 2026-12-18, after the review fixes.
+
+| Check broken | Tests that failed |
+| --- | --- |
+| missing color role is not reported (`brands/schema.js`) | names every missing color role, by day and by night |
+| any color text accepted (`brands/schema.js`) | refuses a color that is not #RRGGBB, an unknown role and a missing theme |
+| wordmark style not checked (`brands/schema.js`) | refuses a wordmark with an unknown style or font, and a missing string |
+| font file existence not checked (`brands/schema.js`) | refuses a font file that is not in the folder, and a missing license |
+| folder name pattern accepts anything (`brands/schema.js`) | 4 tests: refuses the folder name "Not A Brand", which the generator, the app ids or the API would not accept; refuses the folder name "9lawn", which the generator, the app ids or the API would not accept; refuses the folder name "lawn-", which the generator, the app ids or the API would not accept; refuses the folder name "la--wn", which the generator, the app ids or the API would not accept |
+| font family pattern accepts anything (`brands/schema.js`) | refuses a font family that starts with a digit, and a license that is not a file name |
+| default count not checked (`brands/schema.js`) | needs exactly one default brand |
+| shared import name or app id not checked (`brands/schema.js`) | refuses two folders that would share an import name or an app id |
+| contrast never fails (`brands/schema.js`) | fails a palette with one pair below its ratio, and names the pair |
+| the old hue band, 30 to 160 (`brands/schema.js`) | 5 tests: the primary color fails when it is a deep orange, hue 17 (#C2410C); the primary color fails when it is a light orange, hue 27 (#FB923C); the primary color fails when it is emerald, hue 163 (#047857); the primary color fails when it is hue 15, the orange edge (#CC3300) … |
+| schema.js drops a key the types have (`brands/schema.js`) | 8 tests: loads every folder through the same check the build runs; has a generated file written from these folders, and knows when it is not; checks the same keys that the types promise; the patchwell brand matches the schema, with its font files and their license in its folder … |
+| stale generated file never reported (`brands/load.js`) | has a generated file written from these folders, and knows when it is not |
+| one font family not from its role (`src/theme/tokens.ts`) | takes every font family from the brand, and the text styles use them |
+| day glass not from surface (`src/theme/tokens.ts`) | the light theme tints the glass with the brand’s surface |
+| the dark palette takes one role from the day palette (`src/theme/tokens.ts`) | the dark theme takes every color role from the brand |
+| a second folder `zz-extra` exists and `npm run brands` was not run | finds at least one brand folder, and bundles every one of them; has a generated file written from these folders, and knows when it is not |
+
+After the last restore: `npx jest`, 207 passed.
+
+| Check | Failure |
+| --- | --- |
+| `npx expo config` with the generated file's `// inputs:` line changed to zeros (confirmed with grep, then restored) | `brands/index.generated.ts is out of date with the brand folders. Run npm run brands in apps/mobile.` |
+| `node scripts/brand-scan.mjs` with `'rgba(43,42,102,0.26)'`, `'#2b2a6642'`, `'PATCHWELL'` and `'patchwell'` added to `src/theme/motion.ts` and `'Patchwell'` in a new `scripts/plant.mjs` (confirmed with grep, then removed) | exit 1 with five hits: the rgba and alpha forms as Patchwell's color `#2B2A66`, `PATCHWELL` and `Patchwell` as its name and wordmark. The lowercase id was not a hit, as intended |

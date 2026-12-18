@@ -112,7 +112,7 @@ Three parts float, and nothing else:
 
 | Value | Day | Night |
 |---|---|---|
-| Fill | white at 62%, `rgb(255 255 255 / .62)` | `rgb(30 33 48 / .66)` |
+| Fill | the brand's `surface` at 62%: white, `rgb(255 255 255 / .62)` | the brand's `surface` at 66%: `rgb(26 29 43 / .66)` (was `rgb(30 33 48 / .66)` before #14) |
 | Edge | 1 px, white at 90% | 1 px, white at 10% |
 | Blur | 24, saturate 170% | 24, saturate 170% |
 | Shadow | Inner top highlight white at 95%, `0 1px 2px` ink at 6%, `0 12px 32px -12px` `#2B2A66` at 30% | Inner top highlight white at 8%, `0 1px 2px` black at 30%, `0 12px 32px -12px` black at 60% |
@@ -129,8 +129,8 @@ Both families use the SIL Open Font License 1.1 and have an Expo package for iOS
 
 | Family | Package | Weights to load | Use |
 |---|---|---|---|
-| Geist | `@expo-google-fonts/geist` | `Geist_400Regular`, `Geist_600SemiBold`, `Geist_700Bold` | Display and body |
-| Geist Mono | `@expo-google-fonts/geist-mono` | `GeistMono_500Medium` | Small uppercase labels: weekday, WAS and NOW, "to" |
+| Geist | `apps/mobile/brands/patchwell/fonts/`, from `@expo-google-fonts/geist` | `Geist_400Regular`, `Geist_600SemiBold`, `Geist_700Bold` | Display and body |
+| Geist Mono | `apps/mobile/brands/patchwell/fonts/`, from `@expo-google-fonts/geist-mono` | `GeistMono_500Medium` | Small uppercase labels: weekday, WAS and NOW, "to" |
 
 Letter spacing is given in em, with the value in points for React Native in brackets. Nothing is under 15 px.
 
