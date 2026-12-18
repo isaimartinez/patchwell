@@ -57,3 +57,34 @@ Each check was then broken on purpose, one at a time. A script confirmed the fil
 | Key appended to the count line | says how many messages ... never prints the key | `Output "placeholder-not-a-real-key" was printed.` |
 | "No conversation fails more than once" dropped | writes the bar with PASS and MISS on a full set | `Expected status code 1 but received 0.` |
 | Partial-set line not written | says the bar applies only to the full set when the set is partial | `Failed asserting that '# Scheduling assistant evals: fake ...' contains "Partial set: ..."` |
+
+## Steps 9 to 11: list_move_options, confirm and the race (after #15)
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| ToolsTest: gives the model no way to name a user or a visit (now with `list_move_options`) | `vendor/bin/pest tests/Feature/Assistant/ToolsTest.php` | `Failed asserting that two arrays are identical.` (no `list_move_options` key) |
+| ToolsTest: lists the days Dana has room, with labels, and offers each in the run | same | `Undefined array key "list_move_options"` |
+| ToolsTest: says plainly when no day has room | same | `Undefined array key "list_move_options"` |
+| ToolsTest: lists only the proposal's dates while it is open, so a day of Dana's is not offered | same | `Undefined array key "list_move_options"` |
+| ToolsTest: offers nothing when the date cannot change (past the customer cutoff, no pro, completed, its date passed, customer moves switched off) | same | `Undefined array key "list_move_options"` (5 of 5) |
+| ToolsTest: answers temporary_problem from every tool once the run's time is up (list_move_options) | same | `Undefined array key "list_move_options"` |
+| ConfirmDraftTest: 19 of 20 cases (moves the visit to the draft's day; accepts the proposal for one of its dates; visit_changed after a proposal, a version bump, a move by the buttons, and on a `po_` draft after a version bump or a decline; draft_closed when confirmed, discarded, expired, late or replaced; option_unavailable keeps it pending; still confirms with the assistant off; replay with the same key; needs an Idempotency-Key; keeps everything when the event cannot be written; 403 for the pro; 401) | `vendor/bin/pest tests/Feature/Assistant/ConfirmDraftTest.php` | `Expected response status code [200/409/400/403/401] but received 404.` (no route yet) |
+| ConfirmDraftTest: looks like a missing draft to anyone else (passed at first because the route was missing; seen failing by breaking the policy) | `vendor/bin/pest tests/Feature/Assistant/ConfirmDraftTest.php --filter "missing draft"` with `confirm` returning `Response::allow()` | `Expected response status code [404] but received 200.` |
+| DraftRaceTest: exactly one of the confirm of a draft and the pro's proposal wins (both orders). Passed at first because the code existed; seen failing with the version condition removed | `vendor/bin/pest tests/Race/DraftRaceTest.php` on local PostgreSQL with `PATCHWELL_REQUIRE_RACE_TESTS=1`, with `->where('version', $visit->version)` removed from `VisitVersion::bump` | `Failed asserting that 3 is identical to 2.` (2 of 2: both writers won and the version went up twice) |
+
+A script broke each check below on purpose, one at a time. It confirmed the file had changed, ran the test, and restored the file, checking its sha256 matched the original. Command: `vendor/bin/pest <file> --filter "<test>"`. The race rows ran on local PostgreSQL.
+
+| Check broken | Test | Failure seen |
+| --- | --- | --- |
+| `list_move_options` records no offers | ToolsTest: lists the days ...; lists only the proposal's dates ... | `Failed asserting that two arrays are identical.`; `Failed asserting that null is identical to '<proposal option id>'.` |
+| `po_` offers not recorded | ToolsTest: lists only the proposal's dates ... | `Failed asserting that null is identical to '<proposal option id>'.` |
+| `VisitNotMovable` not caught by the tool | ToolsTest: offers nothing when the date cannot change (5 of 5) | `'error' => 'temporary_problem'` instead of `visit_not_movable` |
+| Expected version not checked on the `pd_` path | ConfirmDraftTest: visit_changed after a proposal, a version bump, a move by the buttons | `option_unavailable` instead of `visit_changed`; `Expected response status code [409] but received 200.` (twice) |
+| Expected version not checked in AcceptProposal | ConfirmDraftTest: visit_changed for a proposal's date (bump, decline) | `Expected response status code [409] but received 200.`; `proposal_closed` instead of `visit_changed` |
+| Draft closed without its condition (`openAt` dropped) | ConfirmDraftTest: draft_closed (5 of 5) | `Expected response status code [409] but received 200.` |
+| `via: 'buttons'` | ConfirmDraftTest: moves the visit to the draft's day | `'via' => 'assistant'` expected |
+| No `Change Draft Confirmed` | ConfirmDraftTest: moves the visit to the draft's day | `Failed asserting that two arrays are identical.` (event missing) |
+| Policy lets the pro in | ConfirmDraftTest: the visit's pro gets 403 | `Expected response status code [403] but received 409.` (MoveVisit then refused the pro with `VisitNotMovable`) |
+| Confirm checks the assistant switch | ConfirmDraftTest: still confirms with the assistant switched off | `Expected response status code [200] but received 503.` |
+| Only the draft's expected-version check removed (control, not a failure) | DraftRaceTest, PostgreSQL | Passed 2 of 2: the version bump alone stops the loser, as the design says |
+| EvalRunnerTest: passes all 20 conversations of the real file, three times each, with no key and no network (added after #15; seen failing in the state before #15) | `vendor/bin/pest tests/Feature/Assistant/EvalRunnerTest.php --filter "all 20"` with `ListMoveOptions::class` removed from `SchedulingAssistant::TOOLS` | `Expected status code 0 but received 1.` |

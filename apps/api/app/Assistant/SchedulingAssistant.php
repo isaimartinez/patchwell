@@ -7,6 +7,7 @@ namespace App\Assistant;
 use App\Assistant\Tools\DraftMove;
 use App\Assistant\Tools\GetVisit;
 use App\Assistant\Tools\HandOffToPerson;
+use App\Assistant\Tools\ListMoveOptions;
 use App\Assistant\Tools\ModelTool;
 use Closure;
 use Laravel\Ai\Attributes\Provider;
@@ -32,9 +33,10 @@ final class SchedulingAssistant implements Agent, Conversational, HasMiddleware,
 {
     use Promptable;
 
-    /** One line per tool. `list_move_options` joins them with #15. */
+    /** One line per tool, in the order the model is told to use them. */
     private const TOOLS = [
         GetVisit::class,
+        ListMoveOptions::class,
         DraftMove::class,
         HandOffToPerson::class,
     ];

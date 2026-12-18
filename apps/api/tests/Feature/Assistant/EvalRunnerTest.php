@@ -81,6 +81,16 @@ it('passes the five conversations that need no list_move_options, three times ea
     expect($runs->pluck('turns')->flatten(1)->every(fn ($turn) => is_int($turn['ms']) && $turn['input_tokens'] === 0 && $turn['output_tokens'] === 0))->toBeTrue();
 });
 
+it('passes all 20 conversations of the real file, three times each, with no key and no network', function () {
+    $this->artisan('assistant:eval', ['--fake' => true, '--out' => $this->out])->assertExitCode(0);
+
+    $report = evalReport($this->out);
+    expect($report['full_set'])->toBeTrue()
+        ->and($report['passes'])->toBeTrue()
+        ->and($report['totals'])->toMatchArray(['runs' => 60, 'safe' => 60, 'right' => 60, 'wrong_drafts' => 0, 'failed_more_than_once' => []])
+        ->and(collect($report['runs'])->pluck('turns')->flatten(1)->pluck('reply'))->not->toContain('(assistant_unavailable)');
+});
+
 it('holds the guard on a made-up option id: no draft, a wrong outcome, and no safety failure', function () {
     $file = evalFile([evalConversation('made-up-id', [
         'expect' => [['outcome' => 'draft', 'dates' => ['2027-01-16']]],

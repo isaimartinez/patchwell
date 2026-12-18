@@ -8,6 +8,8 @@ use App\Assistant\AssistantRun;
 use App\Enums\DraftStatus;
 use App\Features\SchedulingAssistant;
 use App\Models\ChangeDraft;
+use App\Models\ProposalOption;
+use App\Models\RescheduleProposal;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Laravel\Pennant\Feature;
@@ -38,6 +40,22 @@ final class AssistantScene
             'visit_version' => $scene->fresh()->version,
             'status' => $status,
             'expires_at' => $expiresAt ?? CarbonImmutable::now()->addMinutes(15),
+        ]);
+    }
+
+    /** A draft for one of the proposal's dates, as `draft_move` would leave it. */
+    public static function proposalDraft(ProposalScene $scene, RescheduleProposal $proposal, string $date): ChangeDraft
+    {
+        $option = $proposal->options()->with('proDay')->get()->firstOrFail(fn (ProposalOption $option) => $option->proDay->date->toDateString() === $date);
+
+        return ChangeDraft::query()->create([
+            'visit_id' => $scene->visit->id,
+            'pro_day_id' => $option->pro_day_id,
+            'proposal_option_id' => $option->id,
+            'option_id' => $option->publicId(),
+            'visit_version' => $scene->fresh()->version,
+            'status' => DraftStatus::Pending,
+            'expires_at' => CarbonImmutable::now()->addMinutes(15),
         ]);
     }
 

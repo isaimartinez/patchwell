@@ -41,6 +41,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // The customer's answer to a draft. Same order: someone else's draft is a 404.
     Route::post('/change-drafts/{draft}/discard', [ChangeDraftController::class, 'discard'])
         ->middleware(['throttle:changes', 'can:discard,draft', Idempotency::class]);
+    Route::post('/change-drafts/{draft}/confirm', [ChangeDraftController::class, 'confirm'])
+        ->middleware(['throttle:changes', 'can:confirm,draft', Idempotency::class]);
 
     // The customer answers a pro's dates. Same order: someone else's proposal is a 404.
     Route::middleware(['throttle:changes', 'can:answer,proposal', Idempotency::class])->group(function () {

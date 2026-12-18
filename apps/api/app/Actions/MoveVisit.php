@@ -30,8 +30,8 @@ use Illuminate\Support\Facades\DB;
  * the visit rolls everything back. On a deadlock it is tried again up to
  * `transaction_attempts` times, as AcceptProposal is.
  *
- * #16 confirms an assistant's draft through here with `via: "assistant"`; #17 lets the pro move
- * with a reason and a note.
+ * #16 confirms an assistant's draft through here with `via: "assistant"` and the version the draft
+ * was made at; #17 lets the pro move with a reason and a note.
  */
 final class MoveVisit
 {
@@ -44,17 +44,21 @@ final class MoveVisit
         private readonly Analytics $analytics,
     ) {}
 
-    public function handle(Visit $visit, User $user, string $optionId, string $via = 'buttons'): Visit
+    /**
+     * @param  ?int  $expectedVersion  the version the caller saw, as an assistant's draft keeps it:
+     *                                 any other on the fresh read is 409 `visit_changed`
+     */
+    public function handle(Visit $visit, User $user, string $optionId, string $via = 'buttons', ?int $expectedVersion = null): Visit
     {
         if (str_starts_with($optionId, ProposalOption::PREFIX)) {
-            return $this->answer($visit, $user, substr($optionId, strlen(ProposalOption::PREFIX)), $via);
+            return $this->answer($visit, $user, substr($optionId, strlen(ProposalOption::PREFIX)), $via, $expectedVersion);
         }
 
         if (str_starts_with($optionId, ProDay::PREFIX)) {
             $proDayId = substr($optionId, strlen(ProDay::PREFIX));
 
             return DB::transaction(
-                fn () => $this->moveToDay($visit->id, $user, $proDayId, $via),
+                fn () => $this->moveToDay($visit->id, $user, $proDayId, $via, $expectedVersion),
                 config()->integer('patchwell.transaction_attempts'),
             );
         }
@@ -63,7 +67,7 @@ final class MoveVisit
     }
 
     /** One of the latest proposal's dates. Accept answers 409 `proposal_closed` once it closed. */
-    private function answer(Visit $visit, User $customer, string $optionId, string $via): Visit
+    private function answer(Visit $visit, User $customer, string $optionId, string $via, ?int $expectedVersion): Visit
     {
         $proposal = $visit->proposal()->with('options')->first();
         $option = $proposal?->options->first(fn (ProposalOption $option) => $option->id === $optionId);
@@ -72,13 +76,18 @@ final class MoveVisit
             throw new OptionUnavailable($visit, 'The date is not one of this visit\'s proposal.');
         }
 
-        return $this->accept->handle($proposal, $option, $customer, $via);
+        return $this->accept->handle($proposal, $option, $customer, $via, $expectedVersion);
     }
 
-    private function moveToDay(string $visitId, User $customer, string $proDayId, string $via): Visit
+    private function moveToDay(string $visitId, User $customer, string $proDayId, string $via, ?int $expectedVersion): Visit
     {
         $now = CarbonImmutable::now();
         $visit = Visit::query()->with(['property', 'proposal.pro'])->findOrFail($visitId);
+
+        // Before the rules: a draft made before a proposal or a move is stale, whatever they say now.
+        if ($expectedVersion !== null && $visit->version !== $expectedVersion) {
+            throw new VisitChanged($visit, 'The visit changed after the change was prepared.');
+        }
 
         // Rule 11: while a proposal is open, only its dates.
         if ($this->actions->openProposal($visit, $now) !== null) {

@@ -81,6 +81,7 @@ final class EvalRunner
             'patchwell.assistant.model' => config('patchwell.assistant.model'),
             'patchwell.flags.scheduling_assistant' => config('patchwell.flags.scheduling_assistant'),
             'patchwell.flags.reschedule_handshake' => config('patchwell.flags.reschedule_handshake'),
+            'patchwell.flags.customer_move' => config('patchwell.flags.customer_move'),
         ];
         $clock = Carbon::getTestNow();
         config([
@@ -88,6 +89,7 @@ final class EvalRunner
             'patchwell.assistant.model' => $model,
             'patchwell.flags.scheduling_assistant' => true,
             'patchwell.flags.reschedule_handshake' => true,
+            'patchwell.flags.customer_move' => true, // list_move_options offers the pro's days only with it
         ]);
 
         try {

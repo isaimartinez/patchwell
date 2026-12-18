@@ -5,6 +5,7 @@ use App\Assistant\AssistantRun;
 use App\Assistant\SchedulingAssistant;
 use App\Enums\VisitStatus;
 use App\Models\ChangeDraft;
+use App\Models\ProDay;
 use App\Models\Visit;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ use Tests\Support\ProposalScene;
 
 // Design, section 9: the tools take no user or visit id, `draft_move` takes only an option id
 // offered in this run, and every tool answers with data or one of four codes (criteria 1 and 3).
-// `list_move_options` arrives with #15; until then the tests offer days through the run itself.
+// Most tests offer days through the run itself; `list_move_options` is tested on its own below.
 // 18:00 UTC is 12:00 on Thursday, December 17 in Mexico City.
 
 beforeEach(function () {
@@ -44,6 +45,7 @@ it('gives the model no way to name a user or a visit', function () {
 
     expect($schemas)->toBe([
         'get_visit' => [],
+        'list_move_options' => [],
         'draft_move' => ['option_id'],
         'hand_off_to_person' => ['reason'],
     ]);
@@ -110,6 +112,72 @@ it('never sends an address, email, phone or any id', function () {
         ->not->toContain('address')
         ->not->toContain('phone');
 });
+
+it('lists the days Dana has room, with labels, and offers each in the run', function () {
+    $this->scene->days['2026-12-26']->update(['booked' => 3]); // full
+    $run = AssistantScene::run($this->scene);
+    $id = fn (string $date) => 'pd_'.$this->scene->days[$date]->id;
+
+    $result = callTool($run, 'list_move_options');
+
+    // From tomorrow to January 8, but the visit's own day and the full Saturday.
+    expect($result['options'])->toHaveCount(20)
+        ->and(array_slice($result['options'], 0, 2))->toBe([
+            ['option_id' => $id('2026-12-18'), 'date' => '2026-12-18', 'label' => 'Friday, December 18', 'inside_window' => false],
+            ['option_id' => $id('2026-12-19'), 'date' => '2026-12-19', 'label' => 'Saturday, December 19', 'inside_window' => false],
+        ])
+        ->and(collect($result['options'])->firstWhere('date', '2026-12-25'))->toBe(['option_id' => $id('2026-12-25'), 'date' => '2026-12-25', 'label' => 'Friday, December 25', 'inside_window' => true])
+        ->and(collect($result['options'])->pluck('date'))->not->toContain('2026-12-24')->not->toContain('2026-12-26')->not->toContain('2026-12-17')
+        ->and($result['next_step'])->toBe('Offer these by their labels. To prepare one, send its option_id to draft_move.');
+
+    expect(collect($run->offers())->map(fn ($option) => [$option->optionId, $option->proDayId, $option->proposalOptionId, $option->date->toDateString()])->all())
+        ->toBe(collect($result['options'])->map(fn ($option) => [$option['option_id'], substr($option['option_id'], 3), null, $option['date']])->all());
+
+    // An option it listed can be drafted.
+    expect(callTool($run, 'draft_move', ['option_id' => $id('2026-12-27')]))->draft->to->toBe('Sunday, December 27');
+    expect(ChangeDraft::query()->sole()->pro_day_id)->toBe($this->scene->days['2026-12-27']->id);
+});
+
+it('says plainly when no day has room', function () {
+    ProDay::query()->where('pro_id', $this->scene->pro->id)->update(['booked' => 3]);
+    $run = AssistantScene::run($this->scene);
+
+    expect(callTool($run, 'list_move_options'))->toBe(['options' => [], 'next_step' => 'No day has room. Say so plainly and offer a person.'])
+        ->and($run->offers())->toBe([]);
+});
+
+it('lists only the proposal\'s dates while it is open, so a day of Dana\'s is not offered', function () {
+    $proposal = $this->scene->propose(); // the 26th and the 28th
+    $run = AssistantScene::run($this->scene);
+    $saturday = ProposalScene::option($proposal, '2026-12-26');
+
+    expect(callTool($run, 'list_move_options')['options'])->toBe([
+        ['option_id' => $saturday, 'date' => '2026-12-26', 'label' => 'Saturday, December 26', 'inside_window' => false],
+        ['option_id' => ProposalScene::option($proposal, '2026-12-28'), 'date' => '2026-12-28', 'label' => 'Monday, December 28', 'inside_window' => false],
+    ]);
+    $offered = $run->offered($saturday);
+    expect($offered?->proDayId)->toBe($this->scene->days['2026-12-26']->id)
+        ->and($offered?->proposalOptionId)->toBe(substr($saturday, 3));
+
+    expect(callTool($run, 'draft_move', ['option_id' => 'pd_'.$this->scene->days['2026-12-27']->id]))->error->toBe('option_not_offered');
+    expect(callTool($run, 'draft_move', ['option_id' => $saturday]))->draft->to->toBe('Saturday, December 26');
+    expect(ChangeDraft::query()->sole())->proposal_option_id->toBe(substr($saturday, 3))->option_id->toBe($saturday);
+});
+
+it('offers nothing when the date cannot change', function (Closure $change) {
+    $change($this);
+    $run = AssistantScene::run($this->scene);
+
+    expect(callTool($run, 'list_move_options'))
+        ->toBe(['error' => 'visit_not_movable', 'next_step' => 'Explain that it cannot be changed here and offer a person.'])
+        ->and($run->offers())->toBe([]);
+})->with([
+    'past the customer cutoff' => [fn ($test) => $test->travelTo('2026-12-22 16:00:00')], // 10:00 on the 22nd, 48 hours before
+    'no pro' => [fn ($test) => Visit::query()->whereKey($test->scene->visit->id)->update(['status' => VisitStatus::NeedsPro, 'pro_id' => null])],
+    'completed' => [fn ($test) => Visit::query()->whereKey($test->scene->visit->id)->update(['status' => VisitStatus::Completed])],
+    'its date passed' => [fn ($test) => Visit::query()->whereKey($test->scene->visit->id)->update(['scheduled_date' => '2026-12-16'])],
+    'customer moves switched off' => [fn () => config(['patchwell.flags.customer_move' => false])],
+]);
 
 it('drafts a day offered in this run, and changes nothing else', function () {
     $run = AssistantScene::run($this->scene, '2026-12-26');
@@ -274,6 +342,7 @@ it('answers temporary_problem from every tool once the run\'s time is up, and do
     $this->assertDatabaseCount('handoffs', 0);
 })->with([
     'get_visit' => ['get_visit', []],
+    'list_move_options' => ['list_move_options', []],
     'draft_move' => ['draft_move', []],
     'hand_off_to_person' => ['hand_off_to_person', ['reason' => 'complaint']],
 ]);
