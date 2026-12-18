@@ -112,7 +112,7 @@ Three parts float, and nothing else:
 
 | Value | Day | Night |
 |---|---|---|
-| Fill | white at 62%, `rgb(255 255 255 / .62)` | `rgb(30 33 48 / .66)` |
+| Fill | the brand's `surface` at 62%: white, `rgb(255 255 255 / .62)` | the brand's `surface` at 66%: `rgb(26 29 43 / .66)` (was `rgb(30 33 48 / .66)` before #14) |
 | Edge | 1 px, white at 90% | 1 px, white at 10% |
 | Blur | 24, saturate 170% | 24, saturate 170% |
 | Shadow | Inner top highlight white at 95%, `0 1px 2px` ink at 6%, `0 12px 32px -12px` `#2B2A66` at 30% | Inner top highlight white at 8%, `0 1px 2px` black at 30%, `0 12px 32px -12px` black at 60% |
@@ -129,8 +129,8 @@ Both families use the SIL Open Font License 1.1 and have an Expo package for iOS
 
 | Family | Package | Weights to load | Use |
 |---|---|---|---|
-| Geist | `@expo-google-fonts/geist` | `Geist_400Regular`, `Geist_600SemiBold`, `Geist_700Bold` | Display and body |
-| Geist Mono | `@expo-google-fonts/geist-mono` | `GeistMono_500Medium` | Small uppercase labels: weekday, WAS and NOW, "to" |
+| Geist | `apps/mobile/brands/patchwell/fonts/`, from `@expo-google-fonts/geist` | `Geist_400Regular`, `Geist_600SemiBold`, `Geist_700Bold` | Display and body |
+| Geist Mono | `apps/mobile/brands/patchwell/fonts/`, from `@expo-google-fonts/geist-mono` | `GeistMono_500Medium` | Small uppercase labels: weekday, WAS and NOW, "to" |
 
 Letter spacing is given in em, with the value in points for React Native in brackets. Nothing is under 15 px.
 
@@ -238,7 +238,7 @@ The boards are plain HTML. identity.html samples the `motion.ts` springs into a 
 ## Dark theme notes
 
 - The app follows the device setting. The boards also let you pick day or night by hand.
-- In the app today: `src/theme/tokens.ts` has both palettes, and `useTheme()` in `src/theme/use-theme.ts` returns the one in use. Night stays off (`followDeviceTheme = false`, and `"userInterfaceStyle": "light"` in `app.json`) until every screen reads its colors from `useTheme()` instead of the static `colors`. Turning it on is those two lines. `expo-blur` is not installed yet; the first screen with a floating control adds it.
+- In the app today: Patchwell's palettes and fonts are in `apps/mobile/brands/patchwell/brand.json` (#14), and every other brand sets the same roles and passes the same contrast table. `src/theme/tokens.ts` reads both palettes from the build's brand, and `useTheme()` in `src/theme/use-theme.ts` returns the one in use. Night stays off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()` instead of the static `colors`. Turning it on is those two lines. `expo-blur` is not installed yet; the first screen with a floating control adds it.
 - Night is designed, not inverted. Every pair above was measured in both themes.
 - `primary` becomes a light lavender, `#C3C2FF`, with dark text on it (`onPrimary` `#14142E`). The main button, the picked chip and the new date are light fills with dark text.
 - Surfaces are lighter than the page, so tone does the work that shadows do by day.

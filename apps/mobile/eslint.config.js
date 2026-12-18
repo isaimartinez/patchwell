@@ -22,5 +22,10 @@ module.exports = defineConfig([
       ],
     },
   },
+  {
+    // The brand checks run in Node: the generator and app.config.ts load them (#14).
+    files: ['brands/*.js'],
+    languageOptions: { sourceType: 'commonjs', globals: { __dirname: 'readonly' } },
+  },
   { ignores: ['dist/*', '.expo/*', 'expo-env.d.ts'] },
 ]);

@@ -1,16 +1,44 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { brand as buildBrand, type Brand } from '@/brand';
 import { border, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-/** The name patch. At most once per screen, and never under 120 px wide. It is a logo, so it grows less than text. */
-export function Wordmark() {
-  const { colors } = useTheme();
+/**
+ * The brand's wordmark: its text, font and letter spacing, in the patch or the plain style its
+ * brand.json sets. The patch is at most once per screen and never under 120 px wide. It is a logo,
+ * so it grows less than text. `brand` is the build's; tests pass another one.
+ */
+export function Wordmark({ brand = buildBrand }: { brand?: Brand }) {
+  const { scheme } = useTheme();
+  const colors = brand.config.colors[scheme];
+  const { text, font, letterSpacing, style } = brand.config.wordmark;
+  const name = { fontFamily: brand.config.fonts[font].family, letterSpacing };
+
+  if (style === 'plain') {
+    return (
+      <Text
+        testID="wordmark"
+        accessibilityRole="header"
+        style={[styles.name, name, { color: colors.primary }]}
+        maxFontSizeMultiplier={1.5}
+      >
+        {text}
+      </Text>
+    );
+  }
   return (
-    <View style={[styles.patch, { backgroundColor: colors.primary }]}>
-      <View style={[styles.stitch, { borderColor: colors.stitchOnPrimary }]}>
-        <Text style={[styles.name, { color: colors.onPrimary }]} maxFontSizeMultiplier={1.5}>
-          Patchwell
+    <View testID="wordmark" style={[styles.patch, { backgroundColor: colors.primary }]}>
+      <View
+        testID="wordmark-stitch"
+        style={[styles.stitch, { borderColor: colors.stitchOnPrimary }]}
+      >
+        <Text
+          accessibilityRole="header"
+          style={[styles.name, name, { color: colors.onPrimary }]}
+          maxFontSizeMultiplier={1.5}
+        >
+          {text}
         </Text>
       </View>
     </View>

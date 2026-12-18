@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { brand } from '@/brand';
 import { PressableScale } from '@/components/pressable-card';
 import { colors, radius, size, space, type } from '@/theme/tokens';
 
@@ -13,7 +14,7 @@ export function TopBar({ back, right }: { back?: Link; right?: Link }) {
         <BarLink {...back} text={`‹ ${back.label}`} />
       ) : (
         <Text style={styles.word} accessibilityRole="header">
-          Patchwell
+          {brand.config.wordmark.text}
         </Text>
       )}
       {right ? <BarLink {...right} text={right.label} /> : null}
@@ -45,6 +46,7 @@ const styles = StyleSheet.create({
     // The links' padding sits outside the column, so their text lines up with the content.
     marginHorizontal: -space.sm,
   },
+  // The brand's name as plain text at heading size, as before #14.
   word: { ...type.heading, color: colors.primary, paddingHorizontal: space.sm },
   link: {
     minHeight: size.touch,

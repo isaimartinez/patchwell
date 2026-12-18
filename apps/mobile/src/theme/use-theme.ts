@@ -6,7 +6,7 @@ export type Scheme = keyof typeof palettes;
 
 /**
  * Night is designed (docs/design/identity.md) but off until every screen reads useTheme().
- * Turning it on is this line and "userInterfaceStyle": "automatic" in app.json.
+ * Turning it on is this line and `userInterfaceStyle: 'automatic'` in app.config.ts.
  */
 export const followDeviceTheme = false;
 
