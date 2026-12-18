@@ -4,6 +4,7 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-rout
 
 import type { AssistantReply, ChangeDraft, Conversation, Visit } from '@/api/types';
 import { queryClient } from '@/query';
+import { brand } from '@/brand';
 import { setSession } from '@/session';
 import {
   type Answer,
@@ -449,7 +450,7 @@ it('when the assistant is not available, asks for a person from the sheet, and s
   const sheet = within(screen.getByTestId('ask-person-sheet'));
   expect(
     sheet.getByText(
-      'They will see this visit and your chat with the assistant, so you won’t have to repeat it. The visit stays as it is.',
+      `Someone from ${brand.config.strings.personTeam} will see this visit and your chat with the assistant, so you won’t have to repeat it. The visit stays as it is.`,
     ),
   ).toBeOnTheScreen();
   await fireEvent.press(sheet.getByRole('button', { name: 'Ask for a person' }));

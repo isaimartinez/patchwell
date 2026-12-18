@@ -13,6 +13,7 @@ import {
   visit,
   withAssistant,
 } from '@/testing/fake-api';
+import { brand } from '@/brand';
 
 let mockReducedMotion = false;
 jest.mock('@/theme/reduced-motion', () => ({ useReducedMotion: () => mockReducedMotion }));
@@ -53,7 +54,7 @@ it('asks first, and "Not now" sends nothing', async () => {
   expect(sheet().getByText('Ask for a person?')).toBeOnTheScreen();
   expect(
     sheet().getByText(
-      'They will see this visit, so you won’t have to repeat it. The visit stays as it is.',
+      `Someone from ${brand.config.strings.personTeam} will see this visit, so you won’t have to repeat it. The visit stays as it is.`,
     ),
   ).toBeOnTheScreen();
   await fireEvent.press(sheet().getByRole('button', { name: 'Not now' }));
@@ -67,7 +68,7 @@ it('says the person sees the chat with the assistant too, when the customer can 
 
   expect(
     sheet().getByText(
-      'They will see this visit and your chat with the assistant, so you won’t have to repeat it. The visit stays as it is.',
+      `Someone from ${brand.config.strings.personTeam} will see this visit and your chat with the assistant, so you won’t have to repeat it. The visit stays as it is.`,
     ),
   ).toBeOnTheScreen();
 });

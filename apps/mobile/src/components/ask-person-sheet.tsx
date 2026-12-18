@@ -1,3 +1,4 @@
+import { brand } from '@/brand';
 import { Button } from '@/components/action-button';
 import { BottomSheet, SheetBody, SheetTitle } from '@/components/bottom-sheet';
 import { Note } from '@/components/screen-state';
@@ -25,9 +26,9 @@ export function AskPersonSheet({
     <BottomSheet testID="ask-person" visible={visible} sending={sending} onClose={onClose}>
       <SheetTitle>Ask for a person?</SheetTitle>
       <SheetBody>
-        {withChat
-          ? 'They will see this visit and your chat with the assistant, so you won’t have to repeat it. The visit stays as it is.'
-          : 'They will see this visit, so you won’t have to repeat it. The visit stays as it is.'}
+        Someone from {brand.config.strings.personTeam} will see this visit
+        {withChat ? ' and your chat with the assistant' : ''}, so you won’t have to repeat it. The
+        visit stays as it is.
       </SheetBody>
       {failed && (
         <Note tone="bad">We couldn’t send that. The visit stays as it is. Try again.</Note>

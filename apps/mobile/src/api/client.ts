@@ -11,6 +11,7 @@ import type {
   Session,
   Visit,
 } from '@/api/types';
+import { brand } from '@/brand';
 import { clearSession, getSession, setSession } from '@/session';
 
 export { ApiError, isNetworkError } from '@/api/errors';
@@ -55,7 +56,9 @@ async function request<T>(method: string, path: string, options: Options = {}): 
 
 export const api = {
   async signIn(email: string): Promise<Session> {
-    const { data } = await request<{ data: Session }>('POST', '/auth/token', { body: { email } });
+    const { data } = await request<{ data: Session }>('POST', '/auth/token', {
+      body: { email, brand: brand.id },
+    });
     const session = { token: data.token, user: data.user };
     setSession(session);
     return session;

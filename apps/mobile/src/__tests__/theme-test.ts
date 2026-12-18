@@ -1,50 +1,33 @@
-import { palettes, type Palette } from '@/theme/tokens';
+import { brand } from '@/brand';
+import { fonts, glass, palettes, type } from '@/theme/tokens';
 import { themeFor } from '@/theme/use-theme';
 
-// The pairs docs/design/identity.md measures. Text needs 4.5:1, borders and focus need 3:1.
-const pairs: [keyof Palette, keyof Palette, number][] = [
-  ['text', 'background', 4.5],
-  ['text', 'surface', 4.5],
-  ['text', 'primarySoft', 4.5],
-  ['textMuted', 'background', 4.5],
-  ['textMuted', 'surface', 4.5],
-  ['textMuted', 'disabled', 4.5],
-  ['onPrimary', 'primary', 4.5],
-  ['onPrimary', 'primaryPressed', 4.5],
-  ['primary', 'background', 4.5],
-  ['primary', 'surface', 4.5],
-  ['primary', 'primarySoft', 4.5],
-  ['success', 'successSoft', 4.5],
-  ['warning', 'warningSoft', 4.5],
-  ['error', 'errorSoft', 4.5],
-  ['error', 'surface', 4.5],
-  ['error', 'background', 4.5],
-  ['border', 'surface', 3],
-  ['border', 'background', 3],
-  ['stitchOnPrimary', 'primary', 3],
-  ['focus', 'surface', 3],
-  ['focus', 'background', 3],
-];
-
-function luminance(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const channel = (shift: number) => {
-    const c = ((n >> shift) & 255) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
-}
-
-function contrast(a: string, b: string) {
-  const [x, y] = [luminance(a), luminance(b)];
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-}
+// #14: the theme keeps its token names and takes every color and font from the build's brand.
+// Contrast and the schema are checked per brand in brand-schema-test.ts.
 
 describe.each(['light', 'dark'] as const)('the %s theme', (scheme) => {
-  it.each(pairs)('puts %s on %s with enough contrast', (fg, bg, needs) => {
-    const { colors } = themeFor(scheme);
-    expect(contrast(colors[fg], colors[bg])).toBeGreaterThanOrEqual(needs);
+  it('takes every color role from the brand', () => {
+    expect(themeFor(scheme).colors).toEqual(brand.config.colors[scheme]);
   });
+
+  it('tints the glass with the brand’s surface', () => {
+    const n = parseInt(brand.config.colors[scheme].surface.slice(1), 16);
+    expect(glass[scheme].fill).toMatch(
+      new RegExp(`^rgba\\(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},`),
+    );
+  });
+});
+
+it('takes every font family from the brand, and the text styles use them', () => {
+  expect(fonts).toEqual({
+    display: brand.config.fonts.display.family,
+    regular: brand.config.fonts.regular.family,
+    semibold: brand.config.fonts.semibold.family,
+    bold: brand.config.fonts.bold.family,
+    mono: brand.config.fonts.mono.family,
+  });
+  expect(type.body.fontFamily).toBe(fonts.regular);
+  expect(type.monoLabel.fontFamily).toBe(fonts.mono);
 });
 
 it('gives night every role day has', () => {
