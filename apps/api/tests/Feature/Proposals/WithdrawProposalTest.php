@@ -118,6 +118,17 @@ it('shows no pro_kept_date while the visit\'s pro has no pro-move, since the app
     }
 });
 
+it('reads a proposal past its deadline as closed to the pro, before #18 marks it expired', function () {
+    $this->travelTo($this->proposal->expires_at->addMinute());
+
+    $this->getJson("/api/v1/visits/{$this->scene->visit->id}")
+        ->assertOk()
+        ->assertJsonPath('data.proposal.status', 'pending')
+        ->assertJsonPath('data.proposal.title', 'You offered other days for Thursday, December 24')
+        ->assertJsonPath('data.proposal.withdraw_label', null)
+        ->assertJsonPath('data.allowed_actions', []);
+});
+
 it('drops the notice once the visit leaves the kept date', function () {
     ($this->withdraw)()->assertOk();
 

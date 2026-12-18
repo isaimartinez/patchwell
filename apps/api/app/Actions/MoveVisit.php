@@ -159,6 +159,7 @@ final class MoveVisit
                 'reason' => null,
                 'note' => null,
                 'inside_window' => $inside,
+                'picked_offer' => false,
                 'at' => $now->toIso8601ZuluString(),
             ]),
         ])) {
@@ -229,6 +230,7 @@ final class MoveVisit
                 'reason' => $reason->value,
                 'note' => $note,
                 'inside_window' => true,
+                'picked_offer' => false,
                 'at' => $now->toIso8601ZuluString(),
             ]),
         ])) {

@@ -92,6 +92,9 @@ final class VisitResource extends JsonResource
             'reason' => $reason === null ? null : ['code' => $reason->value, 'label' => $reason->label()],
             'note' => $move['note'],
             'inside_window' => $move['inside_window'] ?? false,
+            // Whether the customer picked one of the pro's dates, so the pro reads "picked" and not
+            // "moved". A move written before #17 has no key: only an accept gave the customer a reason.
+            'picked_offer' => $move['picked_offer'] ?? ($move['by'] === 'customer' && $move['reason'] !== null),
             'at' => $move['at'],
         ];
     }

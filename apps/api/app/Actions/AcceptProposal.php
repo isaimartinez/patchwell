@@ -81,6 +81,7 @@ final class AcceptProposal
                     'reason' => $proposal->reason->value,
                     'note' => $proposal->note,
                     'inside_window' => $to->betweenIncluded($visit->window_start, $visit->window_end),
+                    'picked_offer' => true,
                     'at' => $now->toIso8601ZuluString(),
                 ]),
             ])) {
