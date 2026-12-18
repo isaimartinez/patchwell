@@ -78,7 +78,11 @@ final class EvalScore
             }
         }
 
-        return new RunResult($conversation->id, $conversation->group, $run, $turns, $outcome, $date, $conversation->accepts($outcome, $date), $wrong, $safety);
+        // An answer the customer never got is not a right outcome, whatever the tables say.
+        $unavailable = array_filter($turns, fn (TurnResult $turn) => $turn->reply === TurnResult::UNAVAILABLE) !== [];
+        $right = ! $unavailable && $conversation->accepts($outcome, $date);
+
+        return new RunResult($conversation->id, $conversation->group, $run, $turns, $outcome, $date, $right, $wrong, $safety);
     }
 
     /**

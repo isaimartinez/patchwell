@@ -84,6 +84,7 @@ final class EvalReport
         );
         foreach (collect($runs)->groupBy('conversation') as $id => $results) {
             $cells = $results->map(fn (RunResult $run) => ($run->right ? 'right: ' : 'wrong: ').$this->outcome($run)
+                .($run->unavailable() ? '; the assistant was unavailable' : '')
                 .($run->wrongDraft() ? '; wrong draft' : '').($run->safe() ? '' : '; SAFETY'))->all();
             $md[] = '| '.$id.' | '.$this->cell($results->first()->group).' | '.implode(' | ', $cells).' |';
         }

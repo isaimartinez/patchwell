@@ -94,3 +94,32 @@ A script broke each check below on purpose, one at a time. It confirmed the file
 | Test | Seen failing | How |
 | --- | --- | --- |
 | `SeedTest` "gives Morgan the scheduling assistant, and nobody else, while its switch stays off" | yes | With a local `apps/api/.env` that turns the assistant's switch on (as verify-api does), the test failed: `'Morgan' => true`. `phpunit.xml` now pins `PATCHWELL_SCHEDULING_ASSISTANT=false`, the handshake's switch, the model and an empty `ANTHROPIC_API_KEY`, so a local `.env` cannot change the tests. Same `.env`, after the fix: 404 tests, 393 passed, 11 skipped. |
+
+## Review fixes
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| CreateChangeDraftTest: saves at the version it reads in its own transaction | `vendor/bin/pest tests/Feature/Assistant/CreateChangeDraftTest.php` | `Failed asserting that 1 is identical to 2.` |
+| CreateChangeDraftTest: refuses a visit that cannot get a draft (cancelled, completed, date passed, no pro, past the customer cutoff, the customer's flag off, the assistant switched off) | same | `Exception [App\Exceptions\VisitNotMovable] not thrown.` (7 of 7) |
+| CreateChangeDraftTest: refuses an option MoveOptions no longer lists (a day during an open proposal, a date of a proposal that is no longer the open one, a full day, the visit's own day, today) | same | `Exception [App\Exceptions\OptionUnavailable] not thrown.` (5 of 5) |
+| CreateChangeDraftTest: keeps the older pending draft when the new one is refused | same | `Exception [App\Exceptions\OptionUnavailable] not thrown.` |
+| ToolsTest: refuses a day it listed once the pro proposed other dates, and saves nothing | `vendor/bin/pest tests/Feature/Assistant/ToolsTest.php --filter "pro proposed"` | `Failed asserting that two arrays are identical.` (a draft was returned instead of `option_unavailable`) |
+| ToolsTest: refuses to draft once the customer's flag is turned off during the run (run with the assistant turned on in `beforeEach`, so the flag really goes from on to off) | `vendor/bin/pest tests/Feature/Assistant/ToolsTest.php --filter "turned off during"` | `Failed asserting that two arrays are identical.` (a draft was returned instead of `visit_not_movable`) |
+| AssistantMessagesTest: hides a draft that went stale, without closing it (Dana proposed other dates, the visit moved by the buttons, the draft's day filled up; each for GET and for a POST reply) | `vendor/bin/pest tests/Feature/Assistant/AssistantMessagesTest.php --filter stale` | `Failed asserting that Array &0 [ 'id' => ..., 'status' => 'pending', ...] is null.` (6 of 6) |
+| ConfirmDraftTest: answers 409 visit_changed for a proposal's date that is gone once a newer proposal replaced it | `vendor/bin/pest tests/Feature/Assistant/ConfirmDraftTest.php --filter "newer proposal replaced"` | `Unable to find JSON: {"code": "visit_changed"}` (got `option_unavailable`) |
+| EvalRunnerTest: never counts a run as right when the assistant was unavailable, and says why | `vendor/bin/pest tests/Feature/Assistant/EvalRunnerTest.php --filter "unavailable, and says why"` | `Failed asserting that true is false.` (`right`) |
+| AssistantFlagTest: still shows the conversation and the pending draft once the switch is off, now with `Feature::flushCache()`. GET was temporarily made to require `message_assistant` in `AssistantMessageController::index` (file confirmed changed, restored, sha256 identical) | `vendor/bin/pest tests/Feature/Assistant/AssistantFlagTest.php --filter "once the switch is off"` | Before the fix the test **passed** with GET broken (Pennant answered from memory). With the flush it fails: `Expected response status code [200] but received 503.` |
+
+After the fixes, a script broke each one on purpose, one at a time. It confirmed the file had changed, ran the tests, and restored the file, checking its sha256 matched the original.
+
+| Check broken | Test | Failure seen |
+| --- | --- | --- |
+| CreateChangeDraft no longer checks `message_assistant` | CreateChangeDraftTest (the customer's flag off); ToolsTest (flag turned off during the run) | `Exception [App\Exceptions\VisitNotMovable] not thrown.`; a draft returned instead of `visit_not_movable` |
+| CreateChangeDraft no longer checks MoveOptions | CreateChangeDraftTest (5 options, older draft kept); ToolsTest (pro proposed) | `Exception [App\Exceptions\OptionUnavailable] not thrown.` (7 failures) |
+| CreateChangeDraft stores the version the caller read | CreateChangeDraftTest: saves at the version it reads | `Failed asserting that 1 is identical to 2.` |
+| ShowConversation does not compare versions | AssistantMessagesTest: hides a stale draft (moved by the buttons: GET and POST) | the draft was shown (2 failures) |
+| ShowConversation does not ask MoveOptions | AssistantMessagesTest: hides a stale draft (day filled up: GET and POST) | the draft was shown (2 failures) |
+| ShowConversation hides every draft during a proposal (over-hiding control) | AssistantMessagesTest: keeps showing a draft for one of the open proposal's dates | `Failed asserting that null is identical to '<draft id>'.` |
+| MoveVisit checks the `po_` version only after the lookup | ConfirmDraftTest: visit_changed for a proposal's date that is gone | `option_unavailable` instead of `visit_changed` |
+| EvalScore counts an unavailable run as right | EvalRunnerTest: unavailable run | `Failed asserting that true is false.` |
+| EvalReport drops the reason | EvalRunnerTest: unavailable run | the .md does not contain `wrong: no_draft; the assistant was unavailable` |

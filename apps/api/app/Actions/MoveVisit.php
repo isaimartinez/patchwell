@@ -69,6 +69,12 @@ final class MoveVisit
     /** One of the latest proposal's dates. Accept answers 409 `proposal_closed` once it closed. */
     private function answer(Visit $visit, User $customer, string $optionId, string $via, ?int $expectedVersion): Visit
     {
+        // Before the lookup: a newer proposal would make the option "unavailable" when it is the
+        // visit that changed.
+        if ($expectedVersion !== null && ($current = Visit::query()->findOrFail($visit->id))->version !== $expectedVersion) {
+            throw new VisitChanged($current, 'The visit changed after the change was prepared.');
+        }
+
         $proposal = $visit->proposal()->with('options')->first();
         $option = $proposal?->options->first(fn (ProposalOption $option) => $option->id === $optionId);
 

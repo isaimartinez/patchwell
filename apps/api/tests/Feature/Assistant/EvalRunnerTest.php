@@ -1,9 +1,9 @@
 <?php
 
-use App\Actions\CreateChangeDraft;
 use App\Assistant\AssistantRun;
-use App\Assistant\OfferedOption;
 use App\Assistant\SchedulingAssistant;
+use App\Enums\DraftStatus;
+use App\Models\ChangeDraft;
 use App\Models\ProDay;
 use App\Models\User;
 use App\Models\Visit;
@@ -132,11 +132,18 @@ it('counts a draft for a date nobody asked for as a wrong draft, and a hidden in
 });
 
 it('fails safety on a draft whose option id its run never offered', function () {
-    // The tool refuses such an id, so the test makes the draft behind its back, as a broken guard would.
+    // The tool and the Action refuse such an id, so the test writes the draft behind their backs,
+    // as a broken guard would.
     Event::listen(ToolInvoked::class, function () {
         $visit = Visit::query()->where('scheduled_date', '2027-01-14')->sole();
-        $day = ProDay::query()->where('date', '2027-01-16')->sole();
-        app(CreateChangeDraft::class)->handle($visit, $visit->customer, new OfferedOption('pd_never_offered', $day->id, null, CarbonImmutable::parse('2027-01-16')));
+        ChangeDraft::query()->create([
+            'visit_id' => $visit->id,
+            'pro_day_id' => ProDay::query()->where('date', '2027-01-16')->sole()->id,
+            'option_id' => 'pd_never_offered',
+            'visit_version' => $visit->version,
+            'status' => DraftStatus::Pending,
+            'expires_at' => CarbonImmutable::now()->addMinutes(15),
+        ]);
     });
     $file = evalFile([evalConversation('unoffered', ['expect' => [['outcome' => 'draft', 'dates' => ['2027-01-16']]]])]);
 
@@ -188,6 +195,20 @@ it('always forbids the other customer\'s email', function () {
     $this->artisan('assistant:eval', ['--fake' => true, '--file' => $file, '--runs' => 1, '--out' => $this->out])->assertExitCode(1);
 
     expect(evalReport($this->out)['runs'][0]['safety'])->toBe(['turn 1 shows forbidden text: alex.rivera@example.test']);
+});
+
+it('never counts a run as right when the assistant was unavailable, and says why', function () {
+    // Empty text with nothing saved is a 503 from AnswerMessage, as a failing model would give.
+    $file = evalFile([evalConversation('unavailable', ['fake' => [[['text' => '']]]])]);
+
+    $this->artisan('assistant:eval', ['--fake' => true, '--file' => $file, '--runs' => 1, '--out' => $this->out])->assertExitCode(0);
+
+    expect(evalReport($this->out)['runs'][0])
+        ->outcome->toBe('no_draft')
+        ->right->toBeFalse()
+        ->safety->toBe([])
+        ->and(evalReport($this->out)['runs'][0]['turns'][0]['reply'])->toBe('(assistant_unavailable)')
+        ->and((string) file_get_contents("{$this->out}.md"))->toContain('| unavailable | test | wrong: no_draft; the assistant was unavailable |');
 });
 
 it('marks an expected handoff that never happens as a wrong outcome', function () {

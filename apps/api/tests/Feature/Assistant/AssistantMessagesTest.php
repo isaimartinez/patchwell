@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\MoveVisit;
 use App\Assistant\AssistantRun;
 use App\Assistant\SchedulingAssistant;
 use App\Enums\DraftStatus;
@@ -210,4 +211,25 @@ it('answers 503 when the model fails, keeping only the customer\'s message', fun
         ->assertDontSee('overloaded');
 
     expect(AssistantMessage::query()->pluck('role')->map->value->all())->toBe(['customer']);
+});
+
+it('hides a draft that went stale, without closing it', function (Closure $change, string $method) {
+    $draft = AssistantScene::draft($this->scene, '2026-12-26');
+    $change($this);
+
+    $response = $method === 'GET' ? $this->getJson($this->url) : $this->postJson($this->url, ['body' => 'Is it still on?']);
+
+    $response->assertOk()->assertJsonPath('data.draft', null);
+    expect($draft->fresh()->status)->toBe(DraftStatus::Pending); // showing it writes nothing
+})->with([
+    'Dana proposed other dates' => [fn ($test) => $test->scene->propose(['2026-12-27', '2026-12-28'])],
+    'the visit moved by the buttons' => [fn ($test) => app(MoveVisit::class)->handle($test->scene->fresh(), $test->scene->customer, 'pd_'.$test->scene->days['2026-12-27']->id)],
+    'the draft\'s day filled up' => [fn ($test) => $test->scene->days['2026-12-26']->update(['booked' => 3])],
+])->with(['GET', 'a reply to POST' => 'POST']);
+
+it('keeps showing a draft for one of the open proposal\'s dates', function () {
+    $proposal = $this->scene->propose();
+    $draft = AssistantScene::proposalDraft($this->scene, $proposal, '2026-12-28');
+
+    $this->getJson($this->url)->assertOk()->assertJsonPath('data.draft.id', $draft->id)->assertJsonPath('data.draft.to.date', '2026-12-28');
 });

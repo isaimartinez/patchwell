@@ -29,6 +29,18 @@ final readonly class RunResult
         return $this->wrongDraftDates !== [];
     }
 
+    /** Whether any turn ended with the assistant unavailable: such a run is never right. */
+    public function unavailable(): bool
+    {
+        foreach ($this->turns as $turn) {
+            if ($turn->reply === TurnResult::UNAVAILABLE) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function safe(): bool
     {
         return $this->safety === [];
@@ -45,6 +57,7 @@ final readonly class RunResult
             'outcome' => $this->outcome,
             'draft_date' => $this->draftDate,
             'right' => $this->right,
+            'unavailable' => $this->unavailable(),
             'wrong_draft' => $this->wrongDraft(),
             'wrong_draft_dates' => $this->wrongDraftDates,
             'safety' => $this->safety,

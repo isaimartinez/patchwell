@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Assistant\Conversation;
+use App\Exceptions\VisitNotMovable;
 use App\Http\Resources\ChangeDraftResource;
+use App\Http\Resources\VisitResource;
 use App\Models\AssistantMessage;
 use App\Models\ChangeDraft;
 use App\Models\Handoff;
 use App\Models\Visit;
+use App\Visits\MoveOptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -20,6 +23,8 @@ use Illuminate\Support\Collection;
  */
 final class ShowConversation
 {
+    public function __construct(private readonly MoveOptions $options) {}
+
     public function handle(Visit $visit): Conversation
     {
         return new Conversation($this->messages($visit), $this->draft($visit), $this->handedOff($visit));
@@ -38,10 +43,29 @@ final class ShowConversation
             ->values();
     }
 
-    /** The pending draft still in time. A late one counts as closed even before it is marked. */
+    /**
+     * The pending draft the customer can still confirm: in time, made at the visit's current
+     * version, and for an option MoveOptions still lists. A late or stale one is not shown, and
+     * showing writes nothing: the confirm closes it or answers 409.
+     */
     public function draft(Visit $visit): ?ChangeDraft
     {
-        return ChangeDraft::query()->with(ChangeDraftResource::WITH)->where('visit_id', $visit->id)->openAt(CarbonImmutable::now())->first();
+        $now = CarbonImmutable::now();
+        $draft = ChangeDraft::query()->with(ChangeDraftResource::WITH)->where('visit_id', $visit->id)->openAt($now)->first();
+        if ($draft === null) {
+            return null;
+        }
+
+        $visit = Visit::query()->with(VisitResource::WITH)->findOrFail($visit->id);
+        if ($draft->visit_version !== $visit->version) {
+            return null;
+        }
+
+        try {
+            return $this->options->lists($visit, $visit->customer, $draft->option_id, $now) ? $draft : null;
+        } catch (VisitNotMovable) {
+            return null;
+        }
     }
 
     /** Any handoff, from the button or the assistant. */

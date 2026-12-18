@@ -7,26 +7,48 @@ namespace App\Actions;
 use App\Analytics\Analytics;
 use App\Assistant\OfferedOption;
 use App\Enums\DraftStatus;
+use App\Enums\VisitAction;
+use App\Exceptions\OptionUnavailable;
+use App\Exceptions\VisitNotMovable;
 use App\Models\ChangeDraft;
 use App\Models\User;
 use App\Models\Visit;
+use App\Visits\MoveOptions;
+use App\Visits\VisitActions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Saves the assistant's draft (design, sections 4 and 8). In one transaction: the visit's
- * pending draft closes first, as `expired` if its time ran out or `discarded` if not, so the
- * unique pending index never blocks; then the new draft is saved at the visit's current version
- * and the event is written. The draft holds no day: the confirm checks the day and the version.
+ * Saves the assistant's draft (design, sections 4 and 8). In one transaction, on a fresh read of
+ * the visit: the visit must still list "message_assistant" for the customer (else
+ * VisitNotMovable), and the option must still be one MoveOptions lists now, so not a pro's day
+ * while a proposal is open, nor a date of a proposal that is no longer the open one (else
+ * OptionUnavailable; VisitNotMovable when the date cannot change at all). Then the visit's
+ * pending draft closes, as `expired` if its time ran out or `discarded` if not, so the unique
+ * pending index never blocks; the new draft is saved at the version read here and the event is
+ * written. The draft holds no day: the confirm checks the day and the version again.
  */
 final class CreateChangeDraft
 {
-    public function __construct(private readonly Analytics $analytics) {}
+    public function __construct(
+        private readonly VisitActions $actions,
+        private readonly MoveOptions $options,
+        private readonly Analytics $analytics,
+    ) {}
 
     public function handle(Visit $visit, User $customer, OfferedOption $option): ChangeDraft
     {
         return DB::transaction(function () use ($visit, $customer, $option) {
             $now = CarbonImmutable::now();
+            $visit = Visit::query()->with(['property', 'pro', 'proposal.pro', 'proposal.options.proDay'])->findOrFail($visit->id);
+
+            if (! $this->actions->for($visit, $customer, $now)->allows(VisitAction::MessageAssistant)) {
+                throw new VisitNotMovable($visit);
+            }
+            if (! $this->options->lists($visit, $customer, $option->optionId, $now)) {
+                throw new OptionUnavailable($visit, 'The option is no longer one this visit can move to.');
+            }
+
             $this->closePending($visit, $customer, $now);
 
             $draft = ChangeDraft::query()->create([
@@ -41,7 +63,7 @@ final class CreateChangeDraft
 
             $this->analytics->record('Change Draft Created', $customer, ['visit_id' => $visit->id, 'draft_id' => $draft->id]);
 
-            return $draft;
+            return $draft->setRelation('visit', $visit);
         }, config()->integer('patchwell.transaction_attempts'));
     }
 

@@ -47,6 +47,7 @@ it('still shows the conversation and the pending draft once the switch is off', 
     AssistantScene::enable($this->scene->customer);
     $draft = AssistantScene::draft($this->scene, '2026-12-26');
     config(['patchwell.flags.scheduling_assistant' => false]);
+    Feature::flushCache(); // else Pennant answers from the value it stored when the flag was turned on
 
     $this->getJson("/api/v1/visits/{$this->scene->visit->id}/assistant/messages")
         ->assertOk()

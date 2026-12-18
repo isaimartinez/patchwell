@@ -139,6 +139,18 @@ it('answers 409 visit_changed for a proposal\'s date when the visit changed afte
     'the customer declined the proposal' => [fn ($test, $proposal) => app(DeclineProposal::class)->handle($proposal, $test->scene->customer)],
 ]);
 
+it('answers 409 visit_changed for a proposal\'s date that is gone once a newer proposal replaced it', function () {
+    $old = $this->scene->propose();
+    $draft = AssistantScene::proposalDraft($this->scene, $old, '2026-12-28');
+    DB::table('reschedule_proposals')->where('id', $old->id)->update(['status' => 'expired']); // as #18 will
+    $this->scene->propose(['2026-12-27', '2026-12-29']); // the version moves, and the 28th is no longer offered
+
+    ($this->confirm)($draft)->assertConflict()->assertJson(['code' => 'visit_changed']);
+
+    expect($draft->fresh()->status)->toBe(DraftStatus::Pending)
+        ->and($this->scene->fresh()->scheduled_date->toDateString())->toBe('2026-12-24');
+});
+
 it('answers 409 draft_closed when the draft is closed or late, and moves nothing', function (Closure $close) {
     $draft = AssistantScene::draft($this->scene, '2026-12-26');
     $close($this, $draft);
@@ -160,10 +172,13 @@ it('answers 409 draft_closed when the draft is closed or late, and moves nothing
     'discarded' => [fn ($test, $draft) => $draft->update(['status' => DraftStatus::Discarded])],
     'expired' => [fn ($test, $draft) => $draft->update(['status' => DraftStatus::Expired])],
     'past its 15 minutes' => [fn ($test) => $test->travel(15)->minutes()],
-    'replaced by a newer draft' => [fn ($test) => app(CreateChangeDraft::class)->handle(
-        $test->scene->fresh(), $test->scene->customer,
-        new OfferedOption('pd_'.$test->scene->days['2026-12-27']->id, $test->scene->days['2026-12-27']->id, null, CarbonImmutable::parse('2026-12-27')),
-    )],
+    'replaced by a newer draft' => [function ($test) {
+        AssistantScene::enable($test->scene->customer);
+        app(CreateChangeDraft::class)->handle(
+            $test->scene->fresh(), $test->scene->customer,
+            new OfferedOption('pd_'.$test->scene->days['2026-12-27']->id, $test->scene->days['2026-12-27']->id, null, CarbonImmutable::parse('2026-12-27')),
+        );
+    }],
 ]);
 
 it('answers 409 option_unavailable when the day filled up, and keeps the draft pending', function () {

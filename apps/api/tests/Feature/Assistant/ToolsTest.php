@@ -4,6 +4,7 @@ use App\Analytics\Analytics;
 use App\Assistant\AssistantRun;
 use App\Assistant\SchedulingAssistant;
 use App\Enums\VisitStatus;
+use App\Features\SchedulingAssistant as SchedulingAssistantFlag;
 use App\Models\ChangeDraft;
 use App\Models\ProDay;
 use App\Models\Visit;
@@ -11,6 +12,7 @@ use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Laravel\Pennant\Feature;
 use Tests\Support\AssistantScene;
 use Tests\Support\ProposalScene;
 
@@ -22,6 +24,7 @@ use Tests\Support\ProposalScene;
 beforeEach(function () {
     $this->travelTo('2026-12-17 18:00:00');
     $this->scene = ProposalScene::make(); // Thursday, December 24, window to the 25th, with Dana
+    AssistantScene::enable($this->scene->customer);
 });
 
 /** @return array<string, Tool> the run's tools by name, as the model sees them */
@@ -179,6 +182,30 @@ it('offers nothing when the date cannot change', function (Closure $change) {
     'customer moves switched off' => [fn () => config(['patchwell.flags.customer_move' => false])],
 ]);
 
+it('refuses a day it listed once the pro proposed other dates, and saves nothing', function () {
+    $run = AssistantScene::run($this->scene);
+    $sunday = 'pd_'.$this->scene->days['2026-12-27']->id;
+    expect(collect(callTool($run, 'list_move_options')['options'])->pluck('option_id'))->toContain($sunday);
+
+    $this->scene->propose(); // the 26th and the 28th; the visit's version goes up
+
+    expect(callTool($run, 'draft_move', ['option_id' => $sunday]))
+        ->toBe(['error' => 'option_unavailable', 'next_step' => 'The day filled up. List the options again.']);
+    $this->assertDatabaseCount('change_drafts', 0);
+    expect($run->savedDraft())->toBeFalse();
+});
+
+it('refuses to draft once the customer\'s flag is turned off during the run', function () {
+    $run = AssistantScene::run($this->scene);
+    callTool($run, 'list_move_options');
+
+    Feature::for($this->scene->customer)->deactivate(SchedulingAssistantFlag::class);
+
+    expect(callTool($run, 'draft_move', ['option_id' => 'pd_'.$this->scene->days['2026-12-26']->id]))
+        ->toBe(['error' => 'visit_not_movable', 'next_step' => 'Explain that it cannot be changed here and offer a person.']);
+    $this->assertDatabaseCount('change_drafts', 0);
+});
+
 it('drafts a day offered in this run, and changes nothing else', function () {
     $run = AssistantScene::run($this->scene, '2026-12-26');
     $day = $this->scene->days['2026-12-26'];
@@ -248,6 +275,7 @@ it('refuses an option id this run did not offer, and saves nothing', function (C
 
 it('refuses another visit\'s option, even one offered in that visit\'s own run', function () {
     $other = ProposalScene::make();
+    AssistantScene::enable($other->customer);
     $otherId = 'pd_'.$other->days['2026-12-26']->id;
     expect(callTool(AssistantScene::run($other, '2026-12-26'), 'draft_move', ['option_id' => $otherId]))->toHaveKey('draft');
 

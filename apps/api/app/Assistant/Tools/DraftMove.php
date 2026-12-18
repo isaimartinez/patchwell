@@ -7,11 +7,9 @@ namespace App\Assistant\Tools;
 use App\Actions\CreateChangeDraft;
 use App\Assistant\AssistantRun;
 use App\Assistant\ToolError;
-use App\Enums\VisitStatus;
-use App\Models\Visit;
+use App\Exceptions\OptionUnavailable;
+use App\Exceptions\VisitNotMovable;
 use App\Visits\DateLabels;
-use App\Visits\VisitActions;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 
 /**
@@ -24,10 +22,7 @@ final class DraftMove implements AssistantTool
     /** The server's line on every draft (rule 7). */
     public const LINE = 'Nothing has changed yet.';
 
-    public function __construct(
-        private readonly CreateChangeDraft $create,
-        private readonly VisitActions $actions,
-    ) {}
+    public function __construct(private readonly CreateChangeDraft $create) {}
 
     public function name(): string
     {
@@ -59,20 +54,21 @@ final class DraftMove implements AssistantTool
             return ToolError::OptionNotOffered->result();
         }
 
-        // Read again: the visit may have changed since the run started.
-        $visit = Visit::query()->with(['property', 'pro'])->findOrFail($run->visit->id);
-        if ($visit->status !== VisitStatus::Scheduled || $visit->pro === null || $this->actions->datePassed($visit, CarbonImmutable::now())) {
+        // Whether the visit and the option still allow a draft is the Action's rule.
+        try {
+            $draft = $this->create->handle($run->visit, $run->customer, $option);
+        } catch (VisitNotMovable) {
             return ToolError::VisitNotMovable->result();
+        } catch (OptionUnavailable) {
+            return ToolError::OptionUnavailable->result();
         }
-
-        $this->create->handle($visit, $run->customer, $option);
         $run->recordDraft();
 
         return [
             'draft' => [
-                'from' => DateLabels::day($visit->scheduled_date),
+                'from' => DateLabels::day($draft->visit->scheduled_date),
                 'to' => DateLabels::day($option->date),
-                'pro_first_name' => $visit->pro->firstName(),
+                'pro_first_name' => $draft->visit->pro?->firstName(),
                 'line' => self::LINE,
             ],
             'next_step' => 'Tell the customer the change is ready below. Nothing moves until they tap to confirm it.',
