@@ -229,3 +229,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **What went wrong:** the sessions changed files and read JSON with inline scripts such as `python3 - <<'EOF'`, in about 290 Bash calls across the sessions. Each one is a new shell command, so each one stopped for the owner's permission, while the Edit and Write tools do the same change without asking.
 - **How it was caught:** the owner said the sessions asked for too many permissions to run Python.
 - **What changed:** CLAUDE.md now says to change files with the Edit and Write tools and to read JSON with `jq`. Running any `python3` without asking was not allowed, because that would let every session run any code unseen. The owner also asked that `git diff` stop asking, so `.claude/settings.json` now allows `git diff`, `git status`, `git log` and `git show`, which only read.
+
+## 2026-12-18: a status file a day behind `main`
+
+- **What went wrong:** `docs/STATUS.md` still said #13 was in progress after #13, #14, #15, #16's API and app, the deploy and #41 had merged: 14 PRs (#28 to #41) merged after #26, the last one that updated it. Every new session reads it first, so each one started from a wrong picture of `main`. The README's numbers, its "Shipped so far" table and its "Next" list were stale the same way.
+- **Why:** each ticket's PR updated its own evidence, and no step of `dev-workflow` or `push` updates STATUS. The ticket sessions ran in parallel, so none of them owned it.
+- **How it was caught:** STATUS was compared with `gh pr list --state merged`.
+- **What changed:** STATUS and the README were rewritten from `gh` and the code on `7bc2814`, with every claim checked or marked unverified. Lesson: after a merge, the session that started the ticket updates STATUS, or says in its report that it did not.
