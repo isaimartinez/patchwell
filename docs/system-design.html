@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patchwell system design</title>
 <meta name="claude:search" content="System design document for Patchwell, a demo lawn care marketplace. It explains how a pro and a customer agree on a new visit date, and how a text assistant drafts a change the customer confirms. Includes decisions, states and what each side sees, architecture and sequence diagrams, data model, API contract, evals and rollout. Purple and white, with a row of section links.">
-<meta name="source-hash" content="5060b8a11feacec2">
+<meta name="source-hash" content="dd1a184bc112df07">
 <!--
 Generated from docs/system-design.md by scripts/design-page. Edit the Markdown, not this file.
 Embedded fonts, both under the SIL Open Font License 1.1 (https://openfontlicense.org):
@@ -232,6 +232,7 @@ footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#f
       &quot;expires_label&quot;: &quot;Answer by Tuesday, December 22, 3:00 pm.&quot;,
       &quot;no_answer_label&quot;: &quot;With no answer, Thursday, December 24 stays booked and we look for another pro.&quot;,
       &quot;decline_label&quot;: &quot;Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.&quot;,
+      &quot;withdraw_label&quot;: null,
       &quot;options&quot;: [
         { &quot;id&quot;: &quot;po_01kcq3w14e&quot;, &quot;date&quot;: &quot;2026-12-26&quot;, &quot;label&quot;: &quot;Saturday, December 26&quot;,
           &quot;parts&quot;: { &quot;weekday&quot;: &quot;Sat&quot;, &quot;day&quot;: &quot;26&quot;, &quot;month&quot;: &quot;December&quot; } },
@@ -275,6 +276,7 @@ footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#f
   &quot;expires_label&quot;: &quot;Answer by Tuesday, December 22, 3:00 pm.&quot;,
   &quot;no_answer_label&quot;: &quot;With no answer, Thursday, December 24 stays booked and we look for another pro.&quot;,
   &quot;decline_label&quot;: &quot;Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.&quot;,
+  &quot;withdraw_label&quot;: null,
   &quot;options&quot;: [{
     &quot;id&quot;: &quot;po_01kcq3w14e&quot;, &quot;date&quot;: &quot;2026-12-26&quot;, &quot;label&quot;: &quot;Saturday, December 26&quot;,
     &quot;parts&quot;: { &quot;weekday&quot;: &quot;Sat&quot;, &quot;day&quot;: &quot;26&quot;, &quot;month&quot;: &quot;December&quot; }   // for the date chips
@@ -323,13 +325,14 @@ footer{background:var(--primary);color:#fff;padding-block:28px}footer a{color:#f
 </ul>
 </li>
 <li><strong>Withdrawing.</strong> <code>POST /proposals/{proposal}/withdraw</code> is the visit&#39;s pro&#39;s, with an <code>Idempotency-Key</code>. The customer gets 403 <code>wrong_role</code>, and anyone else 404. In one transaction, the proposal closes if it is still pending and before its deadline, else 409 <code>proposal_closed</code>. Then the visit&#39;s version goes up, the held days are released and <code>Reschedule Withdrawn</code> is written. The visit keeps its date and its pro, and the customer is told. It answers 200 with the visit.</li>
-<li><strong>Labels.</strong> Both sides then see the notice <code>pro_kept_date</code>. The customer reads &quot;Dana can make it after all. Thursday, December 24 stands.&quot; and the pro reads &quot;You kept Thursday, December 24. The dates you offered are closed.&quot; It shows while the latest proposal is withdrawn and the visit is still on its missed date.</li>
+<li><strong>Labels.</strong> Both sides then see the notice <code>pro_kept_date</code>. The customer reads &quot;Dana can make it after all. Thursday, December 24 stands.&quot; and the pro reads &quot;You kept Thursday, December 24. The dates you offered are closed.&quot; It shows while the latest proposal is withdrawn, the visit is still on its missed date and the visit&#39;s pro has <code>pro-move</code>, so an app that predates the code never receives it.</li>
 <li><strong>The pro&#39;s words.</strong> The visit&#39;s pro reads a proposal with the same keys:<ul>
 <li><code>title</code>: &quot;Dates sent. Thursday, December 24 is still yours.&quot;</li>
 <li><code>expires_label</code>: &quot;Morgan has until Tuesday, December 22, 3:00 pm.&quot;</li>
 <li><code>no_answer_label</code>: &quot;With no answer, this visit goes to another pro.&quot;</li>
 <li><code>decline_label</code>: &quot;If Morgan asks for another pro, this visit leaves your list.&quot;</li>
 <li><code>withdraw_label</code>: &quot;I can make Thursday, December 24 after all&quot;. It is <code>null</code> for the customer.</li>
+<li>Once the proposal is closed, <code>title</code> is &quot;You offered other days for Thursday, December 24&quot; and <code>withdraw_label</code> is <code>null</code>. The app draws the button from <code>allowed_actions</code>, and its words from <code>withdraw_label</code>.</li>
 </ul>
 </li>
 </ul>

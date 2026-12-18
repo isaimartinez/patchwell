@@ -49,6 +49,9 @@ it('closes the dates, keeps the visit on its date with its pro, and answers with
         ->assertJsonPath('data.window', ['start' => '2026-12-24', 'end' => '2026-12-25', 'label' => 'Dec 24 to 25'])
         ->assertJsonPath('data.last_move', null)
         ->assertJsonPath('data.proposal.status', 'withdrawn')
+        // A closed proposal is history: no "still yours", nothing left to withdraw.
+        ->assertJsonPath('data.proposal.title', 'You offered other days for Thursday, December 24')
+        ->assertJsonPath('data.proposal.withdraw_label', null)
         ->assertJsonPath('data.notice', ['code' => 'pro_kept_date', 'label' => 'You kept Thursday, December 24. The dates you offered are closed.'])
         // One of two proposals used: both pro actions are back.
         ->assertJsonPath('data.allowed_actions', ['move_inside_window', 'propose_dates'])
@@ -101,6 +104,18 @@ it('tells the customer, who sees the date stand (row 9)', function () {
         ->assertJsonPath('data.notice', ['code' => 'pro_kept_date', 'label' => 'Dana can make it after all. Thursday, December 24 stands.'])
         ->assertJsonPath('data.proposal.withdraw_label', null)
         ->assertJsonPath('data.allowed_actions', ['change_date', 'request_person']);
+});
+
+it('shows no pro_kept_date while the visit\'s pro has no pro-move, since the app on main cannot draw it', function () {
+    ($this->withdraw)()->assertOk();
+    config(['patchwell.flags.pro_move' => false]);
+    Feature::flushCache();
+
+    foreach ([$this->scene->customer, $this->scene->pro] as $viewer) {
+        Sanctum::actingAs($viewer);
+        $this->getJson("/api/v1/visits/{$this->scene->visit->id}")->assertOk()->assertJsonPath('data.notice', null);
+        expect(array_column($this->getJson('/api/v1/visits')->assertOk()->json('data'), 'notice'))->each->toBeNull();
+    }
 });
 
 it('drops the notice once the visit leaves the kept date', function () {
