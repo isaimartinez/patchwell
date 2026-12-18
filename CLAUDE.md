@@ -84,3 +84,4 @@ scripts/scan-private.sh  # private files and keys, plus terms if .git/info/priva
 - Run printed code exactly as printed before saying it ran.
 - Run the linter on the whole folder. `expo lint` skips the config files.
 - When you break something on purpose to see a check fail, confirm that the file changed first.
+- Write "closes", "fixes" or "resolves" before an issue number only in the pull request that ends the ticket. GitHub closes the issue on any of them, in any sentence. Elsewhere write "the last PR ends the ticket".

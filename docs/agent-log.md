@@ -220,4 +220,4 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 
 - **What went wrong:** PR #37 was the first of three pull requests for #16. Its body said the real eval run goes "in the last PR, which closes #16". GitHub reads "closes #16" as a closing keyword in any sentence, so merging #37 closed #16 early. The orchestrator reopened it. #13 had closed early the same way.
 - **Why it was missed:** the sentence described another pull request, and nobody read the body as GitHub does. "Part of #16" was there too, but a closing keyword anywhere in the body wins.
-- **What changed:** a pull request body writes "closes", "fixes" or "resolves" next to an issue number only when that pull request ends the ticket. Otherwise it says "the last PR ends the ticket". Proposed for the Lessons in `CLAUDE.md`, for the owner to decide.
+- **What changed:** a pull request body writes "closes", "fixes" or "resolves" next to an issue number only when that pull request ends the ticket. Otherwise it says "the last PR ends the ticket". The owner approved adding this to the Lessons in `CLAUDE.md`.
