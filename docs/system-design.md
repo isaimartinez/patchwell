@@ -30,7 +30,7 @@ Two more choices were approved with them:
 **Metric.** Of the visits a pro tried to move, the share completed within 7 days of the original date.
 
 - Each visit counts once, however many attempts it had. Moves inside the window and proposals both count, whatever the answer. Counting only the visits that moved would hide the ones the handshake failed to save.
-- The original date is the one the visit had at the pro's first attempt. Accepting a pro's proposal does not change it (owner's decision, 2026-12-18, in #25).
+- The original date is the one the visit had at the pro's first attempt. Accepting a pro's proposal does not change it (owner's decision, 2026-12-17, in #25).
 - Visits whose original date is less than 7 days ago are left out, since their result is not known yet.
 - The result is always shown split in two, moves inside the window and proposals, so easy moves cannot hide bad ones.
 
@@ -223,7 +223,7 @@ erDiagram
         bigint pro_id FK "null when needs_pro"
         bigint property_id FK
         string status
-        date original_date "set by booking or by the customer's own change, never by an accepted proposal"
+        date original_date "follows the visit until the pro's first attempt, then stays"
         date scheduled_date
         date window_start
         date window_end
@@ -442,7 +442,7 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 Every `POST` that changes a visit, proposal or draft needs an `Idempotency-Key` header, a UUID made once per tap.
 
 - The key is the first row written in the transaction, and the response is added to it before the commit. If the key already exists, the saved response is returned with `Idempotent-Replayed: true`.
-- A retry that arrives while the first request is running waits for it, then gets the same response. The [IETF draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) suggests a 409 here. Waiting is simpler for the app, and the transaction is short.
+- A retry that arrives while the first request is running waits for it, then gets the same response. If the first request fails, it keeps nothing, and the waiting retry runs as a new request. The [IETF draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) suggests a 409 here. Waiting is simpler for the app, and the transaction is short.
 - Errors roll back and leave no key, so they can be retried. Keys are kept for 24 hours.
 - **Sending a message to the assistant takes no key.** It never changes a visit, and a repeated message at worst replaces the draft. No transaction stays open while the model runs.
 
