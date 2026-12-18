@@ -6,6 +6,7 @@ use Illuminate\Process\Pool;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Tests\Support\ProposalScene;
+use Tests\Support\RaceDatabase;
 
 // Criterion 5 of #13 and "Two people acting at once" in docs/system-design.md, section 6. Two
 // real processes answer the same proposal at once on PostgreSQL. Each runs the Action through
@@ -13,9 +14,7 @@ use Tests\Support\ProposalScene;
 // other processes cannot see a frozen clock.
 
 beforeEach(function () {
-    if (DB::connection()->getDriverName() !== 'pgsql') {
-        $this->markTestSkipped('Races need two processes on one PostgreSQL database. SQLite runs writes one after another, and the test database lives in one process\'s memory.');
-    }
+    RaceDatabase::require();
 
     $day = fn (int $days) => CarbonImmutable::now('America/Mexico_City')->addDays($days)->toDateString();
     [$this->visitDay, $this->first, $this->second] = [$day(5), $day(7), $day(8)];
