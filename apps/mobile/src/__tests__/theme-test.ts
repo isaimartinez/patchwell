@@ -50,27 +50,3 @@ describe.each(['light', 'dark'] as const)('the %s theme', (scheme) => {
 it('gives night every role day has', () => {
   expect(Object.keys(palettes.dark).sort()).toEqual(Object.keys(palettes.light).sort());
 });
-
-// CLAUDE.md: values come from src/theme. The assistant's components (#16) type no width or color.
-// The app has no Node types, so the two Node modules this reads are typed here.
-declare const __dirname: string;
-const { readFileSync } = jest.requireActual<{
-  readFileSync: (path: string, encoding: 'utf8') => string;
-}>('node:fs');
-const { join } = jest.requireActual<{ join: (...parts: string[]) => string }>('node:path');
-it.each([
-  'components/chat-bubble.tsx',
-  'components/composer.tsx',
-  'components/draft-card.tsx',
-  'app/visits/[id]/assistant.tsx',
-])('%s types no width or color of its own', (file) => {
-  const source = readFileSync(join(__dirname, '..', file), 'utf8');
-  expect(source.match(/['"]\d+(\.\d+)?%['"]/g)).toBeNull();
-  expect(source.match(/#[0-9a-fA-F]{3,8}\b/g)).toBeNull();
-});
-
-it("the chat's still blocks take their widths from the theme", () => {
-  const source = readFileSync(join(__dirname, '..', 'components/blocks.tsx'), 'utf8');
-  const chatBlocks = source.slice(source.indexOf('export function ChatBlocks'));
-  expect(chatBlocks.slice(0, chatBlocks.indexOf('\n}\n')).match(/['"]\d+%['"]/g)).toBeNull();
-});

@@ -9,7 +9,7 @@ import { MovedStitch } from '@/components/moved-stitch';
 import { PressableScale } from '@/components/pressable-card';
 import { ProposalOptions } from '@/components/proposal-options';
 import { TopBar } from '@/components/top-bar';
-import { duration, easing, leave, pickCheckFrom, reducedFade, reducedLeave } from '@/theme/motion';
+import { duration, pickCheckFrom } from '@/theme/motion';
 import { proposal } from '@/testing/fake-api';
 
 // Rendered without the router, so Reanimated runs for real on Jest's timers.
@@ -293,34 +293,3 @@ it('the links in the top bar scale when pressed, like every other button', async
     });
   }
 });
-
-it('a card or list item leaves by fading out in quick with easing.exit, or with the reduced fade', () => {
-  expect(leave.getDuration()).toBe(duration.quick);
-  expect(leave.easingV).toBe(easing.exit);
-  expect(reducedLeave.getDuration()).toBe(reducedFade.duration);
-  expect(reducedLeave.easingV).toBe(reducedFade.easing);
-  expect(reducedLeave.reduceMotionV).toBe(reducedFade.reduceMotion);
-});
-
-it.each([
-  [false, 'leave', leave],
-  [true, 'reducedLeave', reducedLeave],
-] as const)(
-  'with reduced motion %s, an Enter with exit leaves with %s',
-  async (reduced, _, exit) => {
-    mockReducedMotion = reduced;
-    await render(
-      <>
-        <Enter testID="leaves" exit>
-          <Text>Saturday</Text>
-        </Enter>
-        <Enter testID="stays">
-          <Text>Thursday</Text>
-        </Enter>
-      </>,
-    );
-
-    expect(screen.getByTestId('leaves').props.exiting).toBe(exit);
-    expect(screen.getByTestId('stays').props.exiting).toBeUndefined();
-  },
-);

@@ -3,7 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useReducedMotion } from '@/theme/reduced-motion';
-import { duration, easing, leave, reducedFade, reducedLeave, travel } from '@/theme/motion';
+import { duration, easing, reducedFade, travel } from '@/theme/motion';
 
 /**
  * - rise: a card or list item arrives. Fades in and rises 8 px.
@@ -21,33 +21,25 @@ const timing = {
   status: { duration: duration.state, easing: easing.standard },
 } as const;
 
-/**
- * Plays once, when it mounts. With reduced motion it only fades, with `reducedFade`. With `still` it
- * is already in place, for what was there when the screen opened. With `exit` it fades out when it
- * unmounts (`leave`, or `reducedLeave` with reduced motion).
- */
+/** Plays once, when it mounts. With reduced motion it only fades, with `reducedFade`. */
 export function Enter({
   kind = 'rise',
-  still = false,
-  exit = false,
   style,
   testID,
   children,
 }: {
   kind?: Kind;
-  still?: boolean;
-  exit?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
   children: ReactNode;
 }) {
   const reduced = useReducedMotion();
-  const progress = useSharedValue(still ? 1 : 0);
+  const progress = useSharedValue(0);
   const offset = reduced ? 0 : from[kind];
 
   useEffect(() => {
-    if (!still) progress.set(withTiming(1, reduced ? reducedFade : timing[kind]));
-  }, [progress, reduced, kind, still]);
+    progress.set(withTiming(1, reduced ? reducedFade : timing[kind]));
+  }, [progress, reduced, kind]);
 
   const animated = useAnimatedStyle(() => ({
     opacity: progress.get(),
@@ -55,11 +47,7 @@ export function Enter({
   }));
 
   return (
-    <Animated.View
-      testID={testID}
-      style={[style, animated]}
-      exiting={exit ? (reduced ? reducedLeave : leave) : undefined}
-    >
+    <Animated.View testID={testID} style={[style, animated]}>
       {children}
     </Animated.View>
   );

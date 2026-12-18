@@ -1,13 +1,4 @@
-import type {
-  AssistantMessage,
-  ChangeDraft,
-  Conversation,
-  MoveOption,
-  Proposal,
-  Role,
-  User,
-  Visit,
-} from '@/api/types';
+import type { MoveOption, Proposal, Role, User, Visit } from '@/api/types';
 
 // A stand-in for the API in tests. Only tests import this file.
 
@@ -251,48 +242,4 @@ export function movedFromPicker(role: Role = 'customer'): Visit {
     },
     role,
   );
-}
-
-/** Row 1 with the assistant on ("The assistant", added in #16). */
-export function withAssistant(overrides: Partial<Visit> = {}): Visit {
-  return visit({
-    allowed_actions: ['change_date', 'message_assistant', 'request_person'],
-    ...overrides,
-  });
-}
-
-/** A draft as section 7 sends it: Thursday, January 14 to Saturday, January 16, with Dana. */
-export function changeDraft(overrides: Partial<ChangeDraft> = {}): ChangeDraft {
-  return {
-    id: 'd1',
-    status: 'pending',
-    from: {
-      date: '2027-01-14',
-      label: 'Thursday, January 14',
-      parts: { weekday: 'Thu', day: '14', month: 'January' },
-    },
-    to: {
-      date: '2027-01-16',
-      label: 'Saturday, January 16',
-      parts: { weekday: 'Sat', day: '16', month: 'January' },
-    },
-    pro: { name: 'Dana R.', first_name: 'Dana' },
-    line: 'Nothing has changed yet.',
-    confirm_label: 'Move to Saturday',
-    expires_at: '2027-01-11T15:15:00Z',
-    ...overrides,
-  };
-}
-
-export function chatMessage(
-  id: number,
-  role: AssistantMessage['role'],
-  body: string,
-): AssistantMessage {
-  return { id, role, body, created_at: `2027-01-11T15:0${id}:00Z` };
-}
-
-/** What `GET /visits/v1/assistant/messages` answers: nothing written yet, unless overridden. */
-export function conversation(overrides: Partial<Conversation> = {}): Conversation {
-  return { messages: [], draft: null, handed_off: false, ...overrides };
 }

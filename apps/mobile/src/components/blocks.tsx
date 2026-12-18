@@ -1,6 +1,6 @@
 import { type DimensionValue, StyleSheet, View } from 'react-native';
 
-import { chatWidth, colors, radius, size, space, type } from '@/theme/tokens';
+import { colors, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 /** A still placeholder. Loading never pulses and never spins. */
@@ -61,21 +61,7 @@ export function DayBlocks({ label }: { label: string }) {
   );
 }
 
-/** Where the chat will be: a question, an answer, and the composer's place. */
-export function ChatBlocks({ label }: { label: string }) {
-  return (
-    <View accessible accessibilityLabel={label} role="progressbar" style={styles.rows}>
-      <Block width={chatWidth.loadingQuestion} height={type.body.lineHeight + space.xl} />
-      <View style={styles.end}>
-        <Block width={chatWidth.loadingMine} height={type.body.lineHeight + space.xl} />
-      </View>
-      <Block width={chatWidth.loadingAnswer} height={type.body.lineHeight * 2 + space.xl} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  end: { alignItems: 'flex-end' },
   days: { flexDirection: 'row', gap: space.md },
   day: { flex: 1, height: size.dateChip, borderRadius: radius.chip },
   block: { backgroundColor: colors.divider, borderRadius: radius.sm },

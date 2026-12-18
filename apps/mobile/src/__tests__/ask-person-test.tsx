@@ -2,17 +2,8 @@ import * as Haptics from 'expo-haptics';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
-import type { Visit } from '@/api/types';
 import { setSession } from '@/session';
-import {
-  type Call,
-  fakeApi,
-  morgan,
-  problem,
-  type Reply,
-  visit,
-  withAssistant,
-} from '@/testing/fake-api';
+import { type Call, fakeApi, morgan, problem, type Reply, visit } from '@/testing/fake-api';
 
 let mockReducedMotion = false;
 jest.mock('@/theme/reduced-motion', () => ({ useReducedMotion: () => mockReducedMotion }));
@@ -29,12 +20,8 @@ beforeEach(() => {
 });
 
 async function openAndAsk(...handoff: Reply[]) {
-  return openWith(visit(), ...handoff);
-}
-
-async function openWith(now: Visit, ...handoff: Reply[]) {
   const api = fakeApi({
-    'GET /visits/v1': { status: 200, body: { data: now } },
+    'GET /visits/v1': { status: 200, body: { data: visit() } },
     'POST /visits/v1/handoff': handoff,
   });
   setSession({ token: 'tok', user: morgan });
@@ -60,16 +47,6 @@ it('asks first, and "Not now" sends nothing', async () => {
 
   await sheetGone();
   expect(posts(calls)).toEqual([]);
-});
-
-it('says the person sees the chat with the assistant too, when the customer can write to it', async () => {
-  await openWith(withAssistant(), { status: 201, body: { data: {} } });
-
-  expect(
-    sheet().getByText(
-      'They will see this visit and your chat with the assistant, so you won’t have to repeat it. The visit stays as it is.',
-    ),
-  ).toBeOnTheScreen();
 });
 
 it('records the request with a key, says a person will read it, and confirms with a haptic', async () => {

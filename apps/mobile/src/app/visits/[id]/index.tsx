@@ -222,7 +222,6 @@ export default function VisitScreen() {
         sending={handoff.mutation.isPending}
         failed={handoff.mutation.isError && changedTitle === null}
         online={online}
-        withChat={visit.data?.allowed_actions.includes('message_assistant') ?? false}
         onConfirm={() => handoff.send()}
         onClose={() => setSheet(null)}
       />
@@ -440,7 +439,7 @@ function VisitDetails({
 
 /**
  * Only actions the API lists: allowed ones are buttons, blocked ones are greyed with the API's
- * reason. Changing the date opens the picker, and writing to the assistant opens the chat.
+ * reason. Changing the date opens the picker.
  */
 function Actions({
   visit,
@@ -462,7 +461,6 @@ function Actions({
   });
   const change = find('change_date');
   const person = find('request_person');
-  const assistant = visit.allowed_actions.includes('message_assistant');
 
   return (
     <>
@@ -473,16 +471,6 @@ function Actions({
           reason={change.blocked?.label}
           onPress={() =>
             router.push({ pathname: '/visits/[id]/move', params: { id: String(visit.id) } })
-          }
-        />
-      )}
-      {assistant && (
-        <Button
-          label="Write to the assistant"
-          variant="link"
-          disabled={!online}
-          onPress={() =>
-            router.push({ pathname: '/visits/[id]/assistant', params: { id: String(visit.id) } })
           }
         />
       )}
