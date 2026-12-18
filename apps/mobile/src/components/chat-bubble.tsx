@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Block } from '@/components/blocks';
-import { radius, space, type } from '@/theme/tokens';
+import { chatWidth, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type From = 'customer' | 'assistant';
@@ -40,20 +40,20 @@ export function WorkingBubble() {
       style={[styles.bubble, styles.theirs, styles.working, { backgroundColor: colors.surface }]}
     >
       <Block />
-      <Block width="60%" />
+      <Block width={chatWidth.workingLine} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   bubble: {
-    maxWidth: '88%',
+    maxWidth: chatWidth.bubble,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     borderRadius: radius.chip,
   },
   mine: { alignSelf: 'flex-end', borderBottomRightRadius: radius.sm },
   theirs: { alignSelf: 'flex-start', borderBottomLeftRadius: radius.sm },
-  working: { width: '70%', gap: space.md },
+  working: { width: chatWidth.working, gap: space.md },
   text: { ...type.body },
 });

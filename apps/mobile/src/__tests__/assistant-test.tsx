@@ -6,6 +6,7 @@ import type { AssistantReply, ChangeDraft, Conversation, Visit } from '@/api/typ
 import { queryClient } from '@/query';
 import { setSession } from '@/session';
 import {
+  type Answer,
   type Call,
   changeDraft,
   chatMessage,
@@ -628,4 +629,124 @@ it('with reduced motion, the card only fades in, and the confirmed stitch is dra
   expect(screen.getByTestId('stitch-new')).toHaveStyle({ opacity: 0 });
   expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
   await waitFor(() => expect(screen.queryByLabelText('Working on it')).toBeNull());
+});
+
+describe('review fixes', () => {
+  it.each([
+    [
+      'a confirm answered 409 visit_changed',
+      { confirm: conflict('visit_changed', 'This visit changed.', withAssistant()) },
+      'confirm',
+      stale,
+    ],
+    [
+      'a confirmed move',
+      {
+        confirm: ok({
+          ...movedFromPicker(),
+          allowed_actions: ['change_date', 'message_assistant', 'request_person'],
+        }),
+      },
+      'confirm',
+      done,
+    ],
+    [
+      'a draft turned down',
+      {},
+      'discard',
+      'You turned this change down. Thursday, January 14 stays.',
+    ],
+  ] as const)(
+    'after %s, a later reply with the same draft id adds no card and draws the outcome once',
+    async (_, routes, tap, outcome) => {
+      await openChat({
+        chat: ok(withDraft()),
+        ...routes,
+        send: ok<AssistantReply>({
+          reply: 'Which day works?',
+          draft: changeDraft(),
+          handed_off: false,
+        }),
+      });
+
+      await fireEvent.press(tap === 'confirm' ? confirmButton() : discardButton());
+      expect(await screen.findByText(outcome)).toBeOnTheScreen();
+      await write('Saturday again.');
+      await screen.findByText('Which day works?');
+
+      expect(screen.getAllByText(outcome)).toHaveLength(1);
+      expect(screen.queryByTestId('draft-card')).toBeNull();
+    },
+  );
+
+  it('after a 503, reads the visit again, and with the assistant switched off takes the composer away', async () => {
+    const off = withAssistant({ allowed_actions: ['change_date', 'request_person'] });
+    // The visit read again after the 503 no longer lists message_assistant.
+    const { calls } = fakeApi({
+      'GET /visits/v1': [ok(withAssistant()), ok(off)],
+      'GET /visits/v1/assistant/messages': ok(conversation()),
+      'POST /visits/v1/assistant/messages': problem(
+        503,
+        'assistant_unavailable',
+        'The assistant is not available',
+      ),
+    });
+    setSession({ token: 'tok', user: morgan });
+    await renderRouter('./src/app', { initialUrl: '/visits/v1/assistant' });
+    await screen.findByText(/^About your visit on/);
+
+    await write(want);
+
+    expect(await screen.findByText(down)).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByLabelText('Message to the assistant')).toBeNull());
+    expect(
+      screen.getByText(
+        'You can’t write to the assistant about this visit now. Nothing has changed, and you can do this without it.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Pick a date yourself' })).toHaveLength(1);
+    expect(calls.filter((call) => call.path === '/visits/v1')).toHaveLength(2);
+  });
+
+  it('the placeholder and the card fade out when they leave, and an outcome rises in where the card was', async () => {
+    let answer: (reply: Answer) => void = () => {};
+    const held = () =>
+      new Promise<Answer>((resolve) => {
+        answer = resolve;
+      });
+    await openChat({ send: held });
+
+    await write(want);
+    expect(screen.getByTestId('working-enter').props.exiting).toBeDefined();
+
+    await act(async () =>
+      answer(ok<AssistantReply>({ reply: ready, draft: changeDraft(), handed_off: false })),
+    );
+    await screen.findByText(ready);
+    expect(screen.getByTestId('draft-card-enter').props.exiting).toBeDefined();
+
+    await fireEvent.press(discardButton());
+    await screen.findByText('You turned this change down. Thursday, January 14 stays.');
+    expect(screen.getByTestId('outcome-enter')).toHaveStyle({
+      opacity: 0,
+      transform: [{ translateY: 8 }],
+    });
+  });
+
+  it('a draft card loaded with the chat also fades out when it leaves', async () => {
+    await openChat({ chat: ok(withDraft()) });
+
+    expect(screen.getByTestId('draft-card-enter').props.exiting).toBeDefined();
+  });
+
+  // The router's test setup swaps Reanimated for its mock, where every exit is the same stub, so
+  // which exit Enter picks with reduced motion is checked in motion-test.tsx.
+  it('with reduced motion, the card and the placeholder still have an exit', async () => {
+    mockReducedMotion = true;
+    await openChat({ send: 'never', chat: ok(withDraft()) });
+
+    expect(screen.getByTestId('draft-card-enter').props.exiting).toBeDefined();
+    await write('Saturday again.');
+    expect(screen.getByTestId('working-enter').props.exiting).toBeDefined();
+  });
 });

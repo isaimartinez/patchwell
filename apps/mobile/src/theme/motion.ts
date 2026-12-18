@@ -1,4 +1,4 @@
-import { Easing, ReduceMotion } from 'react-native-reanimated';
+import { Easing, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import type { WithSpringConfig, WithTimingConfig } from 'react-native-reanimated';
 
 /** Milliseconds. Nothing is shorter than 150 or longer than 300. */
@@ -39,3 +39,14 @@ export const pressScale = 0.97;
 export const pickCheckFrom = 0.6;
 /** Pixels. A card rises 8 into place; an error drops 4. */
 export const travel = { rise: 8, drop: 4 } as const;
+
+/**
+ * A card or list item leaves: it fades out in `quick` with `easing.exit`, on the UI thread, as a
+ * Reanimated `exiting` animation. Taps already reach what is left on screen.
+ */
+export const leave = FadeOut.duration(duration.quick).easing(easing.exit);
+
+/** The same exit when useReducedMotion() is true: the `reducedFade`, kept even when the OS asks. */
+export const reducedLeave = FadeOut.duration(reducedFade.duration)
+  .easing(reducedFade.easing)
+  .reduceMotion(reducedFade.reduceMotion);

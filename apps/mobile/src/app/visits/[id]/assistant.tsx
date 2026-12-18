@@ -202,8 +202,9 @@ export default function AssistantScreen() {
           body: answer.reply,
         });
       }
-      // The reply sends the draft waiting now: a new one gets its card, the same one keeps its own.
-      if (answer.draft && answer.draft.id !== currentId) {
+      // The reply sends the draft waiting now. Only a draft never seen here gets a card: one already
+      // drawn keeps its place, and one already answered keeps its outcome.
+      if (answer.draft && !seenDrafts.has(answer.draft.id)) {
         next.push({ kind: 'draft', key: nextKey('draft'), draft: answer.draft });
         confirm.mutation.reset();
         discard.mutation.reset();
@@ -212,12 +213,15 @@ export default function AssistantScreen() {
         next.push({ kind: 'handed', key: nextKey('handed') });
         setHandedHere(true);
       }
-      setCurrent(answer.draft?.id ?? null);
+      setCurrent(answer.draft && !outcomes[answer.draft.id] ? answer.draft.id : null);
       append(...next);
     },
     onError: (error, { body, key }) => {
       if (error instanceof ApiError && error.status === 503) {
         append({ kind: 'down', key: nextKey('down') });
+        // The assistant may have been switched off: the visit's actions say whether it still can be
+        // written to, and the screen follows them.
+        void queryClient.invalidateQueries({ queryKey: ['visit', id] });
         return;
       }
       // Not answered: the message goes back to the composer, ready to send again.
@@ -264,6 +268,9 @@ export default function AssistantScreen() {
       ]
     : [];
   const written = [...loaded, ...added].some((entry) => entry.kind === 'message');
+  const seenDrafts = new Set(
+    [...loaded, ...added].flatMap((entry) => (entry.kind === 'draft' ? [entry.draft.id] : [])),
+  );
 
   /** "Pick a date yourself" and "Ask for a person": the buttons that do the same job. */
   const ownWay = (now: Visit) => {
@@ -328,7 +335,7 @@ export default function AssistantScreen() {
     return null;
   };
 
-  const contentOf = (entry: Entry, now: Visit): ReactNode => {
+  const contentOf = (entry: Entry, now: Visit, fresh: boolean): ReactNode => {
     switch (entry.kind) {
       case 'message':
         return <ChatBubble from={entry.from}>{entry.body}</ChatBubble>;
@@ -338,31 +345,42 @@ export default function AssistantScreen() {
         return (
           <View style={styles.column}>
             <ChatBubble from="assistant">{downSentence}</ChatBubble>
-            {ownWay(now)}
+            {/* Switched off, the same buttons are under the chat, once. */}
+            {allowed ? ownWay(now) : null}
           </View>
         );
       case 'draft': {
         const outcome = outcomes[entry.draft.id];
-        if (outcome) return outcomeOf(outcome, entry.draft);
+        // The outcome rises in where the card was, as any new entry does.
+        if (outcome) {
+          return (
+            <Enter key={`outcome-${entry.draft.id}`} testID="outcome-enter">
+              {outcomeOf(outcome, entry.draft)}
+            </Enter>
+          );
+        }
         // A newer draft replaced this one, or it closed: only the one waiting now has a card.
         if (entry.draft.id !== currentId || entry.draft.status !== 'pending') return null;
+        // The card fades out when it is replaced or answered. One loaded with the chat is in place.
         return (
-          <DraftCard
-            draft={entry.draft}
-            saving={confirm.mutation.isPending}
-            disabled={!online || send.isPending || discard.mutation.isPending}
-            confirmLocked={discard.unanswered}
-            discardLocked={confirm.unanswered}
-            failure={cardFailure(now)}
-            onConfirm={() => {
-              acting.current = entry.draft;
-              confirm.send(entry.draft);
-            }}
-            onDiscard={() => {
-              acting.current = entry.draft;
-              discard.send(entry.draft);
-            }}
-          />
+          <Enter key={`card-${entry.draft.id}`} testID="draft-card-enter" still={!fresh} exit>
+            <DraftCard
+              draft={entry.draft}
+              saving={confirm.mutation.isPending}
+              disabled={!online || send.isPending || discard.mutation.isPending}
+              confirmLocked={discard.unanswered}
+              discardLocked={confirm.unanswered}
+              failure={cardFailure(now)}
+              onConfirm={() => {
+                acting.current = entry.draft;
+                confirm.send(entry.draft);
+              }}
+              onDiscard={() => {
+                acting.current = entry.draft;
+                discard.send(entry.draft);
+              }}
+            />
+          </Enter>
         );
       }
     }
@@ -373,13 +391,14 @@ export default function AssistantScreen() {
     const now = visit.data;
     const shown = (entries: Entry[], fresh: boolean) =>
       entries.map((entry) => {
-        const content = contentOf(entry, now);
+        const content = contentOf(entry, now, fresh);
         if (content === null) return null;
+        // A draft brings its own keyed motion: the card in and out, then its outcome. It sits right
+        // in the column, so the card itself is what unmounts and its exit plays.
+        if (entry.kind === 'draft') return content;
         // What was there when the chat opened fades in with it; what happens next rises in.
         return fresh ? (
-          <Enter key={entry.key} testID={entry.kind === 'draft' ? 'draft-card-enter' : undefined}>
-            {content}
-          </Enter>
+          <Enter key={entry.key}>{content}</Enter>
         ) : (
           <View key={entry.key}>{content}</View>
         );
@@ -393,8 +412,9 @@ export default function AssistantScreen() {
         {allowed && !written ? <ChatBubble from="assistant">{greeting}</ChatBubble> : null}
         {shown(loaded, false)}
         {shown(added, true)}
+        {/* It fades out as the reply arrives. */}
         {send.isPending ? (
-          <Enter>
+          <Enter exit testID="working-enter">
             <WorkingBubble />
           </Enter>
         ) : null}
