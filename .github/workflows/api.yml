@@ -63,4 +63,5 @@ jobs:
           DB_DATABASE: patchwell
           DB_USERNAME: patchwell
           DB_PASSWORD: patchwell
+          PATCHWELL_REQUIRE_RACE_TESTS: '1'
       - run: composer audit
