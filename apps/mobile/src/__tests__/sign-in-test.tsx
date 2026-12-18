@@ -31,13 +31,13 @@ it('signs in with the person’s email and opens their visits', async () => {
   expect(calls[0]).toMatchObject({
     method: 'POST',
     path: '/auth/token',
-    body: { email: 'dana@patchwell.test' },
+    body: { email: 'dana@patchwell.test', brand: 'patchwell' },
   });
   expect(getSession()?.token).toBe('tok-d');
 });
 
 it('stays on sign-in and says so when it fails', async () => {
-  fakeApi({ 'POST /auth/token': problem(422, 'validation_failed', 'The email is not known') });
+  fakeApi({ 'POST /auth/token': problem(404, 'not_found', 'Not found.') });
   await renderRouter('./src/app');
 
   await fireEvent.press(

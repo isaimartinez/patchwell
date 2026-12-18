@@ -4,14 +4,14 @@ import { fakeApi, morgan, problem, visit } from '@/testing/fake-api';
 
 // The client adds the token and the key, reads problem+json and ends the session on a 401.
 
-it('signs in with an email and keeps the token in memory', async () => {
+it("signs in with an email and the build's brand, and keeps the token in memory", async () => {
   const { calls } = fakeApi({
     'POST /auth/token': { status: 201, body: { data: { token: 'tok-1', user: morgan } } },
   });
 
   const session = await api.signIn('morgan@patchwell.test');
 
-  expect(calls[0]?.body).toEqual({ email: 'morgan@patchwell.test' });
+  expect(calls[0]?.body).toEqual({ email: 'morgan@patchwell.test', brand: 'patchwell' });
   expect(session).toEqual({ token: 'tok-1', user: morgan });
   expect(getSession()).toEqual({ token: 'tok-1', user: morgan });
 });

@@ -8,6 +8,9 @@ export { ApiError, isNetworkError } from '@/api/errors';
 
 const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1';
 
+/** The build's brand id. Sign-in only finds people of this brand (#14). */
+const brand = process.env.EXPO_PUBLIC_BRAND ?? 'patchwell';
+
 /** One per tap. Retries of that tap send the same key, so the API returns the saved response. */
 export function newIdempotencyKey() {
   return randomUUID();
@@ -46,7 +49,9 @@ async function request<T>(method: string, path: string, options: Options = {}): 
 
 export const api = {
   async signIn(email: string): Promise<Session> {
-    const { data } = await request<{ data: Session }>('POST', '/auth/token', { body: { email } });
+    const { data } = await request<{ data: Session }>('POST', '/auth/token', {
+      body: { email, brand },
+    });
     const session = { token: data.token, user: data.user };
     setSession(session);
     return session;
