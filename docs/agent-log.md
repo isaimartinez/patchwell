@@ -191,3 +191,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **The scan caught its author.** The first run of `scripts/brand-scan.mjs` failed on three of Patchwell's hex colors that the schema test used as samples. The samples are now colors of no brand. Not a mistake in the product, but the same kind of slip the scan exists for.
 - **A hue band drawn from the edge cases, not from the colors.** The first band for "orange" started at hue 30, because the tests probed the edges of the band itself. Tailwind's orange-700 sits at hue 17 and passed. A reviewer caught it. Rules about named colors are now tested with common named examples, not only with the edges of the number range.
 - **"Unchanged" without a measurement.** The part B evidence said the visit list looked as before, but the top bar's name had moved from SemiBold to Bold. The first browser run also used a server started with `CI=1`, which does not reload, so after the fix it kept serving the old bundle. The font is now read from the page, and the server is restarted after each change.
+
+## 2026-12-18: #14, a seed test that only held on SQLite
+
+- **What went wrong:** after merging #15, CI's PostgreSQL run of #30 failed on `SeedTest`. The test compared `countBy('brand')` of an unordered query with `['patchwell' => 6, 'quillmoor' => 6]`, and `toBe` also checks key order. PostgreSQL returned quillmoor's visits first; SQLite and the local PostgreSQL run returned them in insert order.
+- **Why it was missed:** the gate runs Pest on SQLite only. The local PostgreSQL suite passed once on the same code, because without `orderBy` the row order is not fixed.
+- **What changed:** the counts are sorted by key. The other new #14 tests were checked for the same assumption: their lists come from the API, which sorts, or from queries with `orderBy`, or hold a single value.
+- **Lesson:** a test that compares rows read without `orderBy` holds by chance. Sort in the query or in the test.
