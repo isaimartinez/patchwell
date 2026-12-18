@@ -385,7 +385,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 
 `last_move` is `null` or `{ "from": { "date", "label" }, "to": { "date", "label" }, "by": "customer" | "pro", "reason": { "code", "label" } | null, "note", "at" }`. An accepted proposal sets it with `by: "customer"` and the proposal's reason and note.
 
-With a pending proposal in time, the customer gets `accept_proposal`, `decline_proposal` and `request_person`, `change_date` is blocked with `proposal_open` ("Answer Sam’s dates first"), and the notice is `answer_needed`: "Waiting for you" for the customer, "Waiting for Morgan" for the pro. After a decline the visit is `needs_pro`, its pro can no longer read it, and the customer's `change_date` is blocked with `looking_for_pro` ("We’re looking for another pro. You can change the date once one takes the visit."). A pending proposal past `expires_at` lists neither answer until #18 expires it.
+With a pending proposal in time, the customer gets `accept_proposal`, `decline_proposal` and `request_person`, `change_date` is blocked with `proposal_open` ("Answer Sam’s dates first"), and the notice is `answer_needed`: "Waiting for you" for the customer, "Waiting for Morgan" for the pro. After a decline the visit is `needs_pro`, its pro can no longer read it, the customer's notice is `looking_for_pro` ("You asked for another pro. Thursday, December 24 stays booked while we look for one."), and the customer's `change_date` is blocked with `looking_for_pro` ("We’re looking for another pro. You can change the date once one takes the visit."). A pending proposal past `expires_at` lists neither answer until #18 expires it.
 
 `POST /proposals/{proposal}/accept` takes `{ "option_id" }`, one of the proposal's own option ids; any other is 422 `validation_failed`. Accept and decline answer 200 with the visit. A closed or late proposal answers 409 `proposal_closed`, whose `title` is "These dates are closed, so nothing moved." and whose `visit` is the current visit. Reason labels: `weather` "Bad weather", `equipment` "Equipment problem", `health` "Health", `running_behind` "Running behind", `no_access` "Can’t get in", `other` "Other".
 
@@ -400,7 +400,7 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 | Customer actions | `change_date`, `accept_proposal`, `decline_proposal`, `message_assistant`, `request_person` |
 | Pro actions | `move_inside_window`, `propose_dates`, `withdraw_proposal` |
 | Why an action is blocked | `past_cutoff`, `proposal_open`, `proposal_limit_reached`, `looking_for_pro`, `date_passed` |
-| Notice codes | `date_passed`, `completed`, `cancelled`, `answer_needed` (#13) |
+| Notice codes | `date_passed`, `completed`, `cancelled`, `answer_needed` and `looking_for_pro` (#13) |
 
 ### Errors
 
