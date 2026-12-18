@@ -88,3 +88,9 @@ A script broke each check below on purpose, one at a time. It confirmed the file
 | Confirm checks the assistant switch | ConfirmDraftTest: still confirms with the assistant switched off | `Expected response status code [200] but received 503.` |
 | Only the draft's expected-version check removed (control, not a failure) | DraftRaceTest, PostgreSQL | Passed 2 of 2: the version bump alone stops the loser, as the design says |
 | EvalRunnerTest: passes all 20 conversations of the real file, three times each, with no key and no network (added after #15; seen failing in the state before #15) | `vendor/bin/pest tests/Feature/Assistant/EvalRunnerTest.php --filter "all 20"` with `ListMoveOptions::class` removed from `SchedulingAssistant::TOOLS` | `Expected status code 0 but received 1.` |
+
+## Tests and a local .env (found during verify-api)
+
+| Test | Seen failing | How |
+| --- | --- | --- |
+| `SeedTest` "gives Morgan the scheduling assistant, and nobody else, while its switch stays off" | yes | With a local `apps/api/.env` that turns the assistant's switch on (as verify-api does), the test failed: `'Morgan' => true`. `phpunit.xml` now pins `PATCHWELL_SCHEDULING_ASSISTANT=false`, the handshake's switch, the model and an empty `ANTHROPIC_API_KEY`, so a local `.env` cannot change the tests. Same `.env`, after the fix: 404 tests, 393 passed, 11 skipped. |

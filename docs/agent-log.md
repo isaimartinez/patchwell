@@ -177,3 +177,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **What went wrong:** to build the API and the app of #15 in parallel, the session made a second git worktree for the app and sent the mobile implementer there. The desktop app's hook refuses writes to a worktree other than the session's own, and it stopped the agent's first edit. Two of its earlier writes had gone through Bash before the hook fired.
 - **How it was caught:** the agent stopped, as `CLAUDE.md` says to, and reported what it had written.
 - **What changed:** both implementers work in the session's one worktree, on separate folders (`apps/api`, `apps/mobile`), and the app's files go to their own branch at commit time. The agent's two tests were carried over and the second worktree was removed. Lesson: parallel work in one session stays in that session's worktree; another worktree needs a session of its own.
+
+## 2026-12-18: #16, tests that read the developer's .env
+
+- **What went wrong:** the assistant's switch, model and key are read from `.env`, and `phpunit.xml` did not pin them. With a local `apps/api/.env` that turns the switch on, the seed test about the switch failed. With the owner's real key in `.env`, a test that expects "no key" could have seen one.
+- **Why the tests missed it:** the gate runs in a checkout with no `.env`, so every run used the defaults in `config/`.
+- **How it was caught:** verify-api for #16 wrote a local `.env` with the switch on, and the Pest run after it failed.
+- **What changed:** `phpunit.xml` pins the assistant's switch, the handshake's switch, the model and an empty `ANTHROPIC_API_KEY`. Lesson: every setting a test depends on is pinned in `phpunit.xml`, so a local `.env` cannot change a test's result.
