@@ -13,6 +13,7 @@ use App\Http\Resources\VisitResource;
 use App\Models\RescheduleProposal;
 use App\Models\User;
 use App\Models\Visit;
+use App\Notifications\VisitNotice;
 use App\Visits\ProDays;
 use App\Visits\VisitVersion;
 use Carbon\CarbonImmutable;
@@ -21,7 +22,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * The customer asks for another pro (row 7). In one transaction: the proposal closes if it is
  * still pending and in time, the visit keeps its date, loses its pro and needs one, its version
- * goes up, and every held day and the pro's original day are released. On a deadlock it is tried
+ * goes up, every held day and the pro's original day are released, and the pro is told after the
+ * commit. On a deadlock it is tried
  * again up to `transaction_attempts` times: here when the Action runs on its own (the race
  * tests), and over HTTP by the Idempotency middleware, whose transaction this one is nested in.
  */
@@ -37,7 +39,7 @@ final class DeclineProposal
     {
         return DB::transaction(function () use ($proposal, $customer) {
             $now = CarbonImmutable::now();
-            $proposal = RescheduleProposal::query()->with('options')->findOrFail($proposal->id);
+            $proposal = RescheduleProposal::query()->with(['options', 'pro'])->findOrFail($proposal->id);
             $visit = Visit::query()->findOrFail($proposal->visit_id);
 
             if (! $proposal->isOpenAt($now)) {
@@ -66,6 +68,10 @@ final class DeclineProposal
                 'visit_id' => $visit->id,
                 'minutes_open' => (int) $proposal->created_at->diffInMinutes($now),
             ]);
+
+            // The released pro can no longer read the visit, so this notice is how they learn
+            // (design, section 7, "Access"). Queued once the transaction commits.
+            $proposal->pro->notify(VisitNotice::customerDeclined($visit, $customer, $visit->scheduled_date));
 
             return $visit->fresh(VisitResource::WITH) ?? $visit;
         }, config()->integer('patchwell.transaction_attempts'));
