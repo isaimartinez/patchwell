@@ -123,3 +123,10 @@ After the fixes, a script broke each one on purpose, one at a time. It confirmed
 | MoveVisit checks the `po_` version only after the lookup | ConfirmDraftTest: visit_changed for a proposal's date that is gone | `option_unavailable` instead of `visit_changed` |
 | EvalScore counts an unavailable run as right | EvalRunnerTest: unavailable run | `Failed asserting that true is false.` |
 | EvalReport drops the reason | EvalRunnerTest: unavailable run | the .md does not contain `wrong: no_draft; the assistant was unavailable` |
+
+## Merge of #14 (brands)
+
+| Test | Seen failing | How |
+| --- | --- | --- |
+| `AnswerMessageTest` "names the customer's brand in its instructions" | yes | Written before the change: failed with the instructions still saying "Patchwell" for a Quillmoor customer. Passes once the instructions use the customer's brand. |
+| `SeedTest` "gives Morgan the scheduling assistant, and nobody else in either brand, while its switch stays off" | no, carried over | The existing test, extended to #14's three new people; it passes because the seeder gives the flag to Patchwell's customer only. |

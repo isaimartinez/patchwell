@@ -239,3 +239,14 @@ it('refuses to answer when the customer cannot write to the assistant, and saves
     $this->assertDatabaseCount('assistant_messages', 0);
     SchedulingAssistant::assertNeverPrompted();
 });
+
+// The plan: the instructions name the customer's brand once #14 is in (#14 merged first).
+it('names the customer\'s brand in its instructions', function () {
+    $run = AssistantScene::run($this->scene);
+    expect((new SchedulingAssistant($run))->instructions())->toStartWith('You are the scheduling assistant of Patchwell, a lawn care service.');
+
+    $run->customer->brand = 'quillmoor';
+    expect((new SchedulingAssistant($run))->instructions())
+        ->toStartWith('You are the scheduling assistant of Quillmoor, a lawn care service.')
+        ->not->toContain('Patchwell');
+});

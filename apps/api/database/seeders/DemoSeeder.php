@@ -17,10 +17,13 @@ use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 
 /**
- * The demo: Morgan (customer), Dana and Kai (pros), and Morgan's visits with Dana in rows 1, 2,
- * 5, 12 and 13 of docs/system-design.md, section 4. Dates are counted from today in the property's
- * zone, so the rows hold whatever day the demo runs. Kai has no visits. Morgan has the scheduling
- * assistant, which still needs its switch, PATCHWELL_SCHEDULING_ASSISTANT, turned on.
+ * The demo, once per brand (#14). Patchwell: Morgan (customer), Dana and Kai (pros). Quillmoor, the
+ * fictional second brand: Rowan (customer), Avery and Jules (pros). Each customer has visits with
+ * their brand's first pro in rows 1, 2, 5, 12 and 13 of docs/system-design.md, section 4. Dates are
+ * counted from today in the property's zone, so the rows hold whatever day the demo runs. The
+ * second pro has no visits. A visit only ever pairs people of one brand.
+ * Morgan has the scheduling assistant, which still needs its switch, PATCHWELL_SCHEDULING_ASSISTANT,
+ * turned on.
  */
 class DemoSeeder extends Seeder
 {
@@ -28,18 +31,31 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
-        $morgan = $this->person('Morgan', 'morgan@patchwell.test', Role::Customer);
-        $dana = $this->person('Dana', 'dana@patchwell.test', Role::Pro);
-        $kai = $this->person('Kai', 'kai@patchwell.test', Role::Pro);
+        $this->brand('patchwell', ['Morgan', 'Dana', 'Kai']);
+        $this->brand('quillmoor', ['Rowan', 'Avery', 'Jules']);
+    }
 
-        Feature::for($morgan)->activate(SchedulingAssistant::class);
+    /** @param  array{string, string, string}  $names  the customer, the pro with visits, the other pro */
+    private function brand(string $brand, array $names): void
+    {
+        [$customer, $pro, $spare] = [
+            $this->person($names[0], $brand, Role::Customer),
+            $this->person($names[1], $brand, Role::Pro),
+            $this->person($names[2], $brand, Role::Pro),
+        ];
 
-        $home = Property::query()->create(['customer_id' => $morgan->id, 'timezone' => self::ZONE]);
+        // The assistant is on for Patchwell's customer only, until its evals pass (#16).
+        if ($brand === 'patchwell') {
+            Feature::for($customer)->activate(SchedulingAssistant::class);
+        }
+
+        $home = Property::query()->create(['customer_id' => $customer->id, 'timezone' => self::ZONE]);
         $today = CarbonImmutable::now(self::ZONE)->startOfDay();
 
         $visit = fn (int $day, int $windowDays = 1, VisitStatus $status = VisitStatus::Scheduled) => Visit::query()->create([
-            'customer_id' => $morgan->id,
-            'pro_id' => $dana->id,
+            'customer_id' => $customer->id,
+            'pro_id' => $pro->id,
+            'brand' => $brand, // the seeder runs without model events, which would copy it
             'property_id' => $home->id,
             'status' => $status,
             'service' => 'Lawn mowing',
@@ -55,31 +71,30 @@ class DemoSeeder extends Seeder
         $visit(-3);                                           // Row 12: the date passed, still scheduled
         $visit(-10, status: VisitStatus::Completed);          // Row 13
         $visit(-6, status: VisitStatus::Cancelled);           // Row 13
-        $answer = $visit(5);                                  // Row 5, once Dana offers dates below
+        $answer = $visit(5);                                  // Row 5, once the pro offers dates below
 
-        // Both pros work the next 14 days, with room for three. Dana's booked days count her
-        // scheduled visits.
-        foreach ([$dana, $kai] as $pro) {
+        // Both pros work the next 14 days, with room for three. Booked days count the scheduled visits.
+        foreach ([$pro, $spare] as $worker) {
             foreach (range(1, 14) as $day) {
                 $date = $today->addDays($day)->toDateString();
                 ProDay::query()->create([
-                    'pro_id' => $pro->id,
+                    'pro_id' => $worker->id,
                     'date' => $date,
                     'capacity' => 3,
-                    // Dana's day in nine days is full with other customers' visits, which are not
-                    // seeded, so the list of days to move to visibly skips it.
-                    'booked' => $pro->is($dana) && $day === 9 ? 3 : Visit::query()->where('pro_id', $pro->id)
+                    // The visits' pro's day in nine days is full with other customers' visits, which
+                    // are not seeded, so the list of days to move to visibly skips it.
+                    'booked' => $worker->is($pro) && $day === 9 ? 3 : Visit::query()->where('pro_id', $worker->id)
                         ->where('scheduled_date', $date)->where('status', VisitStatus::Scheduled)->count(),
                 ]);
             }
         }
 
-        // Row 5: Dana cannot make it and offers two days, held for Morgan. Made by the same Action
-        // that #17 puts behind an endpoint.
+        // Row 5: the pro cannot make it and offers two days, held for the customer. Made by the same
+        // Action that #17 puts behind an endpoint.
         app(ProposeDates::class)->handle(
             $answer,
-            $dana,
-            ProDay::query()->where('pro_id', $dana->id)
+            $pro,
+            ProDay::query()->where('pro_id', $pro->id)
                 ->whereIn('date', [$today->addDays(7)->toDateString(), $today->addDays(8)->toDateString()])
                 ->pluck('id')->all(),
             RescheduleReason::Equipment,
@@ -87,15 +102,15 @@ class DemoSeeder extends Seeder
         );
     }
 
-    private function person(string $name, string $email, Role $role): User
+    private function person(string $name, string $brand, Role $role): User
     {
         // Nobody signs in with a password in the demo.
         return User::query()->create([
             'name' => $name,
-            'email' => $email,
+            'email' => strtolower($name).'@'.$brand.'.test',
             'password' => Str::password(32),
             'role' => $role,
-            'brand' => 'patchwell',
+            'brand' => $brand,
         ]);
     }
 }

@@ -178,6 +178,19 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **How it was caught:** the agent stopped, as `CLAUDE.md` says to, and reported what it had written.
 - **What changed:** both implementers work in the session's one worktree, on separate folders (`apps/api`, `apps/mobile`), and the app's files go to their own branch at commit time. The agent's two tests were carried over and the second worktree was removed. Lesson: parallel work in one session stays in that session's worktree; another worktree needs a session of its own.
 
+## 2026-12-18: #14, the API part
+
+- **A scripted rename shadowed a variable.** The seeder was made brand-neutral with `sed` (`$dana` to `$pro`, `$kai` to `$spare`). That turned the loop `foreach ([$dana, $kai] as $pro)` into `foreach ([$pro, $spare] as $pro)`, which would have left `$pro` holding the second pro, so the second pro would have made the seeded proposal. Caught by reading the file after the edit, before any test ran. Lesson: after a scripted rename, read every line that uses the new name, and look for a loop variable that now has the same name.
+- **A test passed before its code for the wrong reason.** "Refuses to move a visit to another brand" passed before the migration, because updating a column that did not exist threw the same exception class. It is written down in the evidence as not seen failing for its real reason.
+- **A change that would have broken `main` between two PRs.** The API now needs `brand` at sign-in. Merged alone, it would have broken the app on `main`, which sent only the email. Caught while planning the split. The API PR also sends the brand from the app, so each PR leaves `main` working.
+
+## 2026-12-18: #14, a seed test that only held on SQLite
+
+- **What went wrong:** after merging #15, CI's PostgreSQL run of #30 failed on `SeedTest`. The test compared `countBy('brand')` of an unordered query with `['patchwell' => 6, 'quillmoor' => 6]`, and `toBe` also checks key order. PostgreSQL returned quillmoor's visits first; SQLite and the local PostgreSQL run returned them in insert order.
+- **Why it was missed:** the gate runs Pest on SQLite only. The local PostgreSQL suite passed once on the same code, because without `orderBy` the row order is not fixed.
+- **What changed:** the counts are sorted by key. The other new #14 tests were checked for the same assumption: their lists come from the API, which sorts, or from queries with `orderBy`, or hold a single value.
+- **Lesson:** a test that compares rows read without `orderBy` holds by chance. Sort in the query or in the test.
+
 ## 2026-12-18: #16, tests that read the developer's .env
 
 - **What went wrong:** the assistant's switch, model and key are read from `.env`, and `phpunit.xml` did not pin them. With a local `apps/api/.env` that turns the switch on, the seed test about the switch failed. With the owner's real key in `.env`, a test that expects "no key" could have seen one.

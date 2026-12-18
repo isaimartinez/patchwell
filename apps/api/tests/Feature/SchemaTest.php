@@ -38,6 +38,15 @@ it('gives every user the patchwell brand unless told otherwise', function () {
     expect(DB::table('users')->find($id))->brand->toBe('patchwell')->role->toBe('customer');
 });
 
+// Criterion 5: sign-in names are unique per brand, not across brands.
+it('allows one email once per brand', function () {
+    $row = fn (string $brand) => ['name' => 'N', 'email' => 'n@example.test', 'password' => 'x', 'brand' => $brand];
+    DB::table('users')->insert($row('patchwell'));
+    DB::table('users')->insert($row('quillmoor'));
+
+    expect(fn () => DB::table('users')->insert($row('quillmoor')))->toThrow(QueryException::class);
+});
+
 it('stores when a handoff was made, and nothing about updates', function () {
     expect(Schema::hasColumn('handoffs', 'created_at'))->toBeTrue()
         ->and(Schema::hasColumn('handoffs', 'updated_at'))->toBeFalse();

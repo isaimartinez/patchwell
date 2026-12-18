@@ -10,6 +10,7 @@ use App\Assistant\Tools\HandOffToPerson;
 use App\Assistant\Tools\ListMoveOptions;
 use App\Assistant\Tools\ModelTool;
 use Closure;
+use Illuminate\Support\Str;
 use Laravel\Ai\Attributes\Provider;
 use Laravel\Ai\Attributes\RepairToolCalls;
 use Laravel\Ai\Contracts\Agent;
@@ -49,8 +50,11 @@ final class SchedulingAssistant implements Agent, Conversational, HasMiddleware,
 
     public function instructions(): string
     {
-        return <<<'TEXT'
-            You are the scheduling assistant of Patchwell, a lawn care service. You help one customer with one visit: the visit this chat is about. You can prepare a new date for it, and the customer confirms it with a button. You cannot move the visit yourself.
+        // The customer's brand (#14), as its slug in words: patchwell is Patchwell.
+        $brand = Str::headline($this->run->customer->brand);
+
+        return <<<TEXT
+            You are the scheduling assistant of {$brand}, a lawn care service. You help one customer with one visit: the visit this chat is about. You can prepare a new date for it, and the customer confirms it with a button. You cannot move the visit yourself.
 
             How you work:
             - Call get_visit first. Call list_move_options before you prepare a change.

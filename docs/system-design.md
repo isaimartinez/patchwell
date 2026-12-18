@@ -210,6 +210,7 @@ erDiagram
     USERS {
         bigint id PK
         string role "customer or pro"
+        string email "unique per brand"
         string brand "not null, default patchwell"
     }
     PROPERTIES {
@@ -221,6 +222,7 @@ erDiagram
         ulid id PK
         bigint customer_id FK
         bigint pro_id FK "null when needs_pro"
+        string brand "the customer's and the pro's"
         bigint property_id FK
         string status
         date original_date "follows the visit until the pro's first attempt, then stays"
@@ -287,6 +289,10 @@ Four tables stand apart: `analytics_events` (`name`, `user_id`, `brand`, `proper
 | Index `(status, expires_at)` on proposals | The expiry sweep |
 | Index `(customer_id, scheduled_date)` and `(pro_id, scheduled_date)` on visits | Each side's list |
 | Index `(name, occurred_at)` on `analytics_events` | The metric query |
+| Unique `(brand, email)` on `users` | Sign-in names are unique per brand, so two brands can share an email (#14) |
+| Foreign keys `(customer_id, brand)` and `(pro_id, brand)` on `visits` to a unique `users (id, brand)` | A visit's customer and pro have the same brand, whoever writes the row: an Action, the seeder or a later ticket that assigns a pro. A visit with no pro passes (#14) |
+
+**Brands (#14).** A request's brand is its user's brand. The server takes it from the signed-in user, never from a header the app can set. The app names its brand only at sign-in, where it narrows the search. The API keeps no list of brands: each brand's name, colors, fonts and strings live in the app, one folder per brand.
 
 **Dates and times.** A service day is a calendar date with no time zone. A deadline is an instant stored in UTC. The property's time zone turns one into the other.
 
@@ -307,7 +313,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 
 | Method and path | Who | Result |
 | --- | --- | --- |
-| `POST /auth/token` | Anyone | 201 with a token and the user. Body `{ "email" }` of a seeded user; anything else is 422 |
+| `POST /auth/token` | Anyone | 201 with a token and the user. Body `{ "email", "brand" }`: a seeded user's email and the app build's brand id. No such person in that brand, including a person of another brand, is 404 `not_found`; a missing or malformed field is 422 (#14) |
 | `DELETE /auth/token` | Both | 204 |
 | `GET /visits` | Both | 200, own visits, next date first, 20 per page with a cursor |
 | `GET /visits/{visit}` | Both | 200 with the visit, its last move and its latest proposal |
@@ -672,7 +678,7 @@ Throughput is not the problem: one PostgreSQL server is enough. Correctness unde
 
 ## 12. Analytics
 
-Events are saved in the same transaction as the change, so an event exists only if the change does. Each has a `brand`.
+Events are saved in the same transaction as the change, so an event exists only if the change does. Each has a `brand`: the brand of the user who acted, copied when the event is written (#14).
 
 | Event | Main properties |
 | --- | --- |
@@ -689,7 +695,7 @@ The metric is one SQL query over this table, added in the last ticket. Demo numb
 
 ## 13. Rollout
 
-**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first; a visit looking for a pro has none, so there only the customer's flag decides. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable` (`option_unavailable` while a proposal is open), while answering a proposal never checks it. Each has a switch that turns it off for everyone at once. The assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, starts off, and only the seeded customer has the flag, until the evals pass (step 1 below).
+**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first; a visit looking for a pro has none, so there only the customer's flag decides. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable` (`option_unavailable` while a proposal is open), while answering a proposal never checks it. Each has a switch that turns it off for everyone at once. The assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, starts off, and only Patchwell's seeded customer, Morgan, has the flag, until the evals pass (step 1 below). The assistant's instructions name the customer's brand.
 
 | Step | Who | Move on when |
 | --- | --- | --- |
