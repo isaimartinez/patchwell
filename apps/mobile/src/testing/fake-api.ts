@@ -1,9 +1,11 @@
-import type { Proposal, Role, User, Visit } from '@/api/types';
+import type { MoveOption, Proposal, Role, User, Visit } from '@/api/types';
 
 // A stand-in for the API in tests. Only tests import this file.
 
-export type Reply =
-  { status: number; body?: unknown; headers?: Record<string, string> } | 'network' | 'never';
+export type Answer = { status: number; body?: unknown; headers?: Record<string, string> };
+
+/** An answer, no answer at all ('network'), one that never comes, or one the test sends later. */
+export type Reply = Answer | 'network' | 'never' | (() => Promise<Answer>);
 
 export type Call = {
   method: string;
@@ -34,10 +36,11 @@ export function fakeApi(routes: Record<string, Reply | Reply[]>) {
     const list = Array.isArray(route) ? route : [route];
     const index = Math.min(used[key] ?? 0, list.length - 1);
     used[key] = (used[key] ?? 0) + 1;
-    const reply = list[index] as Reply;
+    const listed = list[index] as Reply;
 
-    if (reply === 'network') throw new TypeError('Network request failed');
-    if (reply === 'never') return new Promise<never>(() => {});
+    if (listed === 'network') throw new TypeError('Network request failed');
+    if (listed === 'never') return new Promise<never>(() => {});
+    const reply = typeof listed === 'function' ? await listed() : listed;
     const replyHeaders = reply.headers ?? {};
     return {
       ok: reply.status >= 200 && reply.status < 300,
@@ -186,4 +189,57 @@ export function conflict(code: string, title: string, now: Visit) {
     headers: { 'content-type': 'application/problem+json' },
     body: { type: 'about:blank', title, status: 409, code, visit: now },
   };
+}
+
+/** Row 1 with the move open ("Moving a visit", added in #15). */
+export function movable(overrides: Partial<Visit> = {}): Visit {
+  return visit({ allowed_actions: ['change_date', 'request_person'], ...overrides });
+}
+
+export const pastCutoff =
+  'Changes closed on Tuesday, January 12 at 10:00 am, two days before the visit. A person can still help.';
+
+/** Row 2: past the cutoff, so the date can no longer change here. */
+export function closedForChanges(overrides: Partial<Visit> = {}): Visit {
+  return visit({
+    allowed_actions: ['request_person'],
+    blocked_actions: [{ action: 'change_date', code: 'past_cutoff', label: pastCutoff }],
+    ...overrides,
+  });
+}
+
+/** Dana's open days, as `GET /visits/v1/move-options` sends them, sorted by date. */
+export function openDays(): MoveOption[] {
+  const day = (id: string, n: string, weekday: string, label: string): MoveOption => ({
+    id,
+    date: `2027-01-${n}`,
+    label,
+    parts: { weekday, day: n, month: 'January' },
+    inside_window: false,
+  });
+  return [
+    day('pd_16', '16', 'Sat', 'Saturday, January 16'),
+    day('pd_18', '18', 'Mon', 'Monday, January 18'),
+    day('pd_19', '19', 'Tue', 'Tuesday, January 19'),
+  ];
+}
+
+/** What `POST /visits/v1/move` answers: moved by the customer to Saturday, January 16, with no reason. */
+export function movedFromPicker(role: Role = 'customer'): Visit {
+  return visit(
+    {
+      scheduled_date: { date: '2027-01-16', label: 'Saturday, January 16' },
+      window: { start: '2027-01-16', end: '2027-01-16', label: 'Jan 16' },
+      last_move: {
+        from: { date: '2027-01-14', label: 'Thursday, January 14' },
+        to: { date: '2027-01-16', label: 'Saturday, January 16' },
+        by: 'customer',
+        reason: null,
+        note: null,
+        at: '2027-01-10T18:00:00Z',
+      },
+      allowed_actions: role === 'customer' ? ['change_date', 'request_person'] : [],
+    },
+    role,
+  );
 }

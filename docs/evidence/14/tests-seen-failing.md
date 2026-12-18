@@ -43,3 +43,14 @@ Command: `npx jest src/__tests__/api-client-test.ts src/__tests__/sign-in-test.t
 | --- | --- |
 | TokenTest: keeps a separate sign-in limit for the same email in another brand | Expected response status code [201] but received 429. |
 | The migration on PostgreSQL, run on a database migrated to the step before it that already held a Quillmoor customer's visit, without the backfill | `Foreign key violation: insert or update on table "visits" violates foreign key constraint "visits_customer_id_brand_foreign"`. With the backfill the same run ends with the visit's brand `quillmoor`. Checked by hand on the local PostgreSQL 15, not by a Pest test |
+
+## Merging #15 into #14
+
+#15's seed test "seeds one of Dana's days full" failed on the merged code: it found two visits on Morgan's row 1 date, one in each brand. It now runs once per brand, and checks that the list of days holds only that brand's pro's days.
+
+| Break | Failure |
+| --- | --- |
+| The full day seeded only for Patchwell (`$brand === 'patchwell' &&` added in `DemoSeeder.php`, confirmed with grep) | the Quillmoor case: `0 is identical to 3` |
+| `MoveOptions` also lists the days of the pro three ids later, the other brand's pro (confirmed with grep) | the Patchwell case: the list of dates doubles |
+
+Both pass after the restore.

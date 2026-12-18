@@ -33,6 +33,15 @@ export type ProposalOption = {
   parts: { weekday: string; day: string; month: string };
 };
 
+/**
+ * A day the visit can move to now ("Moving a visit", added in #15). With a proposal open, these are
+ * its dates. The id is opaque and goes back to `move` as it came.
+ */
+export type MoveOption = ProposalOption & {
+  /** The day is inside the visit's current window. */
+  inside_window: boolean;
+};
+
 /** Someone on the visit. The first name comes from the API, so the app never splits a name. */
 export type Person = { name: string; first_name: string };
 
