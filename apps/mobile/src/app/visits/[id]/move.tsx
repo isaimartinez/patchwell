@@ -62,6 +62,8 @@ export default function MoveScreen() {
   const options = useQuery({
     queryKey: ['move-options', id],
     queryFn: () => readOptions(id),
+    // Open days change as others book: each opening asks again, and shows the last list meanwhile.
+    staleTime: 0,
     enabled: !leaving,
   });
 

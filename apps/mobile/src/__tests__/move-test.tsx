@@ -363,6 +363,22 @@ it('goes back to the visit from the top bar without moving anything', async () =
   expect(posts(calls)).toHaveLength(0);
 });
 
+it('asks for the open days again each time it opens, so a day filled meanwhile is gone', async () => {
+  const [, ...later] = openDays();
+  const { calls } = await openPicker({ options: [days(), days(later)] });
+  await screen.findByText(intro);
+  expect(radio('Saturday, January 16')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Visit' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Change the date' }));
+
+  await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
+  await waitFor(() =>
+    expect(screen.queryByRole('radio', { name: 'Saturday, January 16' })).toBeNull(),
+  );
+  expect(radio('Monday, January 18')).toBeOnTheScreen();
+});
+
 // The router's test setup swaps Reanimated for its mock, which reports the first frame. motion-test.tsx
 // checks the timing.
 it('with reduced motion, the move still saves, and the stitch is drawn while the new date fades in', async () => {
