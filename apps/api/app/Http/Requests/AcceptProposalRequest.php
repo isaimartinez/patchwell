@@ -29,6 +29,9 @@ final class AcceptProposalRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return ['option_id.in' => 'Pick one of the dates offered.'];
