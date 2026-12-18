@@ -215,3 +215,9 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **What went wrong:** after merging #14, the assistant's instructions were changed to name the customer's brand, and the new comment above that line gave an example with the brand's name. The brand scan from #14 refuses any brand value in `apps/api/app`, comments included, and PR #37's repo checks failed.
 - **Why it was missed:** the branch was merged with a `main` that did not have the brand scan yet (#36 merged later), so the local gate did not run it. CI checks the pull request merged with the newest `main`.
 - **What changed:** the comment no longer names a brand, and the branch was merged with the newest `main`, whose local gate runs the scan. Lesson: fetch and merge `main` right before pushing a branch that touches what another ticket is changing at the same time.
+
+## 2026-12-18: inline Python scripts that asked the owner for permission
+
+- **What went wrong:** the sessions changed files and read JSON with inline scripts such as `python3 - <<'EOF'`, in about 290 Bash calls across the sessions. Each one is a new shell command, so each one stopped for the owner's permission, while the Edit and Write tools do the same change without asking.
+- **How it was caught:** the owner said the sessions asked for too many permissions to run Python.
+- **What changed:** CLAUDE.md now says to change files with the Edit and Write tools and to read JSON with `jq`. Running any `python3` without asking was not allowed, because that would let every session run any code unseen.
