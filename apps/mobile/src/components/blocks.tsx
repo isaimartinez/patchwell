@@ -1,6 +1,7 @@
 import { type DimensionValue, StyleSheet, View } from 'react-native';
 
 import { colors, radius, size, space, type } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
 
 /** A still placeholder. Loading never pulses and never spins. */
 export function Block({
@@ -42,7 +43,27 @@ export function VisitBlocks({ label }: { label: string }) {
   );
 }
 
+/** Where the open days will be: two rows of date chips, then the main button. */
+export function DayBlocks({ label }: { label: string }) {
+  const { colors: theme } = useTheme();
+  const fill = { backgroundColor: theme.divider };
+  return (
+    <View accessible accessibilityLabel={label} role="progressbar" style={styles.rows}>
+      <View style={[styles.block, fill, { height: type.body.lineHeight, width: '90%' }]} />
+      {[0, 1].map((key) => (
+        <View key={key} style={styles.days}>
+          <View style={[styles.day, fill]} />
+          <View style={[styles.day, fill]} />
+        </View>
+      ))}
+      <View style={[styles.block, fill, { height: size.control }]} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  days: { flexDirection: 'row', gap: space.md },
+  day: { flex: 1, height: size.dateChip, borderRadius: radius.chip },
   block: { backgroundColor: colors.divider, borderRadius: radius.sm },
   rows: { gap: space.lg },
   row: {

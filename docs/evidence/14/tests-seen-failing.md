@@ -107,3 +107,14 @@ After the last restore: `npx jest`, 207 passed.
 | --- | --- |
 | `npx expo config` with the generated file's `// inputs:` line changed to zeros (confirmed with grep, then restored) | `brands/index.generated.ts is out of date with the brand folders. Run npm run brands in apps/mobile.` |
 | `node scripts/brand-scan.mjs` with `'rgba(43,42,102,0.26)'`, `'#2b2a6642'`, `'PATCHWELL'` and `'patchwell'` added to `src/theme/motion.ts` and `'Patchwell'` in a new `scripts/plant.mjs` (confirmed with grep, then removed) | exit 1 with five hits: the rgba and alpha forms as Patchwell's color `#2B2A66`, `PATCHWELL` and `Patchwell` as its name and wordmark. The lowercase id was not a hit, as intended |
+
+## Merging #15 into #14
+
+#15's seed test "seeds one of Dana's days full" failed on the merged code: it found two visits on Morgan's row 1 date, one in each brand. It now runs once per brand, and checks that the list of days holds only that brand's pro's days.
+
+| Break | Failure |
+| --- | --- |
+| The full day seeded only for Patchwell (`$brand === 'patchwell' &&` added in `DemoSeeder.php`, confirmed with grep) | the Quillmoor case: `0 is identical to 3` |
+| `MoveOptions` also lists the days of the pro three ids later, the other brand's pro (confirmed with grep) | the Patchwell case: the list of dates doubles |
+
+Both pass after the restore.

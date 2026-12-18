@@ -106,3 +106,40 @@ it('signs out with DELETE and forgets the token', async () => {
   expect(calls[0]?.method).toBe('DELETE');
   expect(getSession()).toBeNull();
 });
+
+it('asks for the days a visit can move to, as the API sends them', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const options = [
+    {
+      id: 'pd_19',
+      date: '2027-01-19',
+      label: 'Tuesday, January 19',
+      parts: { weekday: 'Tue', day: '19', month: 'January' },
+      inside_window: false,
+    },
+  ];
+  const { calls } = fakeApi({
+    'GET /visits/v1/move-options': { status: 200, body: { data: options } },
+  });
+
+  const days = await api.moveOptions('v1');
+
+  expect(calls[0]).toMatchObject({ method: 'GET', path: '/visits/v1/move-options' });
+  expect(days).toEqual(options);
+});
+
+it('moves a visit to the option it is given, with the Idempotency-Key, and returns the moved visit', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const moved = visit({ scheduled_date: { date: '2027-01-19', label: 'Tuesday, January 19' } });
+  const { calls } = fakeApi({ 'POST /visits/v1/move': { status: 200, body: { data: moved } } });
+
+  const result = await api.moveVisit('v1', 'pd_19', 'key-1');
+
+  expect(calls[0]).toMatchObject({
+    method: 'POST',
+    path: '/visits/v1/move',
+    body: { option_id: 'pd_19' },
+  });
+  expect(calls[0]?.headers['Idempotency-Key']).toBe('key-1');
+  expect(result).toEqual(moved);
+});

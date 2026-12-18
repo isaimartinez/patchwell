@@ -1,8 +1,19 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { onlineManager } from '@tanstack/react-query';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import type { User, Visit } from '@/api/types';
 import { getSession, setSession } from '@/session';
-import { dana, fakeApi, morgan, problem, type Reply, visit } from '@/testing/fake-api';
+import {
+  dana,
+  fakeApi,
+  morgan,
+  movable,
+  movedFromPicker,
+  openDays,
+  problem,
+  type Reply,
+  visit,
+} from '@/testing/fake-api';
 import { brand } from '@/brand';
 
 const ok = (data: Visit) => ({ status: 200, body: { data } });
@@ -71,15 +82,65 @@ it('greys out a blocked action and shows the API’s reason under it', async () 
   expect(tappable()).toEqual(['Ask for a person']);
 });
 
-it('shows only actions the app knows and never offers a date change yet', async () => {
+it('shows only actions the app knows', async () => {
   await openVisit(
     morgan,
     ok(visit({ allowed_actions: ['change_date', 'message_assistant', 'request_person'] })),
   );
 
-  expect(await screen.findByRole('button', { name: 'Change the date' })).toBeDisabled();
+  expect(await screen.findByRole('button', { name: 'Change the date' })).toBeEnabled();
   expect(screen.queryByText('Write to the assistant')).toBeNull();
-  expect(tappable()).toEqual(['Ask for a person']);
+  expect(tappable()).toEqual(['Change the date', 'Ask for a person']);
+});
+
+it('opens the picker from "Change the date" when the API allows it', async () => {
+  fakeApi({
+    'GET /visits/v1': ok(movable()),
+    'GET /visits/v1/move-options': { status: 200, body: { data: openDays() } },
+  });
+  setSession({ token: 'tok', user: morgan });
+  await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Change the date' }));
+
+  expect(await screen.findByRole('heading', { name: 'Pick a new date' })).toBeOnTheScreen();
+  expect(screen).toHavePathname('/visits/v1/move');
+});
+
+it('turns "Change the date" off offline', async () => {
+  await openVisit(morgan, ok(movable()));
+  expect(await screen.findByRole('button', { name: 'Change the date' })).toBeEnabled();
+
+  await act(async () => onlineManager.setOnline(false));
+
+  expect(screen.getByRole('button', { name: 'Change the date' })).toBeDisabled();
+});
+
+it('shows the pro a visit the customer moved: the stitch, who moved it, and the day that left their list', async () => {
+  await openVisit(dana, ok(movedFromPicker('pro')));
+
+  const heading = await screen.findByRole('heading', {
+    name: 'Morgan moved it to Saturday, January 16',
+  });
+  expect(heading).toBeOnTheScreen();
+  expect(
+    screen.getByLabelText('Moved from Thursday, January 14 to Saturday, January 16'),
+  ).toBeOnTheScreen();
+  // Drawn still: the pro did not just make this change.
+  expect(screen.getByTestId('stitch-thread')).toHaveStyle({ width: '100%' });
+  expect(screen.getByText('Thursday, January 14 is off your list.')).toBeOnTheScreen();
+  expect(screen.getByText('Confirmed')).toBeOnTheScreen();
+  expect(screen.getByText('Morgan’s window')).toBeOnTheScreen();
+  expect(screen.queryByText(/^Done\./)).toBeNull();
+  expect(tappable()).toEqual([]);
+});
+
+it('shows the customer a visit they moved earlier as the normal visit', async () => {
+  await openVisit(morgan, ok(movedFromPicker()));
+
+  expect(await screen.findByRole('heading', { name: 'Saturday, January 16' })).toBeOnTheScreen();
+  expect(screen.queryByText(/^Done\./)).toBeNull();
+  expect(screen.queryByText(/moved it to/)).toBeNull();
 });
 
 it('tells the customer nobody came, with only "Ask for a person"', async () => {

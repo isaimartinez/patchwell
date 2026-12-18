@@ -35,7 +35,7 @@ it('shows the customer a scheduled visit with labels written by the server (row 
             'notice' => null,
             'last_move' => null,
             'proposal' => null,
-            'allowed_actions' => ['request_person'],
+            'allowed_actions' => ['change_date', 'request_person'],
             'blocked_actions' => [],
         ]]);
 });
@@ -71,7 +71,7 @@ it('closes customer changes 48 hours before 10:00 on the visit day, in the prope
     // 10:00 on Tuesday, December 22 in Mexico City is 16:00 UTC.
     $this->travelTo('2026-12-22 15:59:00');
     $this->getJson("/api/v1/visits/{$visit->id}")
-        ->assertJsonPath('data.allowed_actions', ['request_person'])
+        ->assertJsonPath('data.allowed_actions', ['change_date', 'request_person'])
         ->assertJsonPath('data.blocked_actions', []);
 
     $this->travelTo('2026-12-22 16:00:00');
