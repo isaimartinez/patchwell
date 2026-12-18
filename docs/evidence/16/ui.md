@@ -35,3 +35,18 @@ The global switch was turned off over curl in `api.md`. In the browser the custo
 Reduced motion: Jest "with reduced motion, the card only fades in, and the confirmed stitch is drawn while the new date fades in" passes. Browser: **unverified**.
 
 GIF of a draft confirmed: recorded in Chrome, not exported yet (an export is a download and waits for the owner's OK).
+
+## A Quillmoor build, after merging #14
+
+Run on 2026-12-18 in the desktop app's browser at 390×844. Claude in Chrome was not connected. Setup:
+- `EXPO_PUBLIC_BRAND=quillmoor` on web, against a freshly seeded API with this branch and PR #37 merged locally;
+- the switch on, and the flag turned on for Rowan, Quillmoor's customer, with Pennant;
+- the draft made with the assistant's own tools (`list_move_options`, then `draft_move`), since no model key is used.
+
+| Step | Result |
+| --- | --- |
+| Sign in as Rowan, open the December 24 visit, tap "Write to the assistant" | The chat shows the draft card: Avery, Quillmoor's pro, on Monday, December 28 (`ui/23-quillmoor-draft.jpg`). Pass |
+| Tap "Move to Monday" | "Done. Avery is coming Monday, December 28." The header now says Monday, December 28 (`ui/24-quillmoor-confirmed.jpg`). Pass |
+| Events in the database | `Change Draft Created`, `Visit Moved`, `Change Draft Confirmed`, all with brand `quillmoor`. The draft is `confirmed`. Pass |
+
+The colors and fonts are Quillmoor's, from its `brand.json`.
