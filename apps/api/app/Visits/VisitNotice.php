@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Visits;
 
 use App\Enums\NoticeCode;
+use App\Enums\ProposalStatus;
 use App\Enums\VisitStatus;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonInterface;
 
-/** What the visit screen says about a visit that will not happen as scheduled. */
+/** What the visit screen says about a visit that will not happen as scheduled, or that waits for an answer. */
 final class VisitNotice
 {
     public function __construct(private readonly VisitActions $actions) {}
@@ -28,6 +29,14 @@ final class VisitNotice
             $this->actions->datePassed($visit, $now) => [NoticeCode::DatePassed, $viewer->isPro()
                 ? "{$day} passed and the visit was not marked as done"
                 : "Nobody came on {$day}"],
+            $this->actions->openProposal($visit, $now) !== null => [NoticeCode::AnswerNeeded, $viewer->isPro()
+                ? "Waiting for {$visit->customer->firstName()}"
+                : 'Waiting for you'],
+            // Row 7. Only the customer can still read the visit.
+            $visit->status === VisitStatus::NeedsPro && $visit->proposal?->status === ProposalStatus::Declined => [
+                NoticeCode::LookingForPro,
+                "You asked for another pro. {$day} stays booked while we look for one.",
+            ],
             default => [null, null],
         };
 

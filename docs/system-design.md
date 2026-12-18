@@ -295,7 +295,7 @@ Four tables stand apart: `analytics_events` (`name`, `user_id`, `brand`, `proper
 - **Days are taken with a condition:** `UPDATE pro_days SET booked = booked + 1 WHERE id = ? AND booked < capacity`. On accept, the hold on the picked day becomes the booking, so that counter stays the same. The old day and the other held days go down by one.
 - **A late proposal never looks open.** Any request that touches a visit first expires its proposal if the deadline has passed, and commits that before answering. The scheduler does the same for visits nobody opens.
 - **No row locks.** They do nothing on SQLite. Conditional updates behave the same on both databases.
-- **Deadlocks.** Days are always updated in id order, and the transaction is tried up to three times.
+- **Deadlocks.** Days are always updated in id order, and the request is tried up to three times. Over HTTP the retry is the idempotency transaction's, which wraps the change, so the key and the change go back together.
 
 SQLite runs write transactions one after another, so it hides these races. CI runs the race tests on PostgreSQL: accept against expire, propose against move, propose against confirming a draft, two visits for the last place in a day, and a retry that arrives during the first request.
 
@@ -334,22 +334,28 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
     "service": "Lawn mowing",
     "scheduled_date": { "date": "2026-12-24", "label": "Thursday, December 24" },
     "window": { "start": "2026-12-24", "end": "2026-12-25", "label": "Dec 24 to 25" },
-    "pro": { "name": "Sam R." },
+    "pro": { "name": "Sam R.", "first_name": "Sam" },
     "proposal": {
       "id": "01kcq3w0x7tb",
       "status": "pending",
+      "title": "Sam can’t make Thursday, December 24",
       "reason": { "code": "equipment", "label": "Equipment problem" },
       "note": "Mower is in the shop until Saturday.",
       "expires_at": "2026-12-22T21:00:00Z",
+      "expires_label": "Answer by Tuesday, December 22, 3:00 pm.",
+      "no_answer_label": "With no answer, Thursday, December 24 stays booked and we look for another pro.",
+      "decline_label": "Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.",
       "options": [
-        { "id": "po_01kcq3w14e", "date": "2026-12-26", "label": "Saturday, December 26" },
-        { "id": "po_01kcq3w15h", "date": "2026-12-28", "label": "Monday, December 28" }
+        { "id": "po_01kcq3w14e", "date": "2026-12-26", "label": "Saturday, December 26",
+          "parts": { "weekday": "Sat", "day": "26", "month": "December" } },
+        { "id": "po_01kcq3w15h", "date": "2026-12-28", "label": "Monday, December 28",
+          "parts": { "weekday": "Mon", "day": "28", "month": "December" } }
       ]
     },
     "last_move": null,
-    "notice": null,
+    "notice": { "code": "answer_needed", "label": "Waiting for you" },
     "allowed_actions": ["accept_proposal", "decline_proposal", "message_assistant", "request_person"],
-    "blocked_actions": [{ "action": "change_date", "code": "proposal_open", "label": "Answer Sam's dates first" }]
+    "blocked_actions": [{ "action": "change_date", "code": "proposal_open", "label": "Answer Sam’s dates first" }]
   }
 }
 ```
@@ -366,6 +372,32 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 { "data": { "reply": "Saturday works for Sam. Want to switch?", "draft": { "id": "01kcq41", "from": {}, "to": {}, "expires_at": "..." }, "handed_off": false } }
 ```
 
+**The proposal in a visit (added in #13).** `proposal` is the visit's latest proposal, or `null`. The app draws the pending one; after it closes it stays for the record.
+
+```jsonc
+"proposal": {
+  "id": "01kcq3w0x7tb",
+  "status": "pending",                      // pending, accepted, declined, expired, withdrawn
+  "title": "Sam can’t make Thursday, December 24",
+  "reason": { "code": "equipment", "label": "Equipment problem" },
+  "note": "Mower is in the shop until Saturday.",   // or null
+  "expires_at": "2026-12-22T21:00:00Z",
+  "expires_label": "Answer by Tuesday, December 22, 3:00 pm.",
+  "no_answer_label": "With no answer, Thursday, December 24 stays booked and we look for another pro.",
+  "decline_label": "Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.",
+  "options": [{
+    "id": "po_01kcq3w14e", "date": "2026-12-26", "label": "Saturday, December 26",
+    "parts": { "weekday": "Sat", "day": "26", "month": "December" }   // for the date chips
+  }]
+}
+```
+
+`pro` and `customer` are `{ "name", "first_name" }`, so the app never splits a name. `last_move` is `null` or `{ "from": { "date", "label" }, "to": { "date", "label" }, "by": "customer" | "pro", "reason": { "code", "label" } | null, "note" | null, "at" }`. An accepted proposal sets it with `by: "customer"` and the proposal's reason and note.
+
+With a pending proposal in time, the customer gets `accept_proposal`, `decline_proposal` and `request_person`, `change_date` is blocked with `proposal_open` ("Answer Sam’s dates first"), and the notice is `answer_needed`: "Waiting for you" for the customer, "Waiting for Morgan" for the pro. After a decline the visit is `needs_pro`, its pro can no longer read it, the customer's notice is `looking_for_pro` ("You asked for another pro. Thursday, December 24 stays booked while we look for one."), and the customer's `change_date` is blocked with `looking_for_pro` ("We’re looking for another pro. You can change the date once one takes the visit."). A pending proposal past `expires_at` lists neither answer until #18 expires it.
+
+`POST /proposals/{proposal}/accept` takes `{ "option_id" }`, one of the proposal's own option ids; any other is 422 `validation_failed`. Accept and decline answer 200 with the visit. A closed or late proposal answers 409 `proposal_closed`, whose `title` is "These dates are closed, so nothing moved." and whose `visit` is the current visit. Reason labels: `weather` "Bad weather", `equipment` "Equipment problem", `health` "Health", `running_behind` "Running behind", `no_access` "Can’t get in", `other` "Other".
+
 `status_label` is the status in words: "Confirmed", "Looking for a pro", "Completed" or "Cancelled" (added in #12). `notice` is `null`, or `{ "code", "label" }` with the code `date_passed` (row 12, worked out from the date), `completed` or `cancelled` (row 13), so the app never compares dates. The customer's view has `pro`, the pro's view has `customer`. An action missing from both lists does not exist yet and is not shown.
 
 Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a proposal. The client sends back one it received and never builds a date.
@@ -377,6 +409,7 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 | Customer actions | `change_date`, `accept_proposal`, `decline_proposal`, `message_assistant`, `request_person` |
 | Pro actions | `move_inside_window`, `propose_dates`, `withdraw_proposal` |
 | Why an action is blocked | `past_cutoff`, `proposal_open`, `proposal_limit_reached`, `looking_for_pro`, `date_passed` |
+| Notice codes | `date_passed`, `completed`, `cancelled`, `answer_needed` and `looking_for_pro` (#13) |
 
 ### Errors
 

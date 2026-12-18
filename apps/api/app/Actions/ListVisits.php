@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Enums\VisitStatus;
+use App\Http\Resources\VisitResource;
 use App\Models\Property;
 use App\Models\User;
 use App\Models\Visit;
@@ -86,7 +87,7 @@ final class ListVisits
             ->when($after, fn (Builder $query, VisitCursor $after) => $query->where(fn (Builder $query) => $query
                 ->where('scheduled_date', $beyond, $after->date)
                 ->orWhere(fn (Builder $query) => $query->where('scheduled_date', $after->date)->where('id', $beyond, $after->id))))
-            ->with(['property', 'customer', 'pro'])
+            ->with(VisitResource::WITH)
             ->orderBy('scheduled_date', $direction)
             ->orderBy('id', $direction)
             ->limit($limit)

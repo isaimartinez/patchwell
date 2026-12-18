@@ -11,3 +11,5 @@ composer analyse
 ```
 
 Routes are served under `/api/v1`.
+
+`php artisan migrate:fresh --seed` loads the demo: Morgan, Dana and Kai, and Morgan's visits dated from today. The seeded proposal must be answered within 24 hours of seeding, so re-seed less than 24 hours before a demo.

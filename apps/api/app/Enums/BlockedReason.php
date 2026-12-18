@@ -8,4 +8,6 @@ namespace App\Enums;
 enum BlockedReason: string
 {
     case PastCutoff = 'past_cutoff';
+    case ProposalOpen = 'proposal_open';
+    case LookingForPro = 'looking_for_pro';
 }

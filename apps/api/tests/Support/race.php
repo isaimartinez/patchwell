@@ -1,0 +1,18 @@
+<?php
+
+// Test only: `php artisan` with tests/Support/RaceCommand added. The race tests start two of
+// these at once against PostgreSQL. The app itself never registers the command.
+
+use Illuminate\Console\Application as Artisan;
+use Illuminate\Foundation\Application;
+use Symfony\Component\Console\Input\ArgvInput;
+use Tests\Support\RaceCommand;
+
+require __DIR__.'/../../vendor/autoload.php';
+
+Artisan::starting(fn (Artisan $artisan) => $artisan->resolve(RaceCommand::class));
+
+/** @var Application $app */
+$app = require __DIR__.'/../../bootstrap/app.php';
+
+exit($app->handleCommand(new ArgvInput));

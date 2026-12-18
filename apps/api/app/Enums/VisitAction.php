@@ -8,5 +8,7 @@ namespace App\Enums;
 enum VisitAction: string
 {
     case ChangeDate = 'change_date';
+    case AcceptProposal = 'accept_proposal';
+    case DeclineProposal = 'decline_proposal';
     case RequestPerson = 'request_person';
 }

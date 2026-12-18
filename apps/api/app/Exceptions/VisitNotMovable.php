@@ -21,7 +21,7 @@ final class VisitNotMovable extends RuntimeException
 
     public function render(Request $request): JsonResponse
     {
-        $this->visit->loadMissing(['property', 'customer', 'pro']);
+        $this->visit->loadMissing(VisitResource::WITH);
 
         return Problem::response(409, 'visit_not_movable', ['visit' => (new VisitResource($this->visit))->resolve($request)]);
     }

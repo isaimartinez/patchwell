@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Models\Property;
+use App\Models\RescheduleProposal;
 use App\Models\User;
 use App\Models\Visit;
 use App\Visits\VisitActions;
@@ -13,10 +14,18 @@ uses(TestCase::class);
 // One place decides what each side can do (docs/system-design.md, section 4). "Now" is
 // Thursday, December 17, 2026 at 12:00 in Mexico City.
 
-function actionsFor(string $status, string $date, Role $role): array
+function actionsFor(string $status, string $date, Role $role, ?string $proposal = null): array
 {
     $visit = new Visit(['status' => $status, 'scheduled_date' => $date, 'window_start' => $date, 'window_end' => $date]);
     $visit->setRelation('property', new Property(['timezone' => 'America/Mexico_City']));
+    // A proposal as "status until deadline", for example "pending until 2026-12-18 18:00".
+    $visit->setRelation('proposal', $proposal === null ? null : (function () use ($proposal) {
+        [$status, $expiresAt] = explode(' until ', $proposal);
+        $model = new RescheduleProposal(['status' => $status, 'expires_at' => $expiresAt]);
+        $model->setRelation('pro', new User(['name' => 'Dana']));
+
+        return $model;
+    })());
     $viewer = new User(['role' => $role]);
 
     $actions = app(VisitActions::class)->for($visit, $viewer, CarbonImmutable::parse('2026-12-17 18:00:00', 'UTC'));
@@ -27,8 +36,8 @@ function actionsFor(string $status, string $date, Role $role): array
     ];
 }
 
-it('decides the actions for each row and side', function (string $status, string $date, Role $role, array $allowed, array $blocked) {
-    expect(actionsFor($status, $date, $role))->toBe([$allowed, $blocked]);
+it('decides the actions for each row and side', function (string $status, string $date, Role $role, array $allowed, array $blocked, ?string $proposal = null) {
+    expect(actionsFor($status, $date, $role, $proposal))->toBe([$allowed, $blocked]);
 })->with([
     'row 1, customer' => ['scheduled', '2026-12-23', Role::Customer, ['request_person'], []],
     'row 1, pro' => ['scheduled', '2026-12-23', Role::Pro, [], []],
@@ -41,5 +50,11 @@ it('decides the actions for each row and side', function (string $status, string
     'row 13 completed, pro' => ['completed', '2026-12-10', Role::Pro, [], []],
     'row 13 cancelled, customer' => ['cancelled', '2026-12-23', Role::Customer, [], []],
     'row 13 cancelled, pro' => ['cancelled', '2026-12-23', Role::Pro, [], []],
-    'looking for a pro, customer' => ['needs_pro', '2026-12-23', Role::Customer, ['request_person'], []],
+    'row 5, customer' => ['scheduled', '2026-12-23', Role::Customer, ['accept_proposal', 'decline_proposal', 'request_person'], ['change_date:proposal_open'], 'pending until 2026-12-18 18:00'],
+    'row 5 inside 48 hours, customer' => ['scheduled', '2026-12-19', Role::Customer, ['accept_proposal', 'decline_proposal', 'request_person'], ['change_date:proposal_open'], 'pending until 2026-12-18 18:00'],
+    'row 5, pro' => ['scheduled', '2026-12-23', Role::Pro, [], [], 'pending until 2026-12-18 18:00'],
+    'row 5 past its deadline, customer' => ['scheduled', '2026-12-23', Role::Customer, ['request_person'], [], 'pending until 2026-12-17 18:00'],
+    'row 6, customer' => ['scheduled', '2026-12-23', Role::Customer, ['request_person'], [], 'accepted until 2026-12-18 18:00'],
+    'row 7, customer' => ['needs_pro', '2026-12-23', Role::Customer, ['request_person'], ['change_date:looking_for_pro'], 'declined until 2026-12-18 18:00'],
+    'looking for a pro, customer' => ['needs_pro', '2026-12-23', Role::Customer, ['request_person'], ['change_date:looking_for_pro']],
 ]);

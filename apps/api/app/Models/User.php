@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
+ * @property string $name
  * @property Role $role
  * @property string $brand
  */
@@ -35,6 +37,12 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => Role::class,
         ];
+    }
+
+    /** How the other side and the labels name this person: "Sam" for "Sam Rivera". */
+    public function firstName(): string
+    {
+        return Str::before(trim($this->name), ' ');
     }
 
     public function isPro(): bool

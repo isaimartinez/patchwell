@@ -2,9 +2,11 @@
 
 use App\Models\ProDay;
 use App\Models\User;
+use App\Models\Visit;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 // Constraints from docs/system-design.md, section 6. They hold even when the code has a bug.
 
@@ -39,4 +41,46 @@ it('gives every user the patchwell brand unless told otherwise', function () {
 it('stores when a handoff was made, and nothing about updates', function () {
     expect(Schema::hasColumn('handoffs', 'created_at'))->toBeTrue()
         ->and(Schema::hasColumn('handoffs', 'updated_at'))->toBeFalse();
+});
+
+function proposalRow(string $visitId, int $proId, string $status = 'pending'): array
+{
+    return [
+        'id' => strtolower((string) Str::ulid()),
+        'visit_id' => $visitId,
+        'pro_id' => $proId,
+        'missed_date' => '2026-12-24',
+        'reason' => 'equipment',
+        'status' => $status,
+        'expires_at' => now()->addDay(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ];
+}
+
+it('keeps one open proposal per visit, and any number of closed ones', function () {
+    $visit = Visit::factory()->create();
+    DB::table('reschedule_proposals')->insert(proposalRow($visit->id, $visit->pro_id, 'withdrawn'));
+    DB::table('reschedule_proposals')->insert(proposalRow($visit->id, $visit->pro_id, 'withdrawn'));
+    DB::table('reschedule_proposals')->insert(proposalRow($visit->id, $visit->pro_id));
+
+    expect(fn () => DB::table('reschedule_proposals')->insert(proposalRow($visit->id, $visit->pro_id)))
+        ->toThrow(QueryException::class);
+});
+
+it('never offers the same day twice in one proposal', function () {
+    $visit = Visit::factory()->create();
+    $proposal = proposalRow($visit->id, $visit->pro_id);
+    DB::table('reschedule_proposals')->insert($proposal);
+    $day = ProDay::factory()->create(['pro_id' => $visit->pro_id]);
+    $option = fn () => ['id' => strtolower((string) Str::ulid()), 'proposal_id' => $proposal['id'], 'pro_day_id' => $day->id];
+    DB::table('proposal_options')->insert($option());
+
+    expect(fn () => DB::table('proposal_options')->insert($option()))->toThrow(QueryException::class);
+});
+
+it('indexes proposals by status and deadline, for the expiry sweep', function () {
+    $columns = collect(Schema::getIndexes('reschedule_proposals'))->pluck('columns')->all();
+
+    expect($columns)->toContain(['status', 'expires_at']);
 });
