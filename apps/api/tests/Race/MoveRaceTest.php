@@ -148,3 +148,37 @@ it('lets exactly one of a customer\'s move and the pro\'s proposal win on the sa
     'the proposal raises the version first' => ['0', 'propose'],
     'the move raises the version first' => ['1', 'move'],
 ]);
+
+it('takes no deadlock when the move goes to a day the pro is offering at that moment', function () {
+    // Both touch the same day and the same visit. The move and the proposal must take their
+    // locks in the same order (days in id order, then the visit), so PostgreSQL never has to
+    // break a deadlock and retry one of them (section 6, "Deadlocks").
+    [$visitDay, $shared, $other] = [($this->date)(5), ($this->date)(7), ($this->date)(8)];
+    $deadlocks = fn () => (int) DB::selectOne('select deadlocks from pg_stat_database where datname = current_database()')->deadlocks;
+    DB::select('select pg_stat_clear_snapshot()');
+    $before = $deadlocks();
+
+    $sent = startTogether([
+        // The proposal waits half a second after its read, so the move locks first; the move then
+        // holds that first row for a second, so the proposal takes its own rows in between.
+        'move' => [...moveRequest($this->scene->fresh()->load('customer'), $this->scene->days[$shared]->id), '--pause-after-first-write=1'],
+        'propose' => ['race:propose', $this->scene->visit->id, $this->scene->days[$shared]->id, $this->scene->days[$other]->id, '--pause-after-read=0.5', '--hold-before-commit=2'],
+    ]);
+
+    // Statistics reach the shared counters within a second of each transaction ending.
+    sleep(2);
+    DB::select('select pg_stat_clear_snapshot()');
+    expect($deadlocks())->toBe($before);
+
+    $visit = $this->scene->fresh();
+    expect($visit->version)->toBe(2);
+    if (($sent['move']['status'] ?? null) === 200) {
+        expect($sent['propose']['outcome'])->toBe('visit_changed')
+            ->and($visit->scheduled_date->toDateString())->toBe($shared)
+            ->and($this->scene->booked())->toBe([$shared => 1]);
+    } else {
+        expect($sent['propose'])->toBe(['outcome' => 'ok'])
+            ->and($visit->scheduled_date->toDateString())->toBe($visitDay)
+            ->and($this->scene->booked())->toBe([$visitDay => 1, $shared => 1, $other => 1]);
+    }
+});

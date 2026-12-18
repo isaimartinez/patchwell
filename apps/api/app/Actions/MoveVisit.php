@@ -25,9 +25,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Moves a visit to an option from MoveOptions (rules 1, 10, 11 and 12, row 4). A `po_` id answers
  * the visit's open proposal through AcceptProposal. A `pd_` id moves the visit to a day its pro
- * has room, in one transaction: the rules are checked on a fresh read, the visit moves at its
- * version first, and only then the new day is taken and the old one released, so a lost race on
- * the day or on the visit rolls everything back. On a deadlock it is tried again up to
+ * has room, in one transaction: the rules are checked on a fresh read, the new day is taken and
+ * the old one released, and then the visit moves at its version, so a lost race on the day or on
+ * the visit rolls everything back. On a deadlock it is tried again up to
  * `transaction_attempts` times, as AcceptProposal is.
  *
  * #16 confirms an assistant's draft through here with `via: "assistant"`; #17 lets the pro move
@@ -98,6 +98,12 @@ final class MoveVisit
         // The original date follows the visit until the pro's first attempt (design, section 6).
         $original = RescheduleProposal::query()->where('visit_id', $visit->id)->exists() ? $visit->original_date : $to;
 
+        // Days first, in id order, then the visit: the order ProposeDates takes them in, so a move
+        // and a proposal on the same visit never wait on each other in a circle (section 6).
+        if (! $this->days->swap($day->id, $oldDay?->id)) {
+            throw new OptionUnavailable($visit, 'The day filled up during this request.');
+        }
+
         if (! $this->version->bump($visit, [
             'scheduled_date' => $to->toDateString(),
             'window_start' => $to->toDateString(),
@@ -113,10 +119,6 @@ final class MoveVisit
             ]),
         ])) {
             throw new VisitChanged($visit, 'The visit changed during this request.');
-        }
-
-        if (! $this->days->swap($day->id, $oldDay?->id)) {
-            throw new OptionUnavailable($visit, 'The day filled up during this request.');
         }
 
         $this->analytics->record('Visit Moved', $customer, [
