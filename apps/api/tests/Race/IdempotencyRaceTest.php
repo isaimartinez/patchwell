@@ -4,21 +4,25 @@ use App\Models\IdempotencyKey;
 use Carbon\CarbonImmutable;
 use Illuminate\Process\Pool;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use Tests\Support\ProposalScene;
+use Tests\Support\RaceDatabase;
 
 // Criterion 6 of #13 and design, section 7, "Idempotency": a retry that arrives while the first
 // request is running waits for it, then gets the same response. Two real processes send the same
 // accept, with the same token and `Idempotency-Key`, through the whole HTTP kernel (route,
 // policy, the Idempotency middleware, the controller) on PostgreSQL. Each runs
 // tests/Support/race.php and prints its status, its `Idempotent-Replayed` header, a hash of its
-// body and when it did what, so each test asserts the overlap instead of hoping for it.
+// body and when it did what, so each test asserts the overlap instead of hoping for it. The retry
+// starts only once the first has inserted its key (a signal file), not after a fixed sleep, so a
+// slow runner cannot change the order. Times from the two processes are compared only where the
+// order holds by construction: one moment noted before a statement is sent, against another
+// process's statement that cannot return before it.
 
 beforeEach(function () {
-    if (DB::connection()->getDriverName() !== 'pgsql') {
-        $this->markTestSkipped('Races need two processes on one PostgreSQL database. SQLite runs writes one after another, and the test database lives in one process\'s memory.');
-    }
+    RaceDatabase::require();
 
     $day = fn (int $days) => CarbonImmutable::now('America/Mexico_City')->addDays($days)->toDateString();
     [$this->visitDay, $this->picked, $this->other] = [$day(5), $day(7), $day(8)];
@@ -28,9 +32,12 @@ beforeEach(function () {
     $this->token = $this->scene->customer->createToken('race')->plainTextToken;
     $this->key = (string) Str::uuid();
     $this->body = (string) json_encode(['option_id' => ProposalScene::option($this->proposal, $this->picked)]);
+    $this->signal = sys_get_temp_dir().'/patchwell-race-'.Str::uuid();
 });
 
 afterEach(function () {
+    File::delete($this->signal ?? []);
+
     if (DB::connection()->getDriverName() === 'pgsql') {
         $this->truncateTablesForAllConnections();
     }
@@ -66,27 +73,27 @@ function eventCount(string $name): int
 }
 
 it('makes a retry that arrives during the first request wait, then replays its response', function () {
-    // Both hold their transaction for two seconds before committing, so whichever inserts the
-    // key first keeps it uncommitted while the other looks for it, finds none and inserts too.
+    // The first inserts the key, signals, makes the change and holds its transaction open for two
+    // seconds before committing. The retry starts on the signal.
     $sent = sendAtOnce([
-        'a' => ['--hold-before-commit=2'],
-        'b' => ['--hold-before-commit=2'],
+        'first' => ['--hold-before-commit=2', "--signal-after-key={$this->signal}"],
+        'retry' => ["--start-when={$this->signal}"],
     ], "/api/v1/proposals/{$this->proposal->id}/accept", $this->token, $this->key, $this->body);
 
-    expect($sent['a']['status'])->toBe(200)
-        ->and($sent['b']['status'])->toBe(200)
-        ->and($sent['a']['body_sha'])->toBe($sent['b']['body_sha'])
-        ->and(collect($sent)->pluck('replayed')->sort()->values()->all())->toBe([null, 'true']);
+    ['first' => $first, 'retry' => $retry] = $sent;
 
-    [$original, $retry] = $sent['a']['replayed'] === null ? [$sent['a'], $sent['b']] : [$sent['b'], $sent['a']];
+    expect($first['status'])->toBe(200)
+        ->and($retry['status'])->toBe(200)
+        ->and($retry['body_sha'])->toBe($first['body_sha'])
+        ->and($first['replayed'])->toBeNull()
+        ->and($retry['replayed'])->toBe('true');
 
-    // The retry really overlapped: it looked for the key before the original committed, so it
-    // found none, and its insert of the key waited until the original committed and then failed.
-    // It never ran the change and never committed.
-    expect($original['key_inserted_at'])->not->toBeNull()
-        ->and($original['committed_at'])->not->toBeNull()
-        ->and($retry['keys_read_at'])->toBeLessThan($original['committed_at'])
-        ->and($retry['finished_at'])->toBeGreaterThan($original['committed_at'])
+    // The retry really overlapped: it looked for the key before the first sent its COMMIT, so it
+    // found none, and it could only finish after that COMMIT, because its insert of the key
+    // waited for it and then failed. It never ran the change and never committed.
+    expect($first['committed_at'])->not->toBeNull()
+        ->and($retry['keys_read_at'])->toBeLessThan($first['committing_at'])
+        ->and($retry['finished_at'])->toBeGreaterThan($first['committing_at'])
         ->and($retry['key_inserted_at'])->toBeNull()
         ->and($retry['committed_at'])->toBeNull();
 
@@ -102,11 +109,11 @@ it('makes a retry that arrives during the first request wait, then replays its r
 });
 
 it('lets a waiting retry run the request itself when the first request fails', function () {
-    // The first inserts the key, makes the change, then waits three seconds and fails with a 500,
-    // so its transaction rolls back. The retry starts a second later, so it waits on the key.
+    // The first inserts the key, signals, makes the change, then waits three seconds and fails
+    // with a 500, so its transaction rolls back. The retry starts on the signal.
     $sent = sendAtOnce([
-        'first' => ['--fail-after-change=3'],
-        'retry' => ['--start-after=1'],
+        'first' => ['--fail-after-change=3', "--signal-after-key={$this->signal}"],
+        'retry' => ["--start-when={$this->signal}"],
     ], "/api/v1/proposals/{$this->proposal->id}/accept", $this->token, $this->key, $this->body);
 
     ['first' => $first, 'retry' => $retry] = $sent;
@@ -115,13 +122,15 @@ it('lets a waiting retry run the request itself when the first request fails', f
         ->and($retry['status'])->toBe(200)
         ->and($retry['replayed'])->toBeNull();
 
-    // The retry looked for the key while the first held it, and its own insert of the key went
-    // through only once the first had rolled back. Then it ran the accept and committed.
-    expect($first['key_inserted_at'])->toBeLessThan($retry['keys_read_at'])
-        ->and($retry['keys_read_at'])->toBeLessThan($first['rolled_back_at'])
-        ->and($retry['key_inserted_at'])->toBeGreaterThanOrEqual($first['rolled_back_at'])
-        ->and($retry['committed_at'])->not->toBeNull()
-        ->and($first['committed_at'])->toBeNull();
+    // The retry looked for the key while the first held it, before the first failed. Its own
+    // insert of the key returned only after the first failed and sent its ROLLBACK, so it waited.
+    // Then it ran the accept and committed.
+    expect($retry['key_inserted_at'])->toBeGreaterThan($first['key_inserted_at'])
+        ->and($retry['keys_read_at'])->toBeLessThan($first['failed_at'])
+        ->and($retry['key_inserted_at'])->toBeGreaterThan($first['failed_at'])
+        ->and($first['rolled_back_at'])->not->toBeNull()
+        ->and($first['committed_at'])->toBeNull()
+        ->and($retry['committed_at'])->not->toBeNull();
 
     // The retry's answer stands, and nothing of the first is kept.
     $visit = $this->scene->fresh();

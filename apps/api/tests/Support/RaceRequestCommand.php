@@ -21,8 +21,9 @@ use RuntimeException;
  * Registered only by tests/Support/race.php, never by the app. It prints one JSON line: the
  * status, the `Idempotent-Replayed` header, a hash of the body, and when the request read and
  * wrote its idempotency key and ended its transaction, so a test can assert that two requests
- * overlapped. The pauses and the forced failure come from listeners: no production code waits
- * for a test.
+ * overlapped. One process can touch a file once its key is inserted, and the other start only
+ * when that file exists, so the order does not rest on how fast each process boots. The pauses,
+ * the signal and the forced failure come from listeners: no production code waits for a test.
  */
 final class RaceRequestCommand extends Command
 {
@@ -33,6 +34,8 @@ final class RaceRequestCommand extends Command
         {key : the Idempotency-Key}
         {body=[] : the JSON body}
         {--start-after=0 : seconds to wait before sending the request}
+        {--start-when= : a file to wait for before sending the request}
+        {--signal-after-key= : a file to create once the idempotency key is inserted}
         {--hold-before-commit=0 : seconds to wait, holding the transaction open, before the commit}
         {--fail-after-change=0 : seconds to wait after the change, before failing with a 500}';
 
@@ -41,7 +44,9 @@ final class RaceRequestCommand extends Command
         'started_at' => null,
         'keys_read_at' => null,
         'key_inserted_at' => null,
+        'committing_at' => null,
         'committed_at' => null,
+        'failed_at' => null,
         'rolled_back_at' => null,
         'finished_at' => null,
     ];
@@ -51,8 +56,10 @@ final class RaceRequestCommand extends Command
         $this->record();
         $this->holdBeforeCommit((float) $this->option('hold-before-commit'));
         $this->failAfterChange((float) $this->option('fail-after-change'));
+        $this->signalAfterKey($this->option('signal-after-key'));
 
         usleep((int) ((float) $this->option('start-after') * 1_000_000));
+        $this->waitFor($this->option('start-when'));
 
         $request = Request::create((string) $this->argument('uri'), (string) $this->argument('method'), server: [
             'HTTP_ACCEPT' => 'application/json',
@@ -104,13 +111,44 @@ final class RaceRequestCommand extends Command
         });
     }
 
+    /** Waits, holding the transaction open, then notes the moment just before the COMMIT is sent. */
     private function holdBeforeCommit(float $seconds): void
     {
         Event::listen(function (TransactionCommitting $event) use ($seconds) {
             if ($seconds > 0) {
                 $event->connection->select('select pg_sleep(?)', [$seconds]);
             }
+            $this->times['committing_at'] = microtime(true);
         });
+    }
+
+    private function signalAfterKey(mixed $path): void
+    {
+        if (! is_string($path) || $path === '') {
+            return;
+        }
+
+        DB::listen(function (QueryExecuted $query) use ($path) {
+            if (preg_match('/^insert into "idempotency_keys"/i', $query->sql) && ! file_exists($path)) {
+                touch($path);
+            }
+        });
+    }
+
+    /** Fails loudly if the other process never signals. */
+    private function waitFor(mixed $path): void
+    {
+        if (! is_string($path) || $path === '') {
+            return;
+        }
+
+        $deadline = microtime(true) + 30;
+        while (! file_exists($path)) {
+            if (microtime(true) > $deadline) {
+                throw new RuntimeException("Test only: no signal at {$path} after 30 seconds.");
+            }
+            usleep(5_000);
+        }
     }
 
     /** Once the change has written its first event, waits, then fails as a bug would. */
@@ -123,6 +161,8 @@ final class RaceRequestCommand extends Command
             }
             $failed = true;
             $query->connection->select('select pg_sleep(?)', [$seconds]);
+            // The ROLLBACK is sent after this moment.
+            $this->times['failed_at'] = microtime(true);
 
             throw new RuntimeException('Test only: the request fails after its change.');
         });
