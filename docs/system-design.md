@@ -30,7 +30,7 @@ Two more choices were approved with them:
 **Metric.** Of the visits a pro tried to move, the share completed within 7 days of the original date.
 
 - Each visit counts once, however many attempts it had. Moves inside the window and proposals both count, whatever the answer. Counting only the visits that moved would hide the ones the handshake failed to save.
-- The original date is the one the visit had at the pro's first attempt.
+- The original date is the one the visit had at the pro's first attempt. Accepting a pro's proposal does not change it (owner's decision, 2026-12-18, in #25).
 - Visits whose original date is less than 7 days ago are left out, since their result is not known yet.
 - The result is always shown split in two, moves inside the window and proposals, so easy moves cannot hide bad ones.
 
@@ -223,7 +223,7 @@ erDiagram
         bigint pro_id FK "null when needs_pro"
         bigint property_id FK
         string status
-        date original_date "set by booking or by the customer"
+        date original_date "set by booking or by the customer's own change, never by an accepted proposal"
         date scheduled_date
         date window_start
         date window_end
