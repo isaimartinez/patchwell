@@ -160,6 +160,11 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Retries that never ran.** The Actions asked for three tries on a deadlock, but over HTTP they ran inside the idempotency transaction, where Laravel does not retry. The tests called the Actions directly, so they never saw it. All three reviewers found it. The race tests now also say which guard stopped the loser, because a late second process could pass the test without reaching the conditional update.
 - **A PR closed its ticket early.** #27's body said "closes #13 once #25 and this PR are merged". GitHub reads "closes #13" as a keyword wherever it appears, so #13 closed when #27 merged, while criterion 6 was still in PR C. Lesson: a PR that is not the last one for a ticket writes "Part of #n" and never the word "closes" next to the issue number.
 
+## 2026-12-18: #12 and #13 on the iOS Simulator
+
+- **A file write stopped a build.** The desktop app ends a simulator build when the session writes a file during it, and a helper script was written while the first build ran. The build was killed after 25 s and started again with no writes until it finished. Lesson: write helper files before starting a build.
+- **A fault reached the API when it should not have.** To show "We didn't hear back", the first try let the request reach the API and dropped only the answer. The 15 s check then read the moved visit before the retry, so two screenshots were saved under the wrong names (`7-no-answer`, `2-moving`) while both showed the moved visit. They were caught by their equal file sizes, renamed to `7-lost-answer-poll-shows-moved.png` or removed, and the case was run again with the connection cut before the API. Lesson: look at every screenshot or its size before naming it after a state.
+
 ## 2026-12-18: retries that only worked on web
 
 - **What went wrong:** the app retries a request that got no answer, and tells that case apart with `isNetworkError`, which checked for a `TypeError`. That is what `fetch` throws on web. On iOS and Android, Expo replaces `fetch` with expo/fetch, which throws its own `FetchError`, a plain `Error` with a message that starts "fetch failed:". So on a phone neither reads nor changes were retried. The screen still said "We didn't hear back", and the retry by tap kept its key, so nothing was saved twice.
