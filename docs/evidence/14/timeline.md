@@ -15,3 +15,9 @@ Every time comes from `date -u` in the session. Part A is the API PR; parts B an
 | verify-ui (part B) | 2026-12-18T03:51:46Z | 2026-12-18T03:53:19Z | 2 | done |
 | review and fixes (part B) | 2026-12-18T03:53:19Z | 2026-12-18T04:04:52Z | 12 | done: 4 medium and 9 low confirmed and fixed, 3 dismissed (`review-b.md`) |
 | gate (part B) | 2026-12-18T04:04:52Z | 2026-12-18T04:05:36Z | 1 | done: `GATE GREEN` |
+| push (part B) | 2026-12-18T04:06:18Z | 2026-12-18T04:06:18Z | 0 | done: PR #33 |
+| implement (part C) | 2026-12-18T04:07:17Z | 2026-12-18T04:07:50Z | 1 | done: the Quillmoor folder and the generated file (fonts fetched with `npm pack` earlier, during part B's review) |
+| verify-api and verify-ui (part C) | 2026-12-18T04:08:21Z | 2026-12-18T04:13:13Z | 5 | done |
+| gate (part C) | 2026-12-18T04:14:39Z | 2026-12-18T04:15:26Z | 1 | done: `GATE GREEN` |
+| review and fixes (part C) | 2026-12-18T04:15:26Z | 2026-12-18T04:22:37Z | 7 | done: 2 medium and 9 low confirmed and fixed, 3 dismissed (`review-c.md`); the error state was produced in both brands during the fixes |
+| gate (part C, after fixes) | 2026-12-18T04:22:37Z | 2026-12-18T04:23:22Z | 1 | done: `GATE GREEN` |
