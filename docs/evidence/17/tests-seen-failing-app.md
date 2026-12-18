@@ -62,3 +62,46 @@ The pro-reschedule tests all first failed on the missing route. After `reschedul
 The other pro-reschedule tests were seen failing only on the missing route.
 
 Last run: `npx jest --ci` in `apps/mobile`: `Tests: 390 passed, 390 total`. `scripts/gate.sh mobile`: `GATE GREEN (only: mobile)`.
+
+## PR D
+
+Offering dates, "Dates sent", taking them back, and rows 6, 9 and 11. Same rules as above.
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| pro-visit-test: shows the pro the dates they sent: the tag, the title, the days and what happens next | `npx jest src/__tests__/pro-visit-test.tsx` | `Unable to find an element with role: heading, name: Dates sent. Thursday, January 14 is still yours.` |
+| pro-visit-test: draws no way back while the API does not allow it, even with a withdraw_label | same | same |
+| pro-visit-test: takes the dates back with its own key, and shows the date kept | same | `Unable to find an element with role: button, name: I can make Thursday, January 14 after all` |
+| pro-visit-test: says "Taking them back…" while the withdraw is saving, and sends it once | same | same |
+| pro-visit-test: after no answer, sends the withdraw again with the same key | same | same |
+| pro-visit-test: when the dates closed first, shows the visit the API sent and says why | same | same |
+| pro-visit-test: says the date still stands when the withdraw fails on the server, and a new tap gets a new key | same | same |
+| pro-visit-test: turns the withdraw off offline | same | same |
+| pro-visit-test: row 11: keeps "I can’t make …" open and shows why no more dates can be offered | same | `Unable to find an element with text: You’ve offered dates twice for this visit. You can still move it inside Morgan’s window.` |
+| pro-visit-test: row 6: shows the pro the day the customer picked, and the day that left their list | same | `Unable to find an element with role: heading, name: Morgan picked Saturday, January 16` |
+| pro-visit-test: row 9: tells each side in its own words that the date stands, under the status | same | `Unable to find an element with text: Confirmed` (the notice was drawn as the tag) |
+| pro-visit-test: row 9 for the customer: the sentence under the status, with the window still shown | same | `Unable to find an element with text: Confirmed` |
+| pro-visit-test: checking the dates sent › asks for the pro’s visit again every 15 seconds while the dates wait for an answer | same | `Unable to find an element with role: heading, name: Dates sent. Thursday, January 14 is still yours.` |
+| pro-visit-test: draws the offered days from the API’s parts | same | `Unable to find an element with accessibility label: Saturday, January 16` |
+| pro-reschedule-test: lists the other days the API sent as toggles, and lets the pro pick up to three | `npx jest src/__tests__/pro-reschedule-test.tsx` | `Unable to find an element with text: Offer up to three. Morgan picks one.` |
+| pro-reschedule-test: an inside pick and outside picks clear each other | same | same |
+| pro-reschedule-test: names the offer on the button, and says nothing moves yet | same | same |
+| pro-reschedule-test: offers the days with one key, the reason and the note, and shows "Dates sent" on the visit | same | same |
+| pro-reschedule-test: says "Sending…" and turns everything off while the offer is saving | same | same |
+| pro-reschedule-test: after no answer, keeps the days, the reason and the key, and sends the same offer again | same | same |
+| pro-reschedule-test: marks the one day offered "Taken" when it filled up, and lets the pro offer another | same | same |
+| pro-reschedule-test: when one of several days filled up, says so, clears the days and loads them again | same | same |
+| pro-reschedule-test: when the offers ran out meanwhile, keeps the move inside the window and says why | same | same |
+| pro-reschedule-test: when dates are already open, takes the days away and shows the API’s reason | same | same |
+| pro-reschedule-test: with only days outside the window, shows those and no window section | same | same |
+| pro-reschedule-test: offline turns the other days off | same | same |
+| pro-reschedule-test: with reduced motion, the offer still saves (reduced motion on) | same | same |
+| motion-test: with reduced motion, a day toggled on among several fades in with reducedFade and nothing grows (reduced motion on) | `npx jest src/__tests__/motion-test.tsx` | `Unable to find an element with role: button, name: Saturday, January 16` (no multi-select mode) |
+| pro-visit-test: checking the dates sent › does not ask once the dates are closed | `npx jest src/__tests__/pro-visit-test.tsx`, with the pro's poll broken on purpose to run always (reverted) | `expect(received).toHaveLength(expected)`: expected 1 read of the visit |
+| pro-reschedule-test: row 11: with only days inside the window listed, there is no "Other days" | `npx jest src/__tests__/pro-reschedule-test.tsx`, with "Other days" broken on purpose to show with no days (reverted) | `expect(received).toBeNull()`: received the "Other days" label |
+
+The last two are guards: they passed before the code existed, because nothing polled for the pro and nothing drew "Other days". Each was then seen failing against code broken on purpose, confirmed in the file first (`grep -c BROKEN`) and reverted.
+
+One PR D test, "when the dates closed first …", failed after the code was written. The screen was right, but the test checked the heading in the same tick as the 409's title, before React Query's update reached the screen. The check now waits with `findByRole`.
+
+Last run: `scripts/gate.sh mobile`: `GATE GREEN (only: mobile)`, 420 tests. `scripts/gate.sh api`: `GATE GREEN (only: api)`, 633 tests. `node scripts/brand-scan.mjs`: exit 0.

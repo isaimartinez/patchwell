@@ -246,6 +246,38 @@ it('with reduced motion, the picked look fades in with reducedFade and nothing g
   expect(opacity('pick-fill-po_16')).toBe(1);
 });
 
+function Several({ picked }: { picked: string[] }) {
+  return (
+    <ProposalOptions
+      multiple
+      label="Other days"
+      options={options}
+      picked={picked}
+      disabled={false}
+      onPick={() => {}}
+    />
+  );
+}
+
+it('with reduced motion, a day toggled on among several fades in with reducedFade and nothing grows', async () => {
+  mockReducedMotion = true;
+  const { rerender } = await render(<Several picked={[]} />);
+
+  await rerender(<Several picked={['po_16']} />);
+  expect(screen.getByRole('button', { name: 'Saturday, January 16' })).toHaveProp(
+    'aria-pressed',
+    true,
+  );
+  expect(frame('pick-check').transform?.[0]?.scale).toBe(1);
+
+  await wait(duration.quick / 2);
+  expect(opacity('pick-fill-po_16')).toBeGreaterThan(0);
+  expect(opacity('pick-fill-po_16')).toBeLessThan(1);
+
+  await wait(duration.quick / 2 + 10);
+  expect(opacity('pick-fill-po_16')).toBe(1);
+});
+
 it('a day that turns "Taken" fades its new label in over duration.state', async () => {
   await render(
     <ProposalOptions

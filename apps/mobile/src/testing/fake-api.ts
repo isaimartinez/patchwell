@@ -116,6 +116,7 @@ export function proposal(overrides: Partial<Proposal> = {}): Proposal {
       'With no answer, Thursday, January 14 stays booked and we look for another pro.',
     decline_label:
       'Thursday, January 14 stays booked. Dana leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.',
+    withdraw_label: null,
     options: [
       {
         id: 'po_16',
@@ -354,6 +355,83 @@ export function movedByPro(role: Role = 'customer', overrides: Partial<Visit> = 
     },
     role,
   );
+}
+
+/** Dana's offer as the pro reads it: the same proposal, in the pro's words (#17). */
+export function proProposal(overrides: Partial<Proposal> = {}): Proposal {
+  return proposal({
+    title: 'Dates sent. Thursday, January 14 is still yours.',
+    expires_label: 'Morgan has until Tuesday, January 12, 3:00 pm.',
+    no_answer_label: 'With no answer, this visit goes to another pro.',
+    decline_label: 'If Morgan asks for another pro, this visit leaves your list.',
+    withdraw_label: 'I can make Thursday, January 14 after all',
+    ...overrides,
+  });
+}
+
+/** Row 5 for the pro: Dana's dates wait for Morgan, and Dana can take them back. */
+export function datesSent(overrides: Partial<Visit> = {}): Visit {
+  const open = 'Morgan is answering your dates.';
+  return proVisit({
+    proposal: proProposal(),
+    notice: { code: 'answer_needed', label: 'Waiting for Morgan' },
+    allowed_actions: ['withdraw_proposal'],
+    blocked_actions: [
+      { action: 'move_inside_window', code: 'proposal_open', label: open },
+      { action: 'propose_dates', code: 'proposal_open', label: open },
+    ],
+    ...overrides,
+  });
+}
+
+/** Row 6 for the pro: Morgan picked Saturday, January 16 from Dana's dates. */
+export function pickedForPro(): Visit {
+  const picked = movedByCustomer();
+  return visit(
+    {
+      scheduled_date: picked.scheduled_date,
+      window: picked.window,
+      last_move: picked.last_move,
+      proposal: proProposal({ status: 'accepted', withdraw_label: null }),
+      allowed_actions: ['move_inside_window'],
+    },
+    'pro',
+  );
+}
+
+/** Row 9: Dana took the dates back, so Thursday, January 14 stands. Each side reads its own words. */
+export function keptDate(role: Role = 'customer'): Visit {
+  return visit(
+    {
+      proposal: (role === 'pro' ? proProposal : proposal)({ status: 'withdrawn' }),
+      notice: {
+        code: 'pro_kept_date',
+        label:
+          role === 'pro'
+            ? 'You kept Thursday, January 14. The dates you offered are closed.'
+            : 'Dana can make it after all. Thursday, January 14 stands.',
+      },
+      allowed_actions:
+        role === 'pro'
+          ? ['move_inside_window', 'propose_dates']
+          : ['change_date', 'request_person'],
+    },
+    role,
+  );
+}
+
+export const limitLabel =
+  'You’ve offered dates twice for this visit. You can still move it inside Morgan’s window.';
+
+/** Row 11: two offers used, so only the move inside the window is left. */
+export function twoOffersUsed(): Visit {
+  return proVisit({
+    proposal: proProposal({ status: 'withdrawn', withdraw_label: null }),
+    allowed_actions: ['move_inside_window'],
+    blocked_actions: [
+      { action: 'propose_dates', code: 'proposal_limit_reached', label: limitLabel },
+    ],
+  });
 }
 
 /** A notice as `GET /notifications` sends it. */

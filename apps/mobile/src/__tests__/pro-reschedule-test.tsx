@@ -10,7 +10,9 @@ import {
   type Call,
   conflict,
   dana,
+  datesSent,
   fakeApi,
+  limitLabel,
   movedByPro,
   problem,
   proDays,
@@ -67,13 +69,24 @@ beforeEach(() => {
   jest.mocked(Haptics.selectionAsync).mockClear();
 });
 
-type Routes = { now?: Visit; options?: Reply | Reply[]; move?: Reply | Reply[] };
+type Routes = {
+  now?: Visit;
+  options?: Reply | Reply[];
+  move?: Reply | Reply[];
+  offer?: Reply | Reply[];
+};
 
-function serve({ now = proVisit(), options = days(), move = ok(movedByPro('pro')) }: Routes) {
+function serve({
+  now = proVisit(),
+  options = days(),
+  move = ok(movedByPro('pro')),
+  offer = { status: 201, body: { data: datesSent() } },
+}: Routes) {
   const api = fakeApi({
     'GET /visits/v1': ok(now),
     'GET /visits/v1/move-options': options,
     'POST /visits/v1/move': move,
+    'POST /visits/v1/proposals': offer,
     'GET /visits': page([now]),
     'GET /notifications': page([]),
   });
@@ -102,7 +115,7 @@ async function openLink(routes: Routes = {}) {
 
 const send = () =>
   screen.getByRole('button', {
-    name: /^(Move to |Moving…|Pick a date first|Pick a reason first|Add a note first)/,
+    name: /^(Move to |Moving…|Offer |Sending…|Pick a date first|Pick a reason first|Add a note first)/,
   });
 const radio = (label: string) => screen.getByRole('radio', { name: label });
 const note = () => screen.getByLabelText(/^Note for Morgan/);
@@ -135,7 +148,7 @@ it('lists the days inside Morgan’s window, the reasons the API sent and the no
   const friday = within(radio('Friday, January 15'));
   expect(friday.getByText('Fri')).toBeOnTheScreen();
   expect(friday.getByText('15')).toBeOnTheScreen();
-  // Days outside the window are offered in the next step of #17, not here.
+  // Days outside the window are not part of the window's radio group.
   expect(screen.queryByRole('radio', { name: 'Saturday, January 16' })).toBeNull();
 
   const what = screen.getByLabelText('What happened?');
@@ -531,5 +544,292 @@ it('with reduced motion, the move still saves, and the stitch is drawn while the
   expect(await screen.findByRole('heading', { name: done })).toBeOnTheScreen();
   expect(screen.getByTestId('stitch-thread')).toHaveStyle({ width: '100%' });
   expect(screen.getByTestId('stitch-new')).toHaveStyle({ opacity: 0 });
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
+});
+
+// PR D: offering days outside the window.
+
+const otherHint = 'Offer up to three. Morgan picks one.';
+const waitLine = 'Nothing moves yet. Thursday, January 14 is still yours until Morgan answers.';
+const sentTitle = 'Dates sent. Thursday, January 14 is still yours.';
+const created = (data: Visit = datesSent()) => ({ status: 201, body: { data } });
+const toggle = (label: string) => screen.getByRole('button', { name: label });
+const offers = (calls: Call[]) =>
+  posts(calls).filter((call) => call.path === '/visits/v1/proposals');
+/** Two more days outside the window, so four can be tried. */
+function moreDays(): MoveOption[] {
+  const day = (n: string, weekday: string, label: string): MoveOption => ({
+    id: `pd_${n}`,
+    date: `2027-01-${n}`,
+    label,
+    parts: { weekday, day: n, month: 'January' },
+    inside_window: false,
+  });
+  return [
+    ...proDays(),
+    day('19', 'Tue', 'Tuesday, January 19'),
+    day('20', 'Wed', 'Wednesday, January 20'),
+  ];
+}
+
+/** Picks Saturday and Monday, a reason, and writes a note if one is given. */
+async function offerTwo(reason = 'Equipment problem', text?: string) {
+  await fireEvent.press(toggle('Saturday, January 16'));
+  await fireEvent.press(toggle('Monday, January 18'));
+  await fireEvent.press(radio(reason));
+  if (text !== undefined) await fireEvent.changeText(note(), text);
+}
+
+it('lists the other days the API sent as toggles, and lets the pro pick up to three', async () => {
+  await openPicker({ options: days(moreDays()) });
+
+  expect(await screen.findByText(otherHint)).toBeOnTheScreen();
+  expect(screen.getByText('Other days')).toBeOnTheScreen();
+  const group = screen.getByLabelText('Other days');
+  expect(within(group).getAllByRole('button')).toHaveLength(4);
+  expect(within(group).queryAllByRole('radio')).toHaveLength(0);
+
+  await fireEvent.press(toggle('Saturday, January 16'));
+  expect(toggle('Saturday, January 16')).toHaveProp('aria-pressed', true);
+  expect(toggle('Saturday, January 16')).toBeSelected();
+  expect(within(toggle('Saturday, January 16')).getByText('Picked')).toBeOnTheScreen();
+  expect(toggle('Monday, January 18')).toHaveProp('aria-pressed', false);
+  expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+
+  await fireEvent.press(toggle('Monday, January 18'));
+  await fireEvent.press(toggle('Tuesday, January 19'));
+  // Three is the most: the fourth waits until one is taken off.
+  expect(toggle('Wednesday, January 20')).toBeDisabled();
+  expect(toggle('Saturday, January 16')).toBeEnabled();
+
+  await fireEvent.press(toggle('Saturday, January 16'));
+  expect(toggle('Saturday, January 16')).toHaveProp('aria-pressed', false);
+  expect(toggle('Wednesday, January 20')).toBeEnabled();
+});
+
+it('an inside pick and outside picks clear each other', async () => {
+  await openPicker();
+  await screen.findByText(otherHint);
+
+  await fireEvent.press(toggle('Saturday, January 16'));
+  await fireEvent.press(radio('Friday, January 15'));
+  expect(radio('Friday, January 15')).toBeChecked();
+  expect(toggle('Saturday, January 16')).toHaveProp('aria-pressed', false);
+
+  await fireEvent.press(toggle('Saturday, January 16'));
+  expect(toggle('Saturday, January 16')).toHaveProp('aria-pressed', true);
+  expect(radio('Friday, January 15')).not.toBeChecked();
+});
+
+it('names the offer on the button, and says nothing moves yet', async () => {
+  await openPicker();
+  await screen.findByText(otherHint);
+
+  await fireEvent.press(toggle('Saturday, January 16'));
+  expect(send()).toHaveAccessibleName('Pick a reason first');
+  await fireEvent.press(radio('Equipment problem'));
+
+  expect(send()).toHaveAccessibleName('Offer Saturday, January 16');
+  expect(send()).toBeEnabled();
+  expect(screen.getByText(waitLine)).toBeOnTheScreen();
+  expect(screen.queryByText(line)).toBeNull();
+
+  await fireEvent.press(toggle('Monday, January 18'));
+  expect(send()).toHaveAccessibleName('Offer 2 dates');
+
+  await fireEvent.press(radio('Other'));
+  expect(send()).toHaveAccessibleName('Add a note first');
+});
+
+it('offers the days with one key, the reason and the note, and shows "Dates sent" on the visit', async () => {
+  const { calls } = await openPicker();
+  await screen.findByText(otherHint);
+
+  await offerTwo('Equipment problem', ' Mower is in the shop until Saturday. ');
+  await fireEvent.press(send());
+
+  expect(await screen.findByRole('heading', { name: sentTitle })).toBeOnTheScreen();
+  expect(screen).toHavePathname('/visits/v1');
+  expect(screen.queryByText(/^Done\./)).toBeNull();
+  const [post] = offers(calls);
+  expect(post?.body).toEqual({
+    option_ids: ['pd_16', 'pd_18'],
+    reason: 'equipment',
+    note: 'Mower is in the shop until Saturday.',
+  });
+  expect(post?.headers['Idempotency-Key']).toMatch(uuid);
+  expect(posts(calls)).toHaveLength(1);
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
+});
+
+it('says "Sending…" and turns everything off while the offer is saving', async () => {
+  const { calls } = await openPicker({ offer: 'never' });
+  await screen.findByText(otherHint);
+
+  await offerTwo();
+  await fireEvent.press(send());
+
+  expect(await screen.findByRole('button', { name: 'Sending…' })).toBeDisabled();
+  expect(toggle('Saturday, January 16')).toBeDisabled();
+  expect(radio('Friday, January 15')).toBeDisabled();
+  expect(radio('Health')).toBeDisabled();
+  expect(note()).toHaveProp('editable', false);
+  await fireEvent.press(screen.getByRole('button', { name: 'Sending…' }));
+  expect(offers(calls)).toHaveLength(1);
+});
+
+it('after no answer, keeps the days, the reason and the key, and sends the same offer again', async () => {
+  const lost: Reply[] = ['network', 'network', 'network'];
+  const { calls } = await openPicker({ offer: [...lost, created()] });
+  await screen.findByText(otherHint);
+
+  await offerTwo('Equipment problem', 'Mower is in the shop until Saturday.');
+  await fireEvent.press(send());
+
+  expect(await screen.findByText(noAnswer)).toBeOnTheScreen();
+  expect(toggle('Saturday, January 16')).toHaveProp('aria-pressed', true);
+  expect(toggle('Saturday, January 16')).toBeDisabled();
+  expect(radio('Friday, January 15')).toBeDisabled();
+  expect(send()).toHaveAccessibleName('Offer 2 dates');
+  expect(send()).toBeEnabled();
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
+
+  await fireEvent.press(send());
+
+  expect(await screen.findByRole('heading', { name: sentTitle })).toBeOnTheScreen();
+  expect(offers(calls)).toHaveLength(4);
+  expect(new Set(keys(calls)).size).toBe(1);
+  expect(offers(calls).map((call) => call.body)).toEqual(
+    Array(4).fill({
+      option_ids: ['pd_16', 'pd_18'],
+      reason: 'equipment',
+      note: 'Mower is in the shop until Saturday.',
+    }),
+  );
+});
+
+it('marks the one day offered "Taken" when it filled up, and lets the pro offer another', async () => {
+  const now = proVisit({ status_label: 'Still confirmed' });
+  const { calls } = await openPicker({
+    offer: [conflict('option_unavailable', 'That day is no longer open.', now), created()],
+  });
+  await screen.findByText(otherHint);
+
+  await fireEvent.press(toggle('Saturday, January 16'));
+  await fireEvent.press(radio('Equipment problem'));
+  await fireEvent.press(send());
+
+  expect(
+    await screen.findByText(
+      'Saturday, January 16 was just taken. Your Thursday, January 14 visit still stands, so pick another when you’re ready.',
+    ),
+  ).toBeOnTheScreen();
+  const saturday = toggle('Saturday, January 16, taken');
+  expect(saturday).toBeDisabled();
+  expect(within(saturday).getByText('Taken')).toBeOnTheScreen();
+  expect(send()).toHaveAccessibleName('Pick a date first');
+  expect(queryClient.getQueryData(['visit', 'v1'])).toEqual(now);
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
+
+  await fireEvent.press(toggle('Monday, January 18'));
+  await fireEvent.press(send());
+
+  await screen.findByRole('heading', { name: sentTitle });
+  expect(offers(calls).map((call) => (call.body as { option_ids: string[] }).option_ids)).toEqual([
+    ['pd_16'],
+    ['pd_18'],
+  ]);
+  expect(keys(calls)[1]).not.toBe(keys(calls)[0]);
+});
+
+it('when one of several days filled up, says so, clears the days and loads them again', async () => {
+  const title = 'One of those days is no longer open, so nothing was sent.';
+  const { calls } = await openPicker({
+    offer: conflict('option_unavailable', title, proVisit()),
+  });
+  await screen.findByText(otherHint);
+
+  await offerTwo();
+  await fireEvent.press(send());
+
+  expect(await screen.findByText(title)).toBeOnTheScreen();
+  expect(send()).toHaveAccessibleName('Pick a date first');
+  await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
+});
+
+it('when the offers ran out meanwhile, keeps the move inside the window and says why', async () => {
+  const inside = proDays().filter((day) => day.inside_window);
+  const { calls } = await openPicker({
+    options: [days(), days(inside)],
+    offer: conflict('proposal_limit_reached', 'You can’t offer more dates.', {
+      ...proVisit(),
+      allowed_actions: ['move_inside_window'],
+      blocked_actions: [
+        { action: 'propose_dates', code: 'proposal_limit_reached', label: limitLabel },
+      ],
+    }),
+  });
+  await screen.findByText(otherHint);
+
+  await offerTwo();
+  await fireEvent.press(send());
+
+  expect(await screen.findByText(limitLabel)).toBeOnTheScreen();
+  await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
+  await waitFor(() => expect(screen.queryByText('Other days')).toBeNull());
+  expect(radio('Friday, January 15')).toBeEnabled();
+});
+
+it('when dates are already open, takes the days away and shows the API’s reason', async () => {
+  await openPicker({
+    offer: conflict('proposal_already_open', 'You already offered dates.', datesSent()),
+  });
+  await screen.findByText(otherHint);
+
+  await offerTwo();
+  await fireEvent.press(send());
+
+  expect(await screen.findByText('Morgan is answering your dates.')).toBeOnTheScreen();
+  expect(screen.queryByRole('radio')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to the visit' }));
+  expect(await screen.findByRole('heading', { name: sentTitle })).toBeOnTheScreen();
+});
+
+it('row 11: with only days inside the window listed, there is no "Other days"', async () => {
+  const inside = proDays().filter((day) => day.inside_window);
+  await openPicker({ options: days(inside) });
+
+  expect(await screen.findByText(hint)).toBeOnTheScreen();
+  expect(screen.queryByText('Other days')).toBeNull();
+  expect(screen.queryByText(otherHint)).toBeNull();
+});
+
+it('with only days outside the window, shows those and no window section', async () => {
+  const outside = proDays().filter((day) => !day.inside_window);
+  await openPicker({ options: days(outside) });
+
+  expect(await screen.findByText(otherHint)).toBeOnTheScreen();
+  expect(screen.queryByText(hint)).toBeNull();
+  expect(screen.queryByText('No days with room')).toBeNull();
+});
+
+it('offline turns the other days off', async () => {
+  await openPicker();
+  await screen.findByText(otherHint);
+
+  await act(async () => onlineManager.setOnline(false));
+
+  expect(toggle('Saturday, January 16')).toBeDisabled();
+});
+
+it('with reduced motion, the offer still saves', async () => {
+  mockReducedMotion = true;
+  await openPicker();
+  await screen.findByText(otherHint);
+
+  await offerTwo();
+  await fireEvent.press(send());
+
+  expect(await screen.findByRole('heading', { name: sentTitle })).toBeOnTheScreen();
   expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
 });

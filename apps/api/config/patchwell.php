@@ -36,9 +36,9 @@ return [
         // Off until the evals pass (section 10). It also needs the handshake's switch.
         'scheduling_assistant' => (bool) env('PATCHWELL_SCHEDULING_ASSISTANT', false),
         'customer_move' => (bool) env('PATCHWELL_CUSTOMER_MOVE', true),
-        // The pro's move inside the window, offered dates and withdraw (#17). Off until the app
-        // has them: turned on by the app's last PR, #17 PR D.
-        'pro_move' => (bool) env('PATCHWELL_PRO_MOVE', false),
+        // The pro's move inside the window, offered dates and withdraw (#17). On since the app has
+        // them all (#17 PR D). phpunit.xml pins it off; tests turn it on where they need it.
+        'pro_move' => (bool) env('PATCHWELL_PRO_MOVE', true),
     ],
 
     // Requests per minute (section 11). Reads and changes are per user, login per email and IP.

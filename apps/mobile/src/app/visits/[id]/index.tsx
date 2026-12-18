@@ -13,7 +13,7 @@ import { DeclineSheet } from '@/components/decline-sheet';
 import { Enter } from '@/components/enter';
 import { MovedStitch } from '@/components/moved-stitch';
 import { OfflineBanner } from '@/components/offline-banner';
-import { MovedByProHead, ProVisit } from '@/components/pro-visit';
+import { MovedByProHead, ProVisit, waitingOffer } from '@/components/pro-visit';
 import { ProposalOptions } from '@/components/proposal-options';
 import { LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
@@ -44,16 +44,23 @@ export default function VisitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const role = useSession()?.user.role ?? 'customer';
   const online = useOnline();
-  // While an answer is saving, a check could only bring back the visit from before it.
-  const answering = useIsMutating({ mutationKey: ['answer', id] }) > 0;
+  // While an answer or a withdraw is saving, a check could only bring back the visit from before it.
+  const answering =
+    useIsMutating({ mutationKey: ['answer', id] }) +
+      useIsMutating({ mutationKey: ['withdraw', id] }) >
+    0;
   // One move at a time: a move still on its way would be followed by a second with its own key.
   const moving = useIsMutating({ mutationKey: ['move', id] }) > 0;
   const visit = useQuery({
     queryKey: ['visit', id],
     queryFn: () => api.getVisit(id),
-    // An open proposal can close on the pro's side, so it is checked again while it can be answered.
-    refetchInterval: (query) =>
-      !answering && answerable(query.state.data, role) ? poll.proposal : false,
+    // An open proposal can close on the other side, so it is checked again while it is open: while
+    // the customer can answer it, and while the pro's dates wait.
+    refetchInterval: (query) => {
+      const open =
+        role === 'pro' ? waitingOffer(query.state.data) : answerable(query.state.data, role);
+      return !answering && open ? poll.proposal : false;
+    },
   });
   const proposal = answerable(visit.data, role);
 
@@ -171,7 +178,13 @@ export default function VisitScreen() {
             }}
           />
         ) : role === 'pro' ? (
-          <ProVisit visit={visit.data} justMoved={justMoved} online={online} moving={moving} />
+          <ProVisit
+            id={id}
+            visit={visit.data}
+            justMoved={justMoved}
+            online={online}
+            moving={moving}
+          />
         ) : (
           <VisitDetails visit={visit.data} justMoved={justMoved} />
         )}
@@ -354,7 +367,10 @@ function VisitDetails({ visit, justMoved }: { visit: Visit; justMoved: boolean }
   const facts: [string, string][] = [
     ['Service', visit.service],
     ['Pro', visit.pro?.name ?? 'Not yet'],
-    ...(visit.notice ? [] : [['Your window', visit.window.label] as [string, string]]),
+    // A past, final or unassigned visit has no window to keep. Row 9 keeps its date, so it has one.
+    ...(visit.notice && visit.notice.code !== 'pro_kept_date'
+      ? []
+      : [['Your window', visit.window.label] as [string, string]]),
   ];
   // Row 6, right after this session's move: the old date is joined to the new one, once.
   const move = justMoved && visit.last_move?.by === 'customer' ? visit.last_move : null;

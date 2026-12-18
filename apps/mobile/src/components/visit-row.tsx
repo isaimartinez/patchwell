@@ -15,7 +15,7 @@ const noticeTone: Record<NonNullable<Visit['notice']>['code'], Tone> = {
 };
 
 /** Notices written as a full sentence. They sit under the status tag instead of replacing it. */
-const sentenceNotices: ReadonlySet<string> = new Set(['looking_for_pro']);
+const sentenceNotices: ReadonlySet<string> = new Set(['looking_for_pro', 'pro_kept_date']);
 
 /** The notice to show as a sentence under the tag, if the API sent one. */
 export function noticeSentence(visit: Visit): string | null {
