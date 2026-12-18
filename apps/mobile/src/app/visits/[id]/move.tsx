@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -57,7 +57,10 @@ export default function MoveScreen() {
   // After the move, nothing here is asked for again: the days are dropped and the screen goes back.
   const [leaving, setLeaving] = useState(false);
   const sending = useRef<MoveOption | null>(null);
+  // The same day, for drawing: after no answer it is the one to send again.
+  const [sent, setSent] = useState<MoveOption | null>(null);
 
+  const navigation = useNavigation();
   const visit = useQuery({ queryKey: ['visit', id], queryFn: () => api.getVisit(id) });
   const options = useQuery({
     queryKey: ['move-options', id],
@@ -67,10 +70,8 @@ export default function MoveScreen() {
     enabled: !leaving,
   });
 
-  const back = () =>
-    router.canGoBack()
-      ? router.back()
-      : router.replace({ pathname: '/visits/[id]', params: { id } });
+  // Back to this visit, wherever the picker was opened from.
+  const back = () => router.dismissTo({ pathname: '/visits/[id]', params: { id } });
 
   const move = useChange(
     id,
@@ -80,19 +81,24 @@ export default function MoveScreen() {
       onDone: (moved) => {
         setLeaving(true);
         queryClient.setQueryData(['visit', id], moved);
-        markJustMoved(id);
         void queryClient.invalidateQueries({ queryKey: ['visits'] });
         queryClient.removeQueries({ queryKey: ['move-options', id] });
+        // Left before the answer: the visit on screen already shows the new date, and the move is
+        // not news to play later.
+        if (!navigation.isFocused()) return;
+        markJustMoved(id);
         back();
       },
       onClosed: (title, error) => {
         setPicked(null);
         const option = sending.current;
-        if (error.code === 'option_unavailable' && option) {
+        const canStillMove = error.visit?.allowed_actions.includes('change_date') ?? false;
+        if (error.code === 'option_unavailable' && option && canStillMove) {
           // The day filled up first. The rest of the list still holds, so it stays as it is.
           setTaken((days) => [...days, option.id]);
           setClosed({ kind: 'taken', label: option.label });
-        } else if (error.code === 'visit_not_movable') {
+        } else if (error.code === 'option_unavailable' || error.code === 'visit_not_movable') {
+          // The visit itself changed, for one a proposal is open: its blocked reason says why.
           setClosed({ kind: 'not_movable', title });
         } else {
           setClosed({ kind: 'other', title });
@@ -106,8 +112,11 @@ export default function MoveScreen() {
   const busy = move.mutation.isPending;
   // After no answer, the day sent stays the intent until the API answers it.
   const locked = move.unanswered;
+  // After no answer, the day sent is the one to send again, even if the list no longer has it.
   const pickedOption =
-    options.data?.find((option) => option.id === picked && !taken.includes(option.id)) ?? null;
+    (locked ? sent : null) ??
+    options.data?.find((option) => option.id === picked && !taken.includes(option.id)) ??
+    null;
   const notMovable =
     closed?.kind === 'not_movable'
       ? closed.title
@@ -134,6 +143,7 @@ export default function MoveScreen() {
     if (!pickedOption) return;
     setClosed(null);
     sending.current = pickedOption;
+    setSent(pickedOption);
     move.send(pickedOption);
   };
 
@@ -191,6 +201,25 @@ export default function MoveScreen() {
     body = <Note tone="off">You’re offline. The open days show up when you have signal.</Note>;
   } else if (options.isPending || visit.isPending) {
     body = <DayBlocks label="Loading the open days" />;
+  } else if (options.error instanceof ApiError && options.error.status === 404) {
+    // Missing, or someone else's: the API answers both the same way, and retrying will not help.
+    body = (
+      <View style={styles.column}>
+        <Note tone="off">This visit isn’t available.</Note>
+        <Button
+          label="Back to your visits"
+          variant="main"
+          onPress={() => router.replace('/visits')}
+        />
+      </View>
+    );
+  } else if (options.error instanceof ApiError && options.error.status === 403) {
+    body = (
+      <View style={styles.column}>
+        <Note tone="off">{options.error.title}</Note>
+        <Button label="Back to the visit" variant="main" onPress={back} />
+      </View>
+    );
   } else {
     body = (
       <LoadFailed

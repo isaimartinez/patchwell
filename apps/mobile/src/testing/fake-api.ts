@@ -2,8 +2,10 @@ import type { MoveOption, Proposal, Role, User, Visit } from '@/api/types';
 
 // A stand-in for the API in tests. Only tests import this file.
 
-export type Reply =
-  { status: number; body?: unknown; headers?: Record<string, string> } | 'network' | 'never';
+export type Answer = { status: number; body?: unknown; headers?: Record<string, string> };
+
+/** An answer, no answer at all ('network'), one that never comes, or one the test sends later. */
+export type Reply = Answer | 'network' | 'never' | (() => Promise<Answer>);
 
 export type Call = {
   method: string;
@@ -34,10 +36,11 @@ export function fakeApi(routes: Record<string, Reply | Reply[]>) {
     const list = Array.isArray(route) ? route : [route];
     const index = Math.min(used[key] ?? 0, list.length - 1);
     used[key] = (used[key] ?? 0) + 1;
-    const reply = list[index] as Reply;
+    const listed = list[index] as Reply;
 
-    if (reply === 'network') throw new TypeError('Network request failed');
-    if (reply === 'never') return new Promise<never>(() => {});
+    if (listed === 'network') throw new TypeError('Network request failed');
+    if (listed === 'never') return new Promise<never>(() => {});
+    const reply = typeof listed === 'function' ? await listed() : listed;
     const replyHeaders = reply.headers ?? {};
     return {
       ok: reply.status >= 200 && reply.status < 300,

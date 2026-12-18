@@ -1,11 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { onlineManager } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
 import type { Visit } from '@/api/types';
 import { queryClient } from '@/query';
 import { setSession } from '@/session';
 import {
+  type Answer,
   type Call,
   closedForChanges,
   conflict,
@@ -14,6 +16,7 @@ import {
   movable,
   movedFromPicker,
   openDays,
+  openProposal,
   pastCutoff,
   problem,
   type Reply,
@@ -223,6 +226,22 @@ it('marks a day that filled up "Taken", keeps the list and the visit, and lets t
   expect(keys(calls)[1]).not.toBe(keys(calls)[0]);
 });
 
+it('when Dana proposed dates meanwhile, says so with the API’s reason instead of a taken day', async () => {
+  await openPicker({
+    move: conflict('option_unavailable', 'That day is no longer open.', openProposal()),
+  });
+  await screen.findByText(intro);
+
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+
+  expect(await screen.findByText('Answer Dana’s dates first')).toBeOnTheScreen();
+  expect(screen.queryByText(taken)).toBeNull();
+  expect(screen.queryByRole('radio')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to the visit' }));
+  expect(screen).toHavePathname('/visits/v1');
+});
+
 it('when the visit can no longer move, says why with the API’s reason and offers the way back', async () => {
   await openPicker({
     options: conflict('visit_not_movable', 'This visit can’t be moved now.', closedForChanges()),
@@ -314,6 +333,96 @@ it('after no answer, keeps the day and the key, locks the other days, and sends 
   expect(posts(calls).every((call) => call.body !== null && call.path === '/visits/v1/move')).toBe(
     true,
   );
+});
+
+it('after no answer, still sends the same move when the open days come back without that day', async () => {
+  const [, ...later] = openDays();
+  const lost: Reply[] = ['network', 'network', 'network'];
+  const { calls } = await openPicker({
+    options: [days(), days(later)],
+    move: [...lost, ok(movedFromPicker())],
+  });
+  await screen.findByText(intro);
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+  await screen.findByText(noAnswer);
+
+  // Coming back to the front reads the days again; the saved move left its day out.
+  await act(() => queryClient.invalidateQueries({ queryKey: ['move-options', 'v1'] }));
+  await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
+  await waitFor(() => expect(screen.queryByRole('radio', { name: /Monday/ })).toBeOnTheScreen());
+  await waitFor(() =>
+    expect(screen.queryByRole('radio', { name: 'Saturday, January 16' })).toBeNull(),
+  );
+
+  expect(move()).toHaveAccessibleName('Move to Saturday, January 16');
+  expect(move()).toBeEnabled();
+  await fireEvent.press(move());
+  expect(await screen.findByText(done)).toBeOnTheScreen();
+  expect(new Set(keys(calls)).size).toBe(1);
+});
+
+it('when the customer leaves while it saves, the move lands without taking them anywhere or playing later', async () => {
+  let answer: (reply: Answer) => void = () => {};
+  const held = () =>
+    new Promise<Answer>((resolve) => {
+      answer = resolve;
+    });
+  await openPicker({ move: held });
+  await screen.findByText(intro);
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+  await screen.findByRole('button', { name: 'Moving…' });
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Visit' }));
+  expect(await screen.findByRole('heading', { name: 'Thursday, January 14' })).toBeOnTheScreen();
+  // One move at a time: the picker does not open again while this one is out.
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Change the date' })).toBeDisabled(),
+  );
+
+  await act(async () => answer(ok(movedFromPicker())));
+
+  expect(await screen.findByRole('heading', { name: 'Saturday, January 16' })).toBeOnTheScreen();
+  expect(screen).toHavePathname('/visits/v1');
+  expect(screen.queryByText(done)).toBeNull();
+  await act(() => router.navigate('/visits'));
+  await act(() => router.navigate('/visits/v1'));
+  await screen.findByRole('heading', { name: 'Saturday, January 16' });
+  expect(screen.queryByText(done)).toBeNull();
+});
+
+it('after the move, lands on that visit even when the picker was opened over another screen', async () => {
+  serve({});
+  await renderRouter('./src/app', { initialUrl: '/visits' });
+  await act(() => router.push('/visits/v1/move'));
+  await screen.findByText(intro);
+
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+
+  expect(await screen.findByText(done)).toBeOnTheScreen();
+  expect(screen).toHavePathname('/visits/v1');
+});
+
+it('says a visit that is not theirs is not available, with no retry that cannot work', async () => {
+  await openLink({ options: problem(404, 'not_found', 'Not found') });
+
+  expect(await screen.findByText('This visit isn’t available.')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to your visits' }));
+  expect(screen).toHavePathname('/visits');
+});
+
+it('tells a pro who opens the picker from a link what the API says, and the way back', async () => {
+  await openLink({
+    options: problem(403, 'wrong_role', 'Only the customer can change the date.'),
+  });
+
+  expect(await screen.findByText('Only the customer can change the date.')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to the visit' }));
+  expect(screen).toHavePathname('/visits/v1');
 });
 
 it('says the days could not load, and tries again', async () => {

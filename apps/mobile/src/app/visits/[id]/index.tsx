@@ -44,6 +44,8 @@ export default function VisitScreen() {
   const online = useOnline();
   // While an answer is saving, a check could only bring back the visit from before it.
   const answering = useIsMutating({ mutationKey: ['answer', id] }) > 0;
+  // One move at a time: a move still on its way would be followed by a second with its own key.
+  const moving = useIsMutating({ mutationKey: ['move', id] }) > 0;
   const visit = useQuery({
     queryKey: ['visit', id],
     queryFn: () => api.getVisit(id),
@@ -114,6 +116,7 @@ export default function VisitScreen() {
     <Actions
       visit={visit.data}
       online={online}
+      moving={moving}
       personRequested={handoff.mutation.isSuccess}
       onAskPerson={() => {
         handoff.mutation.reset();
@@ -441,11 +444,14 @@ function VisitDetails({
 function Actions({
   visit,
   online,
+  moving,
   personRequested,
   onAskPerson,
 }: {
   visit: Visit;
   online: boolean;
+  /** A move from the picker is still on its way. */
+  moving: boolean;
   personRequested: boolean;
   onAskPerson: () => void;
 }) {
@@ -461,7 +467,7 @@ function Actions({
       {(change.allowed || change.blocked) && (
         <Button
           label="Change the date"
-          disabled={!change.allowed || !online}
+          disabled={!change.allowed || !online || moving}
           reason={change.blocked?.label}
           onPress={() =>
             router.push({ pathname: '/visits/[id]/move', params: { id: String(visit.id) } })
