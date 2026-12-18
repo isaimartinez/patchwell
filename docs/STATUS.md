@@ -31,6 +31,7 @@ Every session starts by reading this file and `CLAUDE.md`.
 
 ## In progress
 - #13 "The customer answers a pro's dates", in three PRs. Part 1, the API, is open as #25 and waits for the owner.
+- #15 "The customer changes the date", in two PRs, both open and waiting for the owner: #32, the API (the `customer-move` flag ships off), then the app, which turns the flag on. Evidence in `docs/evidence/15/`. Unverified: a phone or simulator, and reduced motion in the browser.
 - #24, open: the README (Phase 4), with the run commands proven from a fresh clone of `main`. Its numbers, GIFs and #13's evidence are marked pending. `scripts/numbers.py` computes the numbers once #13 is merged.
 
 ## Pending
