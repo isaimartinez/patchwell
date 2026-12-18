@@ -2,7 +2,8 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 1 is done. Next: Phase 2.
+**Current phase:** 3, building the tickets. Phases 0 to 2 are done. #12 is merged, #13 is in progress, and the README (Phase 4) is drafted.
+**Last updated:** 2026-12-17
 **Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
 
 ## Done
@@ -10,7 +11,7 @@ Every session starts by reading this file and `CLAUDE.md`.
 - `.gitignore` excludes `docs/research/private/` and `.env` files.
 - Phase 0 research: `docs/research/product-notes.md`.
 - Initiative picked on 2026-12-17: **the reschedule handshake** (option A in the notes).
-- Visual identity: `docs/design/identity.md`.
+- Visual identity: **Glass**, with a day and a night theme, in `docs/design/identity.md` (#23). It replaced the first identity, Mend (#4).
 - Phase 1, each in its own pull request, all merged on 2026-12-17:
   - #5: ADR 0001, the stack, and Laravel notes for a Node developer.
   - #6: system design, **approved by the project owner on 2026-12-17**, also as a page in `docs/system-design.html`.
@@ -18,12 +19,23 @@ Every session starts by reading this file and `CLAUDE.md`.
   - #8: Expo app scaffold with CI. No features. Opened on web only, so iOS and Android are unverified.
   - #9: guardrails. `CLAUDE.md`, the quality gate, the permission rules and the guard hook. After the merge, a new desktop session was seen blocked by the hook (`docs/agent-log.md`).
   - #11: the product screens, `docs/design/screens.html`, **approved by the project owner on 2026-12-17**.
+  - #10: the status for the end of Phase 1.
+  - #19: the guards, seen blocking in the desktop app.
 - Tickets, **approved by the project owner on 2026-12-17** as GitHub issues #12 to #18 (see Decisions).
+- Phase 2, merged on 2026-12-17 as #20: the eight skills in `.claude/skills/`, the subagents in `.claude/agents/`, and the skill evals in `evals/`. The static evals run in the gate and CI.
+- Phase 3, ticket #12 "See your visits", merged on 2026-12-17 as two PRs, with evidence in `docs/evidence/12/`:
+  - #21: the API. 96 tests at merge, every API criterion passed against a real seeded server.
+  - #22: the app. 70 tests at merge, criteria 1 to 8 passed in Chrome against #21's API.
+  - Unverified for #12: a phone or simulator, haptics, and reduced motion in the browser. No GIFs were recorded.
+- #23, merged on 2026-12-17: the Glass restyle of the identity, the screens and the app's tokens.
+
+## In progress
+- #13 "The customer answers a pro's dates", in three PRs. Part 1, the API, is open as #25 and waits for the owner.
+- #24, open: the README (Phase 4), with the run commands proven from a fresh clone of `main`. Its numbers, GIFs and #13's evidence are marked pending. `scripts/numbers.py` computes the numbers once #13 is merged.
 
 ## Pending
-- Phase 2: skills, subagents, skill evals.
-- Phase 3: build the initiative, ticket by ticket, in the order of the issues.
-- Phase 4: README.
+- Phase 3: finish #13, then #14 to #18 in the approved order, if there is time after the minimum demo.
+- Phase 4: fill in the README's numbers, GIFs and #13's evidence once #13 is merged.
 - Phase 5: video script.
 
 ## Decisions
@@ -35,6 +47,8 @@ Every session starts by reading this file and `CLAUDE.md`.
 - A new feature is built on top of the handshake: the **scheduling assistant** (option F in the notes). It prepares a change through the same API as the buttons, and the customer confirms it.
 - Ticket order, approved: #12 see your visits, #13 the customer answers a pro's dates, #14 one config per brand, #15 the customer changes the date, #16 the scheduling assistant, #17 the pro moves a visit or offers dates, #18 unanswered proposals expire. An MCP server for outside assistants is a bonus.
 - #12 and #13 are the minimum demo for Sunday. Each is a full slice, API and app together.
+- A ticket can ship as more than one PR when one would be too big: #12 shipped as API, then app. The plan stays approved as one.
+- The status label on each visit is written by the API, not the app (the owner's answer to the question raised in #22).
 - #14 makes the app hold no brand in code: one config per brand, and a fictional second brand proves the switch. A request's brand is its user's brand. It changes the approved design (`users.brand`, `brand` on `POST /auth/token`) and the `CLAUDE.md` rule that allows only the Patchwell brand, each in the pull request that needs it.
 - The customer's own "Change the date" is #15, before the assistant, because it is the assistant's fallback.
 - Analytics events use Segment-style names ("Reschedule Proposed") and carry a `brand` property, so one platform can serve several brands.
@@ -63,7 +77,7 @@ These were the input for the system design. If they differ, the design wins.
 - Node 24.24.0, pinned in `.tool-versions`.
 - GitHub CLI 2.71.2, git 2.54.0.
 - This repo belongs to the `isaimartinez` account, which is not the active `gh` account on this machine. Prefix commands with `GH_TOKEN=$(gh auth token --user isaimartinez)`. The guard hook reads through that prefix.
-- The `claude` command in the terminal needs a new login (`claude auth login`) before skill evals can run from it.
+- The `claude` command in the terminal needed a new login (`claude auth login`) before the headless skill eval could run from it. Whether that was done is unverified.
 
 ## Open questions
 - The assistant needs a model API key, created and paid for by the project owner and kept in `.env`. Tests and CI use a fake model, so they need no key. Evals use the real one.
@@ -73,4 +87,6 @@ These were the input for the system design. If they differ, the design wins.
 - The product questions still open are in section 15 of the system design.
 
 ## Next step
-1. Start Phase 2 in a new session: skills, subagents and skill evals. Read `CLAUDE.md`, this file and the local brief first.
+1. The owner reviews and merges #24 (README) and #25 (#13, API).
+2. The #13 session opens the remaining parts of #13 and their evidence.
+3. Once #13 is merged, run `scripts/numbers.py`, fill in the README's numbers and #13's evidence, and add the GIFs.
