@@ -21,25 +21,28 @@ final class RequestPerson
         private readonly Analytics $analytics,
     ) {}
 
-    /** Records that the customer wants a person to look at the visit. Nobody answers in the demo. */
-    public function handle(Visit $visit, User $customer, HandoffReason $reason): Handoff
+    /**
+     * Records that the customer wants a person to look at the visit. Nobody answers in the demo.
+     * `via` is `buttons` or `assistant`.
+     */
+    public function handle(Visit $visit, User $customer, HandoffReason $reason, string $via = 'buttons'): Handoff
     {
         if (! $this->actions->for($visit, $customer, now())->allows(VisitAction::RequestPerson)) {
             throw new VisitNotMovable($visit);
         }
 
-        return DB::transaction(function () use ($visit, $customer, $reason) {
+        return DB::transaction(function () use ($visit, $customer, $reason, $via) {
             $handoff = Handoff::query()->create([
                 'visit_id' => $visit->id,
                 'user_id' => $customer->id,
                 'reason' => $reason,
-                'via' => 'buttons',
+                'via' => $via,
             ]);
 
             $this->analytics->record('Person Requested', $customer, [
                 'visit_id' => $visit->id,
                 'reason' => $reason->value,
-                'via' => 'buttons',
+                'via' => $via,
             ]);
 
             return $handoff;

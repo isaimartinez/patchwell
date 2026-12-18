@@ -33,6 +33,8 @@ return [
     // has it while the switch is on.
     'flags' => [
         'reschedule_handshake' => (bool) env('PATCHWELL_RESCHEDULE_HANDSHAKE', true),
+        // Off until the evals pass (section 10). It also needs the handshake's switch.
+        'scheduling_assistant' => (bool) env('PATCHWELL_SCHEDULING_ASSISTANT', false),
         'customer_move' => (bool) env('PATCHWELL_CUSTOMER_MOVE', true),
     ],
 
@@ -41,6 +43,32 @@ return [
         'reads' => 60,
         'changes' => 20,
         'login' => 5,
+        // Messages to the assistant, per user.
+        'assistant_per_minute' => 10,
+        'assistant_per_day' => 60,
+    ],
+
+    // The scheduling assistant (section 9).
+    'assistant' => [
+        // Haiku first; Sonnet only if Haiku misses the eval bar (section 10). No failover per request.
+        'model' => env('PATCHWELL_ASSISTANT_MODEL', 'claude-haiku-5-5'),
+        // Model steps per customer message.
+        'max_steps' => 6,
+        // Time for the whole answer. Each model request gets what is left of it.
+        'seconds' => 20,
+        // Longest customer message.
+        'message_length' => 500,
+        // Earlier messages sent with each new one.
+        'history' => 10,
+        // A draft waits this long for the customer's tap.
+        'draft_minutes' => 15,
+        // Messages are deleted after this many days by the daily `model:prune`.
+        'retention_days' => 30,
+        // Dollars per million tokens, for the cost in the eval report.
+        'prices' => [
+            'claude-haiku-5-5' => ['input' => 0.10, 'output' => 0.50],
+            'claude-sonnet-5-5' => ['input' => 2.00, 'output' => 10.00],
+        ],
     ],
 
     // How many times a change's transaction is tried on a deadlock (section 6). Over HTTP the

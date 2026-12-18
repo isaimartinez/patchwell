@@ -5,13 +5,12 @@ use App\Models\ProDay;
 use App\Models\RescheduleProposal;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
-use Illuminate\Process\Pool;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use Tests\Support\MoveScene;
 use Tests\Support\ProposalScene;
 use Tests\Support\RaceDatabase;
+use Tests\Support\RaceProcesses;
 
 // Criterion 7 of #15 and "Two people acting at once" in docs/system-design.md, section 6, on
 // PostgreSQL. Moves are real HTTP requests through the whole kernel (route, policy, the
@@ -32,29 +31,6 @@ afterEach(function () {
         $this->truncateTablesForAllConnections();
     }
 });
-
-/**
- * Starts every command at once and waits for them.
- *
- * @param  array<string, list<string>>  $commands  name => arguments of tests/Support/race.php
- * @return array<string, array<string, mixed>> name => the JSON line it printed
- */
-function startTogether(array $commands): array
-{
-    $results = Process::pool(function (Pool $pool) use ($commands) {
-        foreach ($commands as $name => $arguments) {
-            $pool->as($name)->path(base_path())->timeout(60)->command([PHP_BINARY, 'tests/Support/race.php', ...$arguments]);
-        }
-    })->start()->wait();
-
-    return collect($commands)->map(function ($arguments, string $name) use ($results) {
-        $output = json_decode(trim($results[$name]->output()), true);
-
-        expect($output)->toBeArray("{$name} crashed: ".$results[$name]->output().$results[$name]->errorOutput());
-
-        return $output;
-    })->all();
-}
 
 /** @return list<string> race:request arguments for a customer's move of their visit to that day */
 function moveRequest(Visit $visit, string $proDayId): array
@@ -81,7 +57,7 @@ it('lets exactly one of two customers take the last place on a day', function ()
     $this->scene->days[$lastPlace]->update(['booked' => 2]);
     $target = $this->scene->days[$lastPlace]->id;
 
-    $sent = startTogether([
+    $sent = RaceProcesses::startTogether([
         'morgan' => moveRequest($this->scene->fresh()->load('customer'), $target),
         'riley' => moveRequest($riley->load('customer'), $target),
     ]);
@@ -118,7 +94,7 @@ it('lets exactly one of a customer\'s move and the pro\'s proposal win on the sa
     // paused for a second after its read, the move does.
     [$visitDay, $moveTo, $offered] = [($this->date)(5), ($this->date)(9), [($this->date)(7), ($this->date)(8)]];
 
-    $sent = startTogether([
+    $sent = RaceProcesses::startTogether([
         'move' => moveRequest($this->scene->fresh()->load('customer'), $this->scene->days[$moveTo]->id),
         'propose' => ['race:propose', $this->scene->visit->id, ...array_map(fn (string $date) => $this->scene->days[$date]->id, $offered), "--pause-after-read={$pause}", '--hold-before-commit=2'],
     ]);
@@ -158,7 +134,7 @@ it('takes no deadlock when the move goes to a day the pro is offering at that mo
     DB::select('select pg_stat_clear_snapshot()');
     $before = $deadlocks();
 
-    $sent = startTogether([
+    $sent = RaceProcesses::startTogether([
         // The proposal waits half a second after its read, so the move locks first; the move then
         // holds that first row for a second, so the proposal takes its own rows in between.
         'move' => [...moveRequest($this->scene->fresh()->load('customer'), $this->scene->days[$shared]->id), '--pause-after-first-write=1'],

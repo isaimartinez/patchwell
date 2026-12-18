@@ -1,10 +1,12 @@
 <?php
 
+use App\Features\SchedulingAssistant;
 use App\Models\ProDay;
 use App\Models\RescheduleProposal;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
 use Laravel\Sanctum\Sanctum;
 
 // The demo data of `php artisan migrate:fresh --seed`, with dates counted from today.
@@ -116,6 +118,24 @@ it('seeds one open proposal from Dana, made by the propose Action, with its two 
 
     expect(DB::table('analytics_events')->where('name', 'Reschedule Proposed')->orderBy('brand')->pluck('brand')->all())
         ->toBe(['patchwell', 'quillmoor']);
+});
+
+it('gives Morgan the scheduling assistant, and nobody else in either brand, while its switch stays off', function () {
+    $people = User::query()->orderBy('id')->get()->keyBy('name');
+    $active = fn () => $people->map(fn (User $user) => Feature::for($user)->active(SchedulingAssistant::class))->all();
+    Feature::flushCache(); // the seeder ran in this process; a new request starts with Pennant's memory empty
+
+    expect($active())->toBe(['Morgan' => false, 'Dana' => false, 'Kai' => false, 'Rowan' => false, 'Avery' => false, 'Jules' => false]); // the switch is off by default
+
+    config(['patchwell.flags.scheduling_assistant' => true]);
+    Feature::flushCache(); // a new request starts with Pennant's memory empty
+
+    expect($active())->toBe(['Morgan' => true, 'Dana' => false, 'Kai' => false, 'Rowan' => false, 'Avery' => false, 'Jules' => false]);
+
+    // With the switch on, Morgan can write to the assistant about the visit in row 1.
+    Sanctum::actingAs($people['Morgan']);
+    $row1 = collect($this->getJson('/api/v1/visits')->assertOk()->json('data'))->firstWhere('scheduled_date.date', '2026-12-23');
+    expect($row1['allowed_actions'])->toBe(['change_date', 'message_assistant', 'request_person']);
 });
 
 // #15 in each brand (#14): the customer's list holds only their brand's pro's days, one of them full.

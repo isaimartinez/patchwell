@@ -2,6 +2,8 @@
 
 // Every route here is served under /api/v1. The contract is in docs/system-design.md, section 7.
 
+use App\Http\Controllers\AssistantMessageController;
+use App\Http\Controllers\ChangeDraftController;
 use App\Http\Controllers\HandoffController;
 use App\Http\Controllers\MoveController;
 use App\Http\Controllers\ProposalController;
@@ -28,6 +30,19 @@ Route::middleware('auth:sanctum')->group(function () {
     // The customer changes the date: to a day the pro has room, or to one of the open proposal's.
     Route::post('/visits/{visit}/move', [MoveController::class, 'move'])
         ->middleware(['throttle:changes', 'can:move,visit', Idempotency::class]);
+
+    // The assistant (#16). No Idempotency-Key: a message never changes a visit (design, section 7).
+    // Reading counts as a read; only sending counts against the assistant's own limits.
+    Route::get('/visits/{visit}/assistant/messages', [AssistantMessageController::class, 'index'])
+        ->middleware(['throttle:reads', 'can:messageAssistant,visit']);
+    Route::post('/visits/{visit}/assistant/messages', [AssistantMessageController::class, 'store'])
+        ->middleware(['throttle:assistant', 'can:messageAssistant,visit']);
+
+    // The customer's answer to a draft. Same order: someone else's draft is a 404.
+    Route::post('/change-drafts/{draft}/discard', [ChangeDraftController::class, 'discard'])
+        ->middleware(['throttle:changes', 'can:discard,draft', Idempotency::class]);
+    Route::post('/change-drafts/{draft}/confirm', [ChangeDraftController::class, 'confirm'])
+        ->middleware(['throttle:changes', 'can:confirm,draft', Idempotency::class]);
 
     // The customer answers a pro's dates. Same order: someone else's proposal is a 404.
     Route::middleware(['throttle:changes', 'can:answer,proposal', Idempotency::class])->group(function () {

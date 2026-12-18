@@ -37,5 +37,10 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="PATCHWELL_CUSTOMER_MOVE" value="true"/>
+        <!-- A local .env must not change the tests: the assistant starts switched off, with no key. -->
+        <env name="PATCHWELL_RESCHEDULE_HANDSHAKE" value="true"/>
+        <env name="PATCHWELL_SCHEDULING_ASSISTANT" value="false"/>
+        <env name="PATCHWELL_ASSISTANT_MODEL" value="claude-haiku-5-5"/>
+        <env name="ANTHROPIC_API_KEY" value=""/>
     </php>
 </phpunit>

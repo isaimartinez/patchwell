@@ -52,6 +52,22 @@ final class MoveOptions
     }
 
     /**
+     * Whether `for` lists this option id now: the one check behind saving an assistant's draft
+     * and showing it again (#16). Throws VisitNotMovable as `for` does, when the date cannot
+     * change at all.
+     */
+    public function lists(Visit $visit, User $viewer, string $optionId, CarbonInterface $now): bool
+    {
+        foreach ($this->for($visit, $viewer, $now) as $option) {
+            if ($option->id === $optionId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The day `for` would list for this id, whether or not it has room: the room is taken only by
      * the conditional update in ProDays, so two customers cannot both pass a read of it.
      */

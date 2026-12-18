@@ -36,16 +36,21 @@ final class AcceptProposal
         private readonly Analytics $analytics,
     ) {}
 
-    public function handle(RescheduleProposal $proposal, ProposalOption $option, User $customer, string $via = 'buttons'): Visit
+    /** @param  ?int  $expectedVersion  the version the caller saw: any other on the fresh read is 409 `visit_changed` */
+    public function handle(RescheduleProposal $proposal, ProposalOption $option, User $customer, string $via = 'buttons', ?int $expectedVersion = null): Visit
     {
         if ($option->proposal_id !== $proposal->id) {
             throw new InvalidArgumentException('The option is not one of this proposal\'s.');
         }
 
-        return DB::transaction(function () use ($proposal, $option, $customer, $via) {
+        return DB::transaction(function () use ($proposal, $option, $customer, $via, $expectedVersion) {
             $now = CarbonImmutable::now();
             $proposal = RescheduleProposal::query()->with('options')->findOrFail($proposal->id);
             $visit = Visit::query()->findOrFail($proposal->visit_id);
+
+            if ($expectedVersion !== null && $visit->version !== $expectedVersion) {
+                throw new VisitChanged($visit, 'The visit changed after the change was prepared.');
+            }
 
             if (! $proposal->isOpenAt($now)) {
                 throw new ProposalClosed($visit, ProposalClosed::WHEN_READ);

@@ -38,6 +38,17 @@ class AppServiceProvider extends ServiceProvider
                 ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
         }
 
+        // Messages to the assistant (section 11): a minute and a day, each with its own key, so
+        // one never uses up the other.
+        RateLimiter::for('assistant', function (Request $request) {
+            $user = (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
+
+            return [
+                Limit::perMinute(config()->integer('patchwell.rate_limits.assistant_per_minute'))->by("minute|{$user}"),
+                Limit::perDay(config()->integer('patchwell.rate_limits.assistant_per_day'))->by("day|{$user}"),
+            ];
+        });
+
         // Per person and address, so switching between sample people on one machine still works. A
         // person is a brand and an email (#14).
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(config()->integer('patchwell.rate_limits.login'))

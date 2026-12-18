@@ -6,6 +6,7 @@ use App\Actions\ProposeDates;
 use App\Enums\RescheduleReason;
 use App\Enums\Role;
 use App\Enums\VisitStatus;
+use App\Features\SchedulingAssistant;
 use App\Models\ProDay;
 use App\Models\Property;
 use App\Models\User;
@@ -13,6 +14,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 
 /**
  * The demo, once per brand (#14). Patchwell: Morgan (customer), Dana and Kai (pros). Quillmoor, the
@@ -20,6 +22,8 @@ use Illuminate\Support\Str;
  * their brand's first pro in rows 1, 2, 5, 12 and 13 of docs/system-design.md, section 4. Dates are
  * counted from today in the property's zone, so the rows hold whatever day the demo runs. The
  * second pro has no visits. A visit only ever pairs people of one brand.
+ * Morgan has the scheduling assistant, which still needs its switch, PATCHWELL_SCHEDULING_ASSISTANT,
+ * turned on.
  */
 class DemoSeeder extends Seeder
 {
@@ -39,6 +43,11 @@ class DemoSeeder extends Seeder
             $this->person($names[1], $brand, Role::Pro),
             $this->person($names[2], $brand, Role::Pro),
         ];
+
+        // The assistant is on for Patchwell's customer only, until its evals pass (#16).
+        if ($brand === 'patchwell') {
+            Feature::for($customer)->activate(SchedulingAssistant::class);
+        }
 
         $home = Property::query()->create(['customer_id' => $customer->id, 'timezone' => self::ZONE]);
         $today = CarbonImmutable::now(self::ZONE)->startOfDay();

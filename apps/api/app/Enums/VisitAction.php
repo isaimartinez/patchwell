@@ -10,5 +10,6 @@ enum VisitAction: string
     case ChangeDate = 'change_date';
     case AcceptProposal = 'accept_proposal';
     case DeclineProposal = 'decline_proposal';
+    case MessageAssistant = 'message_assistant';
     case RequestPerson = 'request_person';
 }
