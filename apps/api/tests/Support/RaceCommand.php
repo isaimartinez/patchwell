@@ -6,6 +6,8 @@ namespace Tests\Support;
 
 use App\Actions\AcceptProposal;
 use App\Actions\DeclineProposal;
+use App\Exceptions\ProposalClosed;
+use App\Exceptions\VisitChanged;
 use App\Exceptions\VisitConflict;
 use App\Models\ProposalOption;
 use App\Models\RescheduleProposal;
@@ -43,7 +45,12 @@ final class RaceCommand extends Command
                 ? $accept->handle($proposal, ProposalOption::query()->findOrFail(substr((string) $this->argument('option'), 3)), $customer)
                 : $decline->handle($proposal, $customer);
         } catch (VisitConflict $conflict) {
-            $this->line((string) json_encode(['outcome' => $conflict->problemCode()]));
+            $this->line((string) json_encode(['outcome' => $conflict->problemCode(), 'stopped_by' => match (true) {
+                $conflict instanceof ProposalClosed && $conflict->getMessage() === ProposalClosed::WHEN_READ => 'read',
+                $conflict instanceof ProposalClosed && $conflict->getMessage() === ProposalClosed::WHEN_WRITTEN => 'status_guard',
+                $conflict instanceof VisitChanged => 'version_guard',
+                default => 'other',
+            }]));
 
             return 2;
         }

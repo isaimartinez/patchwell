@@ -33,7 +33,8 @@ afterEach(function () {
  * Starts both processes at once and waits for them.
  *
  * @param  array<string, list<string>>  $runs  name => arguments of race:answer
- * @return array<string, string> name => outcome
+ * @return array<string, string> name => "ok", or the 409 code and what stopped it, such as
+ *                               "proposal_closed by status_guard"
  */
 function race(array $runs): array
 {
@@ -47,7 +48,13 @@ function race(array $runs): array
     return collect($runs)->map(function ($arguments, string $name) use ($results) {
         $output = json_decode(trim($results[$name]->output()), true);
 
-        return is_array($output) ? $output['outcome'] : 'crashed: '.$results[$name]->errorOutput();
+        if (! is_array($output)) {
+            return 'crashed: '.$results[$name]->errorOutput();
+        }
+
+        // A loser says which check stopped it, so a test cannot pass because the loser happened
+        // to read the proposal after it closed.
+        return isset($output['stopped_by']) ? "{$output['outcome']} by {$output['stopped_by']}" : $output['outcome'];
     })->all();
 }
 
@@ -64,7 +71,8 @@ it('lets exactly one of two accepts win; the other gets 409 proposal_closed', fu
         'second' => ['accept', $this->proposal->id, ProposalScene::option($this->proposal, $this->second), '--hold-before-commit=2'],
     ]);
 
-    expect(collect($outcomes)->sort()->values()->all())->toBe(['ok', 'proposal_closed']);
+    // Both read the proposal open; only its conditional update stopped the second accept.
+    expect(collect($outcomes)->sort()->values()->all())->toBe(['ok', 'proposal_closed by status_guard']);
 
     $won = $outcomes['first'] === 'ok' ? $this->first : $this->second;
     $visit = $this->scene->fresh();
@@ -82,7 +90,7 @@ it('lets exactly one of accept and decline win at the same moment', function () 
         'decline' => ['decline', $this->proposal->id, '--hold-before-commit=2'],
     ]);
 
-    expect(collect($outcomes)->sort()->values()->all())->toBe(['ok', 'proposal_closed']);
+    expect(collect($outcomes)->sort()->values()->all())->toBe(['ok', 'proposal_closed by status_guard']);
 
     $visit = $this->scene->fresh();
     $proposal = RescheduleProposal::query()->sole();
@@ -110,7 +118,7 @@ it('refuses a decline that read the proposal open, once an accept has committed'
         'decline' => ['decline', $this->proposal->id, '--pause-after-read=3'],
     ]);
 
-    expect($outcomes)->toBe(['accept' => 'ok', 'decline' => 'proposal_closed']);
+    expect($outcomes)->toBe(['accept' => 'ok', 'decline' => 'proposal_closed by status_guard']);
 
     $visit = $this->scene->fresh();
     expect(RescheduleProposal::query()->sole()->status->value)->toBe('accepted')
