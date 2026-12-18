@@ -1,60 +1,140 @@
 import type { TextStyle } from 'react-native';
 
-// Every value comes from docs/design/identity.md. Change it there first.
+// Every value comes from docs/design/identity.md (Glass). Change it there first.
 
-export const colors = {
-  background: '#EDEFEA',
+const light = {
+  background: '#EEF0F6',
   surface: '#FFFFFF',
-  text: '#231A2C',
-  textMuted: '#5A5164',
-  primary: '#4A2A6A',
-  primaryPressed: '#371D52',
+  text: '#151829',
+  textMuted: '#4A5068',
+  primary: '#2B2A66',
+  primaryPressed: '#1E1D4D',
   onPrimary: '#FFFFFF',
-  primarySoft: '#E7E0F0',
-  stitchOnPrimary: '#CDBCE0',
-  border: '#857C90',
-  divider: '#D3D6CF',
-  disabled: '#DFE1DB',
-  success: '#1C5F4C',
-  successSoft: '#DCEBE5',
-  warning: '#6F4A00',
-  warningSoft: '#F7E8C6',
-  error: '#9C2230',
-  errorSoft: '#F9E0E1',
-  focus: '#1D5FD1',
+  primarySoft: '#E5E5F5',
+  stitchOnPrimary: '#B4B3E4',
+  border: '#6C7290',
+  divider: '#D9DCE6',
+  disabled: '#E2E4EB',
+  success: '#17604B',
+  successSoft: '#DCEEE6',
+  warning: '#694600',
+  warningSoft: '#F5E9CC',
+  error: '#9E1F36',
+  errorSoft: '#F9E2E6',
+  focus: '#0B6A80',
+} as const;
+
+export type Palette = { readonly [Role in keyof typeof light]: string };
+
+const dark: Palette = {
+  background: '#10121C',
+  surface: '#1A1D2B',
+  text: '#ECEEF7',
+  textMuted: '#A7ACC2',
+  primary: '#C3C2FF',
+  primaryPressed: '#ADACF5',
+  onPrimary: '#14142E',
+  primarySoft: '#26264A',
+  stitchOnPrimary: '#4B4A9E',
+  border: '#7D83A0',
+  divider: '#2A2E3E',
+  disabled: '#2A2D3B',
+  success: '#86D8B4',
+  successSoft: '#13302A',
+  warning: '#EAC37C',
+  warningSoft: '#33280F',
+  error: '#FF9EAD',
+  errorSoft: '#3B1B24',
+  focus: '#8FD3EE',
+};
+
+/** Day and night. Screens read the one in use from useTheme(). */
+export const palettes = { light, dark } as const satisfies Record<string, Palette>;
+
+/** The day palette. Prefer useTheme().colors in screens, so night works too. */
+export const colors: Palette = palettes.light;
+
+/**
+ * The floating layer for controls and navigation only: the back button, the links group and the
+ * message composer. Content is never glass. On iOS it is a BlurView; on Android, or with Reduce
+ * Transparency on, it is a solid surface.
+ */
+export const glass = {
+  light: { fill: 'rgba(255,255,255,0.62)', edge: 'rgba(255,255,255,0.9)', tint: 'light', blur: 60 },
+  dark: { fill: 'rgba(30,33,48,0.66)', edge: 'rgba(255,255,255,0.1)', tint: 'dark', blur: 60 },
 } as const;
 
 export const fonts = {
-  display: 'BricolageGrotesque_700Bold',
-  regular: 'AtkinsonHyperlegibleNext_400Regular',
-  semibold: 'AtkinsonHyperlegibleNext_600SemiBold',
-  bold: 'AtkinsonHyperlegibleNext_700Bold',
+  display: 'Geist_700Bold',
+  regular: 'Geist_400Regular',
+  semibold: 'Geist_600SemiBold',
+  bold: 'Geist_700Bold',
+  mono: 'GeistMono_500Medium',
 } as const;
 
 export const type = {
-  display: { fontFamily: fonts.display, fontSize: 36, lineHeight: 40, letterSpacing: -0.7 },
-  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.5 },
-  heading: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
-  dateNumber: { fontFamily: fonts.display, fontSize: 36, lineHeight: 36, letterSpacing: -0.7 },
+  display: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 44, letterSpacing: -1.4 },
+  title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 31, letterSpacing: -0.65 },
+  heading: { fontFamily: fonts.semibold, fontSize: 21, lineHeight: 26, letterSpacing: -0.3 },
+  dateNumber: { fontFamily: fonts.bold, fontSize: 60, lineHeight: 60, letterSpacing: -2.7 },
+  dateCard: { fontFamily: fonts.bold, fontSize: 48, lineHeight: 48, letterSpacing: -1.9 },
+  dateHero: { fontFamily: fonts.bold, fontSize: 76, lineHeight: 72, letterSpacing: -3.8 },
   body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26 },
   bodyStrong: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 26 },
-  button: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24 },
+  button: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24 },
   label: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20 },
   small: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
+  monoLabel: {
+    fontFamily: fonts.mono,
+    fontSize: 15,
+    lineHeight: 20,
+    letterSpacing: 0.75,
+    textTransform: 'uppercase',
+  },
 } as const satisfies Record<string, TextStyle>;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, '2xl': 32, '3xl': 48 } as const;
 
-export const radius = { sm: 6, md: 12, lg: 16, patch: 20 } as const;
-
-export const border = { control: 1.5, strong: 2 } as const;
-
-export const size = { touch: 48, control: 56, dateChip: 104 } as const;
-
-/** What a sheet dims behind it: `text` at half strength, as on the screens page. */
-export const veil = { color: colors.text, opacity: 0.5 } as const;
-
-export const elevation = {
-  card: '0 1px 0 rgba(35,26,44,0.10), 0 6px 18px -8px rgba(35,26,44,0.22)',
-  sheet: '0 -2px 24px rgba(35,26,44,0.24)',
+/** The names Phase 1 used stay: sm, md, lg and patch. */
+export const radius = {
+  sm: 10, // tags
+  md: 16, // buttons, never a full pill, and the stitch inside the patch
+  input: 18, // inputs and the back capsule
+  chip: 20, // date chips
+  patch: 22, // the name patch
+  lg: 24, // cards
+  tray: 26, // the composer tray
+  newDate: 28, // the new date after a visit moved
+  picked: 32, // a picked date chip
+  sheet: 32, // the top corners of a sheet
 } as const;
+
+export const border = { hairline: 1, control: 1.5, strong: 2 } as const;
+
+export const size = { touch: 48, control: 56, dateChip: 132 } as const;
+
+/** What a sheet dims behind it, by day and by night. */
+export const veils = {
+  light: { color: palettes.light.text, opacity: 0.42 },
+  dark: { color: '#000000', opacity: 0.6 },
+} as const;
+
+/** The day veil. Prefer useTheme().veil in screens, so night works too. */
+export const veil = veils.light;
+
+/** Web box-shadow values, by day and by night. Native uses shadowColor and elevation, as identity.md says. */
+export const elevations = {
+  light: {
+    card: '0 1px 2px rgba(21,24,41,0.06), 0 10px 28px -14px rgba(43,42,102,0.26)',
+    cardAsk: '0 1px 2px rgba(21,24,41,0.07), 0 22px 44px -18px rgba(43,42,102,0.38)',
+    sheet: '0 -10px 40px rgba(21,24,41,0.2)',
+  },
+  dark: {
+    card: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 10px 28px -14px rgba(0,0,0,0.7)',
+    cardAsk: 'inset 0 1px 0 rgba(255,255,255,0.06), 0 22px 44px -18px rgba(0,0,0,0.8)',
+    sheet: '0 -10px 40px rgba(0,0,0,0.55)',
+  },
+} as const;
+
+/** The day elevation. Prefer useTheme().elevation in screens, so night works too. */
+export const elevation = elevations.light;
