@@ -35,4 +35,10 @@ Built with `ffmpeg` from the screenshots above (visit, picker entering, list, en
 - The picker reads the open days with the app's default `staleTime` of 30 s. Opened again within 30 s, it shows the earlier list without asking the API, so a day that filled up meanwhile still looks open until the move answers "Taken". Taken to the review.
 - Reloading the page on the web signs the user out (the token lives in memory), as on `main`.
 
+## After the review fixes
+
+The review changed how the picker goes back (`router.dismissTo` the visit) and four edge cases (`review-app.md`). On `818bad7`, with a fresh seed, the main move ran again in the browser: Wednesday, December 23 to Thursday, December 24, landing on the visit with "Done. Dana is coming Thursday, December 24." and Was and Now. The edge cases are Jest only. A pro opening a picker link (403) and someone else's visit (404) are unverified in the browser: on the web a typed link reloads the page, which signs the user out.
+
+![](ui/2-moved-after-review.png)
+
 Reduced motion: Jest `move-test.tsx` "with reduced motion, the move still saves, and the stitch is drawn while the new date fades in" pass. Browser: unverified (it needs macOS "Reduce motion" switched on by the owner).
