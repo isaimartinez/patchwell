@@ -25,7 +25,15 @@
     ],
     "allow": [
       "Bash(scripts/gate.sh *)",
-      "Bash(scripts/scan-private.sh *)"
+      "Bash(scripts/scan-private.sh *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git log)",
+      "Bash(git log *)",
+      "Bash(git show)",
+      "Bash(git show *)"
     ]
   },
   "hooks": {
