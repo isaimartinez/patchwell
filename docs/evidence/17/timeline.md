@@ -18,3 +18,5 @@
 | verify-ui, PR C (start and end from the plan commit and the subagent's run time of 7 minutes 1 second) | 2026-12-18T23:05:29Z | 2026-12-18T23:12:30Z | 7 | done |
 | review fixes of PR C, on PR D | 2026-12-18T23:05:29Z | 2026-12-18T23:13:12Z | 7 | done |
 | gate, PR C | 2026-12-18T23:13:58Z | 2026-12-18T23:15:04Z | 1 | done: GATE GREEN |
+| verify-ui, PR D (end from the subagent's run time of 9 minutes 51 seconds) | 2026-12-18T23:15:10Z | 2026-12-18T23:25:01Z | 9 | done |
+| review, PR D, and its fixes (API aa8d397, app c8019d4) | 2026-12-18T23:15:10Z | 2026-12-18T23:39:48Z | 24 | done |
