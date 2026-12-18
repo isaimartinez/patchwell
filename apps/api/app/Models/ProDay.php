@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\ProDayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -9,7 +10,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A day a pro works. `booked` counts visits plus held offers and never passes `capacity`. */
+/**
+ * A day a pro works. `booked` counts visits plus held offers and never passes `capacity`.
+ *
+ * @property CarbonImmutable $date
+ */
 #[Fillable(['pro_id', 'date', 'capacity', 'booked'])]
 class ProDay extends Model
 {

@@ -10,6 +10,31 @@ return [
     // Local time on the visit day that deadlines and cutoffs are measured to, in the property's zone.
     'day_starts_at' => '10:00',
 
+    // Proposals (rules 5 to 9).
+    'proposal' => [
+        // The customer answers within this many hours, or by `day_starts_at` on the visit day or
+        // on the first offered date if earlier (rule 7).
+        'answer_hours' => 24,
+        // ...but never in less than this many hours (rule 7).
+        'min_answer_hours' => 2,
+        // Local time on the visit day after which a pro can no longer propose (rule 8).
+        'pro_cutoff' => '12:00',
+        // Offered dates are at most this many days after the visit's current date (rule 6).
+        'days_ahead' => 14,
+        // One to this many dates per proposal (rule 4).
+        'max_options' => 3,
+        // Proposals per pro on the same visit, withdrawn ones included (rule 9).
+        'per_pro' => 2,
+        // Longest note (rule 5).
+        'note_length' => 280,
+    ],
+
+    // The switch that turns a feature off for everyone at once (section 13). Pennant decides who
+    // has it while the switch is on.
+    'flags' => [
+        'reschedule_handshake' => (bool) env('PATCHWELL_RESCHEDULE_HANDSHAKE', true),
+    ],
+
     // Requests per minute (section 11). Reads and changes are per user, login per email and IP.
     'rate_limits' => [
         'reads' => 60,

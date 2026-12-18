@@ -10,15 +10,19 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Service days are calendar dates with no time zone. The property's zone turns them into instants.
  *
  * @property VisitStatus $status
+ * @property CarbonImmutable $original_date
  * @property CarbonImmutable $scheduled_date
  * @property CarbonImmutable $window_start
  * @property CarbonImmutable $window_end
  * @property CarbonImmutable|null $completed_at
+ * @property array{from: string, to: string, by: string, reason: string|null, note: string|null, at: string}|null $last_move
+ * @property int $version
  */
 #[Fillable([
     'customer_id', 'pro_id', 'property_id', 'status', 'service', 'original_date', 'scheduled_date',
@@ -59,6 +63,17 @@ class Visit extends Model
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);
+    }
+
+    /**
+     * The visit's latest proposal, open or closed. At most one is pending (design, section 6), and
+     * ids are ULIDs, so the latest has the highest id.
+     *
+     * @return HasOne<RescheduleProposal, $this>
+     */
+    public function proposal(): HasOne
+    {
+        return $this->hasOne(RescheduleProposal::class)->latestOfMany();
     }
 
     public function isCustomer(User $user): bool
