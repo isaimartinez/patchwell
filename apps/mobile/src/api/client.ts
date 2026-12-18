@@ -9,7 +9,7 @@ export { ApiError, isNetworkError } from '@/api/errors';
 const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1';
 
 /** The build's brand id. Sign-in only finds people of this brand (#14). */
-const brand = process.env.EXPO_PUBLIC_BRAND ?? 'patchwell';
+const brand = process.env.EXPO_PUBLIC_BRAND || 'patchwell';
 
 /** One per tap. Retries of that tap send the same key, so the API returns the saved response. */
 export function newIdempotencyKey() {
