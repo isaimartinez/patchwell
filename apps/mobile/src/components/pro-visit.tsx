@@ -13,7 +13,7 @@ import { VisitFacts } from '@/components/visit-facts';
 import { queryClient } from '@/query';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { noAnswer, stillStands, useChange } from '@/visits/use-change';
+import { noAnswer, stillStandsForPro, useChange } from '@/visits/use-change';
 
 /** The pro's two ways to change the date (#17). Either one opens "When can you come?". */
 const reschedule: readonly VisitActionName[] = ['move_inside_window', 'propose_dates'];
@@ -69,7 +69,7 @@ export function ProVisit({
     : withdraw.unanswered
       ? noAnswer
       : withdraw.mutation.isError && closedTitle === null
-        ? stillStands(visit)
+        ? stillStandsForPro(visit)
         : null;
   const notes = (
     <>

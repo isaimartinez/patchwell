@@ -119,8 +119,11 @@ export type Notification = {
     'dates_offered' | 'moved_by_pro' | 'pro_kept_date' | 'customer_picked' | 'customer_declined';
   title: string;
   body: string;
-  /** Null when the visit is no longer the reader's, for one a pro who left it. */
-  visit_id: string | null;
+  /**
+   * Always sent, even when the visit is no longer the reader's (a pro who left it): opening it then
+   * answers 404, so a notice is read where it is, not followed.
+   */
+  visit_id: string;
   created_at: string;
 };
 

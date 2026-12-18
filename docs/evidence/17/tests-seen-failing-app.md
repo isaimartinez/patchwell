@@ -105,3 +105,32 @@ The last two are guards: they passed before the code existed, because nothing po
 One PR D test, "when the dates closed first …", failed after the code was written. The screen was right, but the test checked the heading in the same tick as the 409's title, before React Query's update reached the screen. The check now waits with `findByRole`.
 
 Last run: `scripts/gate.sh mobile`: `GATE GREEN (only: mobile)`, 420 tests. `scripts/gate.sh api`: `GATE GREEN (only: api)`, 633 tests. `node scripts/brand-scan.mjs`: exit 0.
+
+### After the review of PR C
+
+The command is `npx jest src/__tests__/pro-reschedule-test.tsx` unless another one is given.
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| visit-list-test: the pro's notice about a visit that left their list now carries its `visit_id` (the type made it a string that is never null) | `npx tsc --noEmit` | `visit-list-test.tsx(239,9): error TS2322: Type 'null' is not assignable to type 'string \| undefined'.` |
+| pro-reschedule-test: after a 403 with no visit on the offer, says the date still stands in the pro’s words | `npx jest src/__tests__/pro-reschedule-test.tsx src/__tests__/pro-visit-test.tsx` | `Unable to find an element with text: We couldn’t save that. Your Thursday, January 14 visit still stands. Try again.` |
+| pro-reschedule-test: says the visit still stands when the server fails, and a new tap gets a new key (copy changed) | same | same |
+| pro-visit-test: says the date still stands when the withdraw fails on the server, and a new tap gets a new key (copy changed) | same | same |
+| pro-reschedule-test: marks a day that filled up "Taken", keeps the reason, and lets the pro pick another (now waits for the days again) | same | `expect(received).toHaveLength(expected)`: expected 2 reads of the days, received 1 |
+| pro-reschedule-test: marks the one day offered "Taken" when it filled up, and lets the pro offer another (now waits for the days again) | same | same |
+| pro-reschedule-test: drops a day that was not available once the days load again without it | same | `expect(received).toBeNull()`: received the radio "Friday, January 15, taken" |
+| pro-reschedule-test: after a 409 visit_changed, keeps its title on screen when the days come back without any inside the window | same | `Unable to find an element with text: This visit changed while you were saving, so nothing moved.` |
+| pro-reschedule-test: shows a customer who opens the pro’s address that it is not theirs, and asks nothing | same | `Unable to find an element with text: This isn’t available to you.` |
+| pro-reschedule-test: uses the API’s reason when the visit sends one for neither way being open | same | `Unable to find an element with text: Your dates are waiting for Morgan` |
+| pro-reschedule-test: keeps the note and the button above the iOS keyboard | same | `Unable to find an element with testID: keyboard-avoiding` |
+| pro-reschedule-test: after the move, opening the picker and going back without moving no longer says "Done" | same | `Unable to find an element with role: heading, name: You moved it to Friday, January 15` |
+| pro-reschedule-test: after a 409 approval_required, keeps its title on screen when the days come back without any inside the window | same, with the failure note broken on purpose to show only with days inside the window (reverted) | `Unable to find an element with text: This day is outside the customer’s window, so it needs their answer.` |
+| pro-reschedule-test: with only days outside the window, shows those and no window section (now also checks the "Other days" heading) | same, with the empty state broken on purpose to show when no day is inside the window (reverted) | `Unable to find an element with text: Offer up to three. Morgan picks one.` |
+
+The last two passed before any change, so they are guards: each was seen failing against code broken on purpose, confirmed with `grep -c BROKEN` (1) and reverted (0).
+
+The keyboard test swaps `KeyboardAvoidingView` for a plain View that keeps its props: RNTL 14 sees only host elements, and the real one keeps `behavior` off its View. It checks that the screen asks for `padding` on iOS and that the note and the button sit inside. On a device it is unverified.
+
+The fixtures and test titles now use the API's words, from `Problem.php`, `VisitActions.php` and `VisitNotice.php`: the 403, `visit_changed`, `visit_not_movable`, `option_unavailable`, `approval_required`, `proposal_limit_reached`, `proposal_already_open` and `draft_closed` titles; "Support can still help." on the pro's cutoff; "Your dates are waiting for {Name}" while dates wait; the `moved_by_pro` body and the `dates_offered` title; and, on a closed offer the pro made, `withdraw_label: null` and "You offered other days for {day}".
+
+Last run: `scripts/gate.sh` from the worktree root: `GATE GREEN`, api 636 tests, mobile 428 tests.

@@ -13,18 +13,30 @@ import {
   datesSent,
   fakeApi,
   limitLabel,
+  morgan,
   movedByPro,
   problem,
   proDays,
   proVisit,
   reasons,
   type Reply,
+  visit,
 } from '@/testing/fake-api';
 
 // "When can you come?" (#17, step 10): the pro moves the visit to a day inside the customer's window.
 
 let mockReducedMotion = false;
 jest.mock('@/theme/reduced-motion', () => ({ useReducedMotion: () => mockReducedMotion }));
+// The test renderer keeps only host elements, and the real wrapper keeps `behavior` off its View.
+// This one is a plain View that keeps every prop, so the test can read what the screen asked for.
+jest.mock('react-native/Libraries/Components/Keyboard/KeyboardAvoidingView', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    __esModule: true,
+    default: (props: object) => createElement(View, { testID: 'keyboard-avoiding', ...props }),
+  };
+});
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(async () => {}),
   selectionAsync: jest.fn(async () => {}),
@@ -49,9 +61,10 @@ const done = 'Done. You moved it to Friday, January 15.';
 const told = 'Morgan was told why.';
 const stitch = 'Moved from Thursday, January 14 to Friday, January 15';
 const noAnswer = 'We didn’t hear back. Try again to make sure it went through.';
+// The pro's own words: the pro has no "Ask for a person".
 const couldNotSave =
-  'We couldn’t save that. Your Thursday, January 14 visit still stands. Try again, or ask for a person.';
-const closedLabel = 'Changes closed at 12:00 pm on Thursday, January 14. A person can still help.';
+  'We couldn’t save that. Your Thursday, January 14 visit still stands. Try again.';
+const closedLabel = 'Changes closed at 12:00 pm on Thursday, January 14. Support can still help.';
 
 /** Row 1 past the cutoff: both ways blocked with the API's reason. */
 const closed = () =>
@@ -255,6 +268,24 @@ it('moves with one key, the reason and the note, then plays the stitch and "Done
   expect(screen.queryByText(told)).toBeNull();
 });
 
+it('after the move, opening the picker and going back without moving no longer says "Done"', async () => {
+  await openPicker();
+  await screen.findByText(hint);
+  await fillIn();
+  await fireEvent.press(send());
+  await screen.findByRole('heading', { name: done });
+
+  await fireEvent.press(screen.getByRole('button', { name: 'I can’t make Friday, January 15' }));
+  await screen.findByText(hint);
+  await fireEvent.press(screen.getByRole('button', { name: 'Visit' }));
+
+  expect(
+    await screen.findByRole('heading', { name: 'You moved it to Friday, January 15' }),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText(done)).toBeNull();
+  expect(screen.queryByText(told)).toBeNull();
+});
+
 it('sends no note when the optional one is left empty', async () => {
   const { calls } = await openPicker();
   await screen.findByText(hint);
@@ -347,7 +378,7 @@ it('marks a day that filled up "Taken", keeps the reason, and lets the pro pick 
   const { calls } = await openPicker({
     options: days(wide),
     move: [
-      conflict('option_unavailable', 'That day is no longer open.', now),
+      conflict('option_unavailable', 'That day is not available.', now),
       ok(movedByPro('pro')),
     ],
   });
@@ -368,6 +399,8 @@ it('marks a day that filled up "Taken", keeps the reason, and lets the pro pick 
   expect(send()).toHaveAccessibleName('Pick a date first');
   expect(queryClient.getQueryData(['visit', 'v1'])).toEqual(now);
   expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
+  // The API says the same for a full day, a day out of range or a bad id: ask for the days again.
+  await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
 
   await fireEvent.press(radio('Saturday, January 16'));
   await fireEvent.press(send());
@@ -380,9 +413,27 @@ it('marks a day that filled up "Taken", keeps the reason, and lets the pro pick 
   expect(keys(calls)[1]).not.toBe(keys(calls)[0]);
 });
 
+it('drops a day that was not available once the days load again without it', async () => {
+  const gone = proDays().filter((day) => day.id !== 'pd_15');
+  await openPicker({
+    options: [days(), days(gone)],
+    move: conflict('option_unavailable', 'That day is not available.', proVisit()),
+  });
+  await screen.findByText(hint);
+
+  await fillIn();
+  await fireEvent.press(send());
+
+  expect(await screen.findByText(/^Friday, January 15 was just taken\./)).toBeOnTheScreen();
+  await waitFor(() =>
+    expect(screen.queryByRole('radio', { name: /^Friday, January 15/ })).toBeNull(),
+  );
+  expect(radio('Bad weather')).toBeChecked();
+});
+
 it('past the cutoff, says why with the API’s reason and offers the way back', async () => {
   await openPicker({
-    options: conflict('visit_not_movable', 'This visit can’t be moved now.', closed()),
+    options: conflict('visit_not_movable', 'This visit can no longer be changed.', closed()),
   });
 
   expect(await screen.findByText(closedLabel)).toBeOnTheScreen();
@@ -399,7 +450,7 @@ it('past the cutoff, says why with the API’s reason and offers the way back', 
 
 it('when the move finds the visit closed, takes the days away and shows the API’s reason', async () => {
   await openPicker({
-    move: conflict('visit_not_movable', 'This visit can’t be moved now.', closed()),
+    move: conflict('visit_not_movable', 'This visit can no longer be changed.', closed()),
   });
   await screen.findByText(hint);
 
@@ -414,8 +465,8 @@ it('when the move finds the visit closed, takes the days away and shows the API�
 });
 
 it.each([
-  ['approval_required', 'Morgan has to agree to that day first, so nothing moved.'],
-  ['visit_changed', 'This visit changed, so nothing moved.'],
+  ['approval_required', 'This day is outside the customer’s window, so it needs their answer.'],
+  ['visit_changed', 'This visit changed while you were saving, so nothing moved.'],
 ])(
   'after a 409 %s, shows its title, clears the day and loads the days again',
   async (code, title) => {
@@ -430,6 +481,76 @@ it.each([
     await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
   },
 );
+
+it.each([
+  ['visit_changed', 'This visit changed while you were saving, so nothing moved.', []],
+  [
+    'approval_required',
+    'This day is outside the customer’s window, so it needs their answer.',
+    proDays().filter((day) => !day.inside_window),
+  ],
+])(
+  'after a 409 %s, keeps its title on screen when the days come back without any inside the window',
+  async (code, title, left) => {
+    const { calls } = await openPicker({
+      options: [days(), days(left)],
+      move: conflict(code, title, proVisit()),
+    });
+    await screen.findByText(hint);
+
+    await fillIn();
+    await fireEvent.press(send());
+
+    await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByText(hint)).toBeNull());
+    expect(screen.getByText(title)).toBeOnTheScreen();
+  },
+);
+
+it('shows a customer who opens the pro’s address that it is not theirs, and asks nothing', async () => {
+  fakeApi({
+    'GET /visits/v1': ok(visit({ allowed_actions: ['change_date', 'request_person'] })),
+    'GET /visits/v1/move-options': days(),
+  });
+  setSession({ token: 'tok', user: morgan });
+  await renderRouter('./src/app', { initialUrl: '/visits/v1/reschedule' });
+
+  expect(await screen.findByText('This isn’t available to you.')).toBeOnTheScreen();
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.queryByText(/’s window/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to the visit' }));
+  expect(screen).toHavePathname('/visits/v1');
+});
+
+it('uses the API’s reason when the visit sends one for neither way being open', async () => {
+  await openLink({ now: datesSent(), options: days() });
+
+  expect(await screen.findByText('Your dates are waiting for Morgan')).toBeOnTheScreen();
+  expect(screen.queryByRole('radio')).toBeNull();
+});
+
+it('keeps the note and the button above the iOS keyboard', async () => {
+  await openPicker();
+  await screen.findByText(hint);
+  await fillIn();
+
+  const wrapper = screen.getByTestId('keyboard-avoiding');
+  expect(wrapper).toHaveProp('behavior', 'padding');
+  expect(within(wrapper).getByLabelText(/^Note for Morgan/)).toBeOnTheScreen();
+  expect(within(wrapper).getByRole('button', { name: 'Move to Friday, January 15' })).toBeEnabled();
+});
+
+it('after a 403 with no visit on the offer, says the date still stands in the pro’s words', async () => {
+  await openPicker({ offer: problem(403, 'wrong_role', 'This is not available to you.') });
+  await screen.findByText(hint);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Saturday, January 16' }));
+  await fireEvent.press(radio('Equipment problem'));
+  await fireEvent.press(send());
+
+  expect(await screen.findByText(couldNotSave)).toBeOnTheScreen();
+  expect(screen.queryByText(/ask for a person/)).toBeNull();
+});
 
 it('says the visit still stands when the server fails, and a new tap gets a new key', async () => {
   const { calls } = await openPicker({
@@ -512,9 +633,9 @@ it('says a visit that is not theirs is not available, with no retry that cannot 
 });
 
 it('tells a pro the API turns away what it says, and the way back', async () => {
-  await openLink({ options: problem(403, 'wrong_role', 'Only the customer can change the date.') });
+  await openLink({ options: problem(403, 'wrong_role', 'This is not available to you.') });
 
-  expect(await screen.findByText('Only the customer can change the date.')).toBeOnTheScreen();
+  expect(await screen.findByText('This is not available to you.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to the visit' }));
   expect(screen).toHavePathname('/visits/v1');
@@ -711,7 +832,7 @@ it('after no answer, keeps the days, the reason and the key, and sends the same 
 it('marks the one day offered "Taken" when it filled up, and lets the pro offer another', async () => {
   const now = proVisit({ status_label: 'Still confirmed' });
   const { calls } = await openPicker({
-    offer: [conflict('option_unavailable', 'That day is no longer open.', now), created()],
+    offer: [conflict('option_unavailable', 'That day is not available.', now), created()],
   });
   await screen.findByText(otherHint);
 
@@ -730,6 +851,7 @@ it('marks the one day offered "Taken" when it filled up, and lets the pro offer 
   expect(send()).toHaveAccessibleName('Pick a date first');
   expect(queryClient.getQueryData(['visit', 'v1'])).toEqual(now);
   expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
+  await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
 
   await fireEvent.press(toggle('Monday, January 18'));
   await fireEvent.press(send());
@@ -743,7 +865,7 @@ it('marks the one day offered "Taken" when it filled up, and lets the pro offer 
 });
 
 it('when one of several days filled up, says so, clears the days and loads them again', async () => {
-  const title = 'One of those days is no longer open, so nothing was sent.';
+  const title = 'That day is not available.';
   const { calls } = await openPicker({
     offer: conflict('option_unavailable', title, proVisit()),
   });
@@ -761,7 +883,7 @@ it('when the offers ran out meanwhile, keeps the move inside the window and says
   const inside = proDays().filter((day) => day.inside_window);
   const { calls } = await openPicker({
     options: [days(), days(inside)],
-    offer: conflict('proposal_limit_reached', 'You can’t offer more dates.', {
+    offer: conflict('proposal_limit_reached', 'You already offered dates twice for this visit.', {
       ...proVisit(),
       allowed_actions: ['move_inside_window'],
       blocked_actions: [
@@ -782,14 +904,18 @@ it('when the offers ran out meanwhile, keeps the move inside the window and says
 
 it('when dates are already open, takes the days away and shows the API’s reason', async () => {
   await openPicker({
-    offer: conflict('proposal_already_open', 'You already offered dates.', datesSent()),
+    offer: conflict(
+      'proposal_already_open',
+      'This visit already has dates waiting for an answer.',
+      datesSent(),
+    ),
   });
   await screen.findByText(otherHint);
 
   await offerTwo();
   await fireEvent.press(send());
 
-  expect(await screen.findByText('Morgan is answering your dates.')).toBeOnTheScreen();
+  expect(await screen.findByText('Your dates are waiting for Morgan')).toBeOnTheScreen();
   expect(screen.queryByRole('radio')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to the visit' }));
   expect(await screen.findByRole('heading', { name: sentTitle })).toBeOnTheScreen();
@@ -809,6 +935,7 @@ it('with only days outside the window, shows those and no window section', async
   await openPicker({ options: days(outside) });
 
   expect(await screen.findByText(otherHint)).toBeOnTheScreen();
+  expect(screen.getByText('Other days')).toBeOnTheScreen();
   expect(screen.queryByText(hint)).toBeNull();
   expect(screen.queryByText('No days with room')).toBeNull();
 });

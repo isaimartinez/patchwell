@@ -371,7 +371,7 @@ export function proProposal(overrides: Partial<Proposal> = {}): Proposal {
 
 /** Row 5 for the pro: Dana's dates wait for Morgan, and Dana can take them back. */
 export function datesSent(overrides: Partial<Visit> = {}): Visit {
-  const open = 'Morgan is answering your dates.';
+  const open = 'Your dates are waiting for Morgan';
   return proVisit({
     proposal: proProposal(),
     notice: { code: 'answer_needed', label: 'Waiting for Morgan' },
@@ -384,6 +384,15 @@ export function datesSent(overrides: Partial<Visit> = {}): Visit {
   });
 }
 
+/** Dana's offer once it closed, as the pro reads it: no way back, and a title in the past. */
+export function closedProProposal(status: Proposal['status']): Proposal {
+  return proProposal({
+    status,
+    title: 'You offered other days for Thursday, January 14',
+    withdraw_label: null,
+  });
+}
+
 /** Row 6 for the pro: Morgan picked Saturday, January 16 from Dana's dates. */
 export function pickedForPro(): Visit {
   const picked = movedByCustomer();
@@ -392,7 +401,7 @@ export function pickedForPro(): Visit {
       scheduled_date: picked.scheduled_date,
       window: picked.window,
       last_move: picked.last_move,
-      proposal: proProposal({ status: 'accepted', withdraw_label: null }),
+      proposal: closedProProposal('accepted'),
       allowed_actions: ['move_inside_window'],
     },
     'pro',
@@ -403,7 +412,7 @@ export function pickedForPro(): Visit {
 export function keptDate(role: Role = 'customer'): Visit {
   return visit(
     {
-      proposal: (role === 'pro' ? proProposal : proposal)({ status: 'withdrawn' }),
+      proposal: role === 'pro' ? closedProProposal('withdrawn') : proposal({ status: 'withdrawn' }),
       notice: {
         code: 'pro_kept_date',
         label:
@@ -426,7 +435,7 @@ export const limitLabel =
 /** Row 11: two offers used, so only the move inside the window is left. */
 export function twoOffersUsed(): Visit {
   return proVisit({
-    proposal: proProposal({ status: 'withdrawn', withdraw_label: null }),
+    proposal: closedProProposal('withdrawn'),
     allowed_actions: ['move_inside_window'],
     blocked_actions: [
       { action: 'propose_dates', code: 'proposal_limit_reached', label: limitLabel },
@@ -440,7 +449,7 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     id: 'n1',
     code: 'moved_by_pro',
     title: 'Dana moved your visit to Friday, January 15',
-    body: 'Bad weather. Friday, January 15 is still inside your window.',
+    body: 'It’s still inside your window. Bad weather.',
     visit_id: 'v1',
     created_at: '2027-01-11T18:00:00Z',
     ...overrides,

@@ -69,9 +69,10 @@ export default function VisitScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [justMoved, setJustMoved] = useState(false);
   // Back from the picker with the visit it moved: the stitch plays as the visit comes into view.
+  // Each return asks again, so back from the picker without a move, "Done" is gone: once per move.
   useFocusEffect(
     useCallback(() => {
-      if (takeJustMoved(id)) setJustMoved(true);
+      setJustMoved(takeJustMoved(id));
     }, [id]),
   );
 

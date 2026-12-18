@@ -49,7 +49,7 @@ async function openVisit(user: User, now: Visit) {
 
 const cantMake = 'I can’t make Thursday, January 14';
 const stitch = 'Moved from Thursday, January 14 to Friday, January 15';
-const closedLabel = 'Changes closed at 12:00 pm on Thursday, January 14. A person can still help.';
+const closedLabel = 'Changes closed at 12:00 pm on Thursday, January 14. Support can still help.';
 
 it('offers "I can’t make …" while the pro can move it inside the window, and opens "When can you come?"', async () => {
   await openVisit(dana, proVisit({ allowed_actions: ['move_inside_window'] }));
@@ -271,7 +271,7 @@ it('says the date still stands when the withdraw fails on the server, and a new 
 
   expect(
     await screen.findByText(
-      'We couldn’t save that. Your Thursday, January 14 visit still stands. Try again, or ask for a person.',
+      'We couldn’t save that. Your Thursday, January 14 visit still stands. Try again.',
     ),
   ).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: withdrawLabel }));

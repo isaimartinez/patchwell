@@ -1,7 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, ApiError } from '@/api/client';
@@ -20,7 +28,7 @@ import { reschedule } from '@/theme/requests';
 import { border, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { markJustMoved } from '@/visits/just-moved';
-import { noAnswer, stillStands, takenSentence, useChange } from '@/visits/use-change';
+import { noAnswer, stillStandsForPro, takenSentence, useChange } from '@/visits/use-change';
 
 /** The pro's two ways to change the date. A 409 names the one blocked, with the API's reason. */
 const ways: readonly VisitActionName[] = ['move_inside_window', 'propose_dates'];
@@ -111,9 +119,11 @@ export default function RescheduleScreen() {
       const way: VisitActionName = intent?.inside ? 'move_inside_window' : 'propose_dates';
       const [only] = intent?.days.length === 1 ? intent.days : [];
       if (error.code === 'option_unavailable' && only && allowed(way)) {
-        // The day filled up first. The rest of the list, the reason and the note still hold.
+        // The one day sent is not open. The API says so for a full day, one out of range or a bad
+        // id alike, so the days are asked for again: one still listed reads "Taken", one gone is gone.
         setTaken((days) => [...days, only.id]);
         setClosed({ kind: 'taken', label: only.label });
+        void options.refetch();
       } else if (error.code === 'visit_not_movable' || !ways.some(allowed)) {
         // Neither way is open now: its blocked reason says why.
         setClosed({ kind: 'not_movable', title });
@@ -149,12 +159,19 @@ export default function RescheduleScreen() {
       : null;
   const reasonError = invalid?.reason?.[0] ?? null;
   const noteError = invalid?.note?.[0] ?? null;
+  // The visit says which ways are open to this reader. With neither, this screen has nothing to offer,
+  // whoever opened it: a customer at this address, or a pro whose dates are waiting.
+  // Once a change is done the screen goes back, so the visit it made is not read here.
+  const noWay =
+    now !== undefined && !leaving && !ways.some((way) => now.allowed_actions.includes(way));
   const notMovable =
     closed?.kind === 'not_movable'
       ? closed.title
       : options.error instanceof ApiError && options.error.code === 'visit_not_movable'
         ? options.error.title
-        : null;
+        : noWay
+          ? 'This isn’t available to you.'
+          : null;
 
   let failure: string | null = null;
   if (now && !busy) {
@@ -162,7 +179,7 @@ export default function RescheduleScreen() {
     else if (closed?.kind === 'taken') failure = takenSentence(closed.label, now);
     else if (closed?.kind === 'other') failure = closed.title;
     else if (invalid && (reasonError || noteError)) failure = null;
-    else if (change.mutation.isError) failure = stillStands(now);
+    else if (change.mutation.isError) failure = stillStandsForPro(now);
   }
 
   const trimmed = note.trim();
@@ -244,6 +261,8 @@ export default function RescheduleScreen() {
     body = (
       <View style={styles.column}>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
+        {/* Why the last try did not go through stays, even when no days are left to pick. */}
+        {failure ? <Note tone="bad">{failure}</Note> : null}
         <EmptyCard
           title="No days with room"
           body={`You have no days with room to move it to right now. ${now.scheduled_date.label} stays booked.`}
@@ -385,14 +404,20 @@ export default function RescheduleScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <TopBar back={{ label: 'Visit', onPress: back }} />
-        <Text style={[styles.title, text]} role="heading">
-          When can you come?
-        </Text>
-        {body}
-      </ScrollView>
-      {bar}
+      {/* The note and the bar under it stay above the iOS keyboard, as in the assistant. */}
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <TopBar back={{ label: 'Visit', onPress: back }} />
+          <Text style={[styles.title, text]} role="heading">
+            When can you come?
+          </Text>
+          {body}
+        </ScrollView>
+        {bar}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

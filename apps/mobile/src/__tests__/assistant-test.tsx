@@ -301,8 +301,8 @@ it('after no answer to "Not this", keeps its key and locks the confirm', async (
 });
 
 it.each([
-  ['visit_changed', 'This visit changed, so nothing moved.'],
-  ['draft_closed', 'This change is closed.'],
+  ['visit_changed', 'This visit changed while you were saving, so nothing moved.'],
+  ['draft_closed', 'This change is closed, so nothing moved.'],
 ])(
   'after a 409 %s, says the change no longer applies, takes the card away and keeps the visit sent',
   async (code, title) => {
@@ -323,7 +323,7 @@ it.each([
 it('when the day was just taken, says nothing changed, what still stands, and asks again', async () => {
   await openChat({
     chat: ok(withDraft()),
-    confirm: conflict('option_unavailable', 'That day is no longer open.', withAssistant()),
+    confirm: conflict('option_unavailable', 'That day is not available.', withAssistant()),
   });
 
   await fireEvent.press(confirmButton());
