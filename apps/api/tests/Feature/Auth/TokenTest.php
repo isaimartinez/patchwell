@@ -79,3 +79,15 @@ it('allows 5 sign-ins a minute per person and address', function () {
     // Switching to another sample person on the same machine still works.
     $this->postJson('/api/v1/auth/token', ['email' => 'dana@patchwell.test', 'brand' => 'patchwell'])->assertCreated();
 });
+
+// Review of #14: a person is a brand and an email, so the limit is per brand too.
+it('keeps a separate sign-in limit for the same email in another brand', function () {
+    User::factory()->create(['email' => 'morgan@example.test', 'brand' => 'patchwell']);
+    User::factory()->create(['email' => 'morgan@example.test', 'brand' => 'quillmoor']);
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/v1/auth/token', ['email' => 'morgan@example.test', 'brand' => 'patchwell'])->assertCreated();
+    }
+
+    $this->postJson('/api/v1/auth/token', ['email' => 'morgan@example.test', 'brand' => 'quillmoor'])->assertCreated();
+});
