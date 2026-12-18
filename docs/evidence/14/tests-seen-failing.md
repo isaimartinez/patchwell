@@ -54,3 +54,7 @@ Command: `npx jest src/__tests__/api-client-test.ts src/__tests__/sign-in-test.t
 | `MoveOptions` also lists the days of the pro three ids later, the other brand's pro (confirmed with grep) | the Patchwell case: the list of dates doubles |
 
 Both pass after the restore.
+
+## The brand counts on PostgreSQL
+
+CI run 50308860201 failed on `SeedTest` "pairs every seeded visit …" at 6c4713b: the expected `'patchwell' => 6` came after `'quillmoor' => 6`. The counts are now sorted by key. With the query ordered by brand descending (quillmoor's rows first, as CI saw, confirmed with grep), the old check fails with the same diff and the new one passes. Both pass on the restored file, and the PostgreSQL suite passes: 257 passed, 1 skipped.
