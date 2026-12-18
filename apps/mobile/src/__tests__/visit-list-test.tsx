@@ -12,6 +12,7 @@ import {
   problem,
   visit,
 } from '@/testing/fake-api';
+import { brand } from '@/brand';
 
 const page = (data: Visit[], next: string | null = null) => ({
   status: 200,
@@ -195,7 +196,7 @@ it('signs out and goes back to sign-in', async () => {
 
   await fireEvent.press(await screen.findByRole('button', { name: 'Sign out' }));
 
-  expect(await screen.findByText('Who’s using the app?')).toBeOnTheScreen();
+  expect(await screen.findByText(brand.config.strings.signInHeading)).toBeOnTheScreen();
   expect(calls.at(-1)?.method).toBe('DELETE');
   expect(getSession()).toBeNull();
 });

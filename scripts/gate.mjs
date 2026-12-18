@@ -66,10 +66,12 @@ const steps = [
         return (titles.length ? titles : ['the file did not run']).map((title) => `${inside(dir, file.name)}: ${title}`);
       }),
   },
+  { name: 'mobile brands', dir: 'apps/mobile', command: ['node', 'scripts/brands.mjs', '--check'] }, // configs valid, generated file current
   { name: 'repo guard tests', dir: '.', command: ['/usr/bin/env', 'python3', '.claude/hooks/guard_test.py'] },
   { name: 'repo private terms', dir: '.', command: ['scripts/scan-private.sh', base] },
   { name: 'repo design page', dir: '.', command: ['node', 'scripts/design-page/build.mjs', '--check'] },
   { name: 'repo skill evals', dir: '.', command: ['evals/run.sh', '--static'] }, // no model: checkers and skill files
+  { name: 'repo brand scan', dir: '.', command: ['node', 'scripts/brand-scan.mjs'] }, // #14: no brand in the source
 ];
 
 function git(...args) {

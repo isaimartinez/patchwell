@@ -5,6 +5,7 @@ import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { clockTime, watchOnline } from '@/query';
 import { setSession } from '@/session';
 import { fakeApi, morgan, visit } from '@/testing/fake-api';
+import { brand } from '@/brand';
 
 const lastLoaded =
   /^You’re offline\. This is from \d{1,2}:\d{2} (am|pm), and changes need signal\.$/;
@@ -77,7 +78,11 @@ it('turns sign-in off while offline', async () => {
   await renderRouter('./src/app');
 
   expect(await screen.findByText('You’re offline. Signing in needs signal.')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Continue as Morgan, customer' })).toBeDisabled();
+  expect(
+    screen.getByRole('button', {
+      name: `Continue as ${brand.config.demoPeople[0]!.name}, ${brand.config.demoPeople[0]!.role}`,
+    }),
+  ).toBeDisabled();
 });
 
 it('takes online and offline from NetInfo on iOS and Android', () => {

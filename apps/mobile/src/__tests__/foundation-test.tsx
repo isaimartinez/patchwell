@@ -4,16 +4,17 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
 import RootLayout from '@/app/_layout';
+import { brand } from '@/brand';
 import { duration, spring } from '@/theme/motion';
 import { fonts } from '@/theme/tokens';
 
 // These cover the setup every screen depends on.
 
-it('opens on the home route with every font of the theme', async () => {
+it('opens on the home route with the brand’s wordmark and every font of the theme', async () => {
   await renderRouter('./src/app');
 
   expect(screen).toHavePathname('/');
-  expect(await screen.findByText('Patchwell')).toBeOnTheScreen();
+  expect(await screen.findByText(brand.config.wordmark.text)).toBeOnTheScreen();
   for (const family of Object.values(fonts)) expect(isLoaded(family)).toBe(true);
 });
 

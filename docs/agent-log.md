@@ -184,6 +184,14 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **A test passed before its code for the wrong reason.** "Refuses to move a visit to another brand" passed before the migration, because updating a column that did not exist threw the same exception class. It is written down in the evidence as not seen failing for its real reason.
 - **A change that would have broken `main` between two PRs.** The API now needs `brand` at sign-in. Merged alone, it would have broken the app on `main`, which sent only the email. Caught while planning the split. The API PR also sends the brand from the app, so each PR leaves `main` working.
 
+## 2026-12-18: #14, the brand configs
+
+- **Tests that only knew one brand.** Five app tests looked for Patchwell's sign-in heading or its first sample person by their typed text. They passed, and would have failed on any other brand's build. Caught by running the whole suite with a temporary sample brand (`EXPO_PUBLIC_BRAND=zz-sample`) before any second brand existed. They now read the heading and people from the brand.
+- **A check that stopped the whole file.** The contrast tests first loaded every brand through the same loader the build uses, which throws on the first bad folder. A palette with one weak pair then failed the test file before any test ran, so the failure did not name the pair. Seen when breaking a palette on purpose; the tests now read each `brand.json` directly, and the loader has its own test.
+- **The scan caught its author.** The first run of `scripts/brand-scan.mjs` failed on three of Patchwell's hex colors that the schema test used as samples. The samples are now colors of no brand. Not a mistake in the product, but the same kind of slip the scan exists for.
+- **A hue band drawn from the edge cases, not from the colors.** The first band for "orange" started at hue 30, because the tests probed the edges of the band itself. Tailwind's orange-700 sits at hue 17 and passed. A reviewer caught it. Rules about named colors are now tested with common named examples, not only with the edges of the number range.
+- **"Unchanged" without a measurement.** The part B evidence said the visit list looked as before, but the top bar's name had moved from SemiBold to Bold. The first browser run also used a server started with `CI=1`, which does not reload, so after the fix it kept serving the old bundle. The font is now read from the page, and the server is restarted after each change.
+
 ## 2026-12-18: #14, a seed test that only held on SQLite
 
 - **What went wrong:** after merging #15, CI's PostgreSQL run of #30 failed on `SeedTest`. The test compared `countBy('brand')` of an unordered query with `['patchwell' => 6, 'quillmoor' => 6]`, and `toBe` also checks key order. PostgreSQL returned quillmoor's visits first; SQLite and the local PostgreSQL run returned them in insert order.
