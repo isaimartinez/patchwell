@@ -13,14 +13,20 @@ import {
   datesSent,
   fakeApi,
   keptDate,
+  lateOffer,
   limitLabel,
   morgan,
   movedByPro,
+  offerLimit,
+  oneDayLimitLabel,
   pickedForPro,
   problem,
+  proDays,
   proVisit,
+  reasons,
   type Reply,
   twoOffersUsed,
+  twoOffersUsedOneDay,
   visit,
 } from '@/testing/fake-api';
 
@@ -295,6 +301,71 @@ it('row 11: keeps "I can’t make …" open and shows why no more dates can be o
 
   expect(await screen.findByRole('button', { name: cantMake })).toBeEnabled();
   expect(screen.getByText(limitLabel)).toBeOnTheScreen();
+  // As the seed sends it: the second offer was taken back, so the date stands.
+  expect(screen.getByText(keptForPro)).toBeOnTheScreen();
+});
+
+it('row 11 in a window of one day: "I can’t make …" cannot open the picker, and the limit shows', async () => {
+  await openVisit(dana, twoOffersUsedOneDay());
+
+  expect(await screen.findByText(oneDayLimitLabel)).toBeOnTheScreen();
+  // Greyed, as "Two offers used" on the screens board draws it with no day inside the window.
+  const button = screen.getByRole('button', { name: cantMake });
+  expect(button).toBeDisabled();
+  await fireEvent.press(button);
+  expect(screen).toHavePathname('/visits/v1');
+});
+
+it('a 404 on the withdraw says the visit is no longer available, not that it still stands', async () => {
+  await openOffer(problem(404, 'not_found', 'Not found.'));
+
+  await fireEvent.press(await screen.findByRole('button', { name: withdrawLabel }));
+
+  expect(await screen.findByText('This visit isn’t available.')).toBeOnTheScreen();
+  expect(screen.queryByRole('heading', { name: sentTitle })).toBeNull();
+  expect(screen.queryByRole('button', { name: withdrawLabel })).toBeNull();
+  expect(screen.queryByText(/still stands/)).toBeNull();
+});
+
+it('a late offer reads closed: its title, no way back, and no "Dates sent"', async () => {
+  await openVisit(dana, lateOffer());
+
+  expect(
+    await screen.findByText('You offered other days for Thursday, January 14'),
+  ).toBeOnTheScreen();
+  expect(screen.queryByRole('heading', { name: sentTitle })).toBeNull();
+  expect(screen.queryByRole('button', { name: /after all$/ })).toBeNull();
+  expect(screen.queryByText('You offered')).toBeNull();
+});
+
+it('after a 409 proposal_closed, the title is gone once the pro moves the visit from the picker', async () => {
+  const title = 'These dates are closed, so nothing moved.';
+  fakeApi({
+    'GET /visits/v1': ok(datesSent()),
+    'POST /proposals/p1/withdraw': conflict('proposal_closed', title, keptDate('pro')),
+    'GET /visits/v1/move-options': {
+      status: 200,
+      body: { data: proDays(), meta: { reasons: reasons(), offer: offerLimit() } },
+    },
+    'POST /visits/v1/move': ok(movedByPro('pro')),
+    'GET /visits': { status: 200, body: { data: [], meta: { next_cursor: null } } },
+    'GET /notifications': { status: 200, body: { data: [], meta: { next_cursor: null } } },
+  });
+  setSession({ token: 'tok', user: dana });
+  await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+
+  await fireEvent.press(await screen.findByRole('button', { name: withdrawLabel }));
+  expect(await screen.findByText(title)).toBeOnTheScreen();
+
+  await fireEvent.press(await screen.findByRole('button', { name: cantMake }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Friday, January 15' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Bad weather' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Move to Friday, January 15' }));
+
+  expect(
+    await screen.findByRole('heading', { name: 'Done. You moved it to Friday, January 15.' }),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText(title)).toBeNull();
 });
 
 it('row 6: shows the pro the day the customer picked, and the day that left their list', async () => {
@@ -309,6 +380,25 @@ it('row 6: shows the pro the day the customer picked, and the day that left thei
   ).toBeOnTheScreen();
   expect(screen.getByTestId('stitch-thread')).toHaveStyle({ width: '100%' });
   expect(screen.queryByText(/moved it to/)).toBeNull();
+});
+
+it('a later move of the customer’s own reads "moved it to", though the accepted offer is still the latest', async () => {
+  const picked = pickedForPro();
+  const own = picked.last_move && {
+    ...picked.last_move,
+    to: { date: '2027-01-18', label: 'Monday, January 18' },
+    from: { date: '2027-01-16', label: 'Saturday, January 16' },
+    reason: null,
+    note: null,
+    picked_offer: false,
+  };
+  await openVisit(dana, { ...picked, last_move: own });
+
+  expect(
+    await screen.findByRole('heading', { name: 'Morgan moved it to Monday, January 18' }),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('Saturday, January 16 is off your list.')).toBeOnTheScreen();
+  expect(screen.queryByText(/picked/)).toBeNull();
 });
 
 it('row 9: tells each side in its own words that the date stands, under the status', async () => {
@@ -352,6 +442,67 @@ describe('checking the dates sent', () => {
     await wait(poll.proposal * 3);
 
     expect(visitReads(calls)).toHaveLength(1);
+  });
+
+  it('does not ask for a late offer the API reads closed', async () => {
+    const { calls } = await openVisit(dana, lateOffer());
+    await screen.findByText('You offered other days for Thursday, January 14');
+
+    await wait(poll.proposal * 3);
+
+    expect(visitReads(calls)).toHaveLength(1);
+  });
+
+  /** The visit as each check answers it in turn, and the withdraw's answers. */
+  async function openChecked(reads: Reply[], withdraw: Reply | Reply[] = 'never') {
+    const api = fakeApi({ 'GET /visits/v1': reads, 'POST /proposals/p1/withdraw': withdraw });
+    setSession({ token: 'tok', user: dana });
+    await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+    await screen.findByRole('heading', { name: sentTitle });
+    return api;
+  }
+
+  it('when the check answers 404, says the visit is no longer available and stops asking', async () => {
+    // Morgan asked for another pro, so the visit left Dana's list.
+    const { calls } = await openChecked([ok(datesSent()), problem(404, 'not_found', 'Not found.')]);
+
+    await wait(poll.proposal);
+
+    expect(await screen.findByText('This visit isn’t available.')).toBeOnTheScreen();
+    expect(screen.queryByRole('heading', { name: sentTitle })).toBeNull();
+    expect(screen.queryByRole('button', { name: withdrawLabel })).toBeNull();
+    await wait(poll.proposal * 3);
+    expect(visitReads(calls)).toHaveLength(2);
+  });
+
+  it('drops "We didn’t hear back" once a check brings the visit back changed', async () => {
+    await openChecked([ok(datesSent()), ok(keptDate('pro'))], ['network', 'network', 'network']);
+
+    await fireEvent.press(screen.getByRole('button', { name: withdrawLabel }));
+    // Its own retries run first, on Jest's timers.
+    expect(await screen.findByText(noAnswer)).toBeOnTheScreen();
+
+    await wait(poll.proposal);
+
+    expect(await screen.findByText(keptForPro)).toBeOnTheScreen();
+    expect(screen.queryByText(noAnswer)).toBeNull();
+  });
+
+  it('drops a failed withdraw’s note once a check brings the visit back changed', async () => {
+    await openChecked(
+      [ok(datesSent()), ok(pickedForPro())],
+      problem(500, 'server_error', 'Server error'),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: withdrawLabel }));
+    expect(await screen.findByText(/^We couldn’t save that\./)).toBeOnTheScreen();
+
+    await wait(poll.proposal);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Morgan picked Saturday, January 16' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/^We couldn’t save that\./)).toBeNull();
   });
 });
 

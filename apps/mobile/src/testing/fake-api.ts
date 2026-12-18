@@ -4,6 +4,7 @@ import type {
   Conversation,
   MoveOption,
   Notification,
+  OfferLimit,
   Proposal,
   RescheduleReason,
   Role,
@@ -161,6 +162,7 @@ export function movedByCustomer(): Visit {
       reason: { code: 'equipment', label: 'Equipment problem' },
       note: 'Mower is in the shop until Saturday.',
       inside_window: false,
+      picked_offer: true,
       at: '2027-01-11T18:00:00Z',
     },
     // Changing the date is #15, so the API lists only what exists.
@@ -250,6 +252,7 @@ export function movedFromPicker(role: Role = 'customer'): Visit {
         reason: null,
         note: null,
         inside_window: false,
+        picked_offer: false,
         at: '2027-01-10T18:00:00Z',
       },
       allowed_actions: role === 'customer' ? ['change_date', 'request_person'] : [],
@@ -307,6 +310,11 @@ export function proVisit(overrides: Partial<Visit> = {}): Visit {
   return visit({ allowed_actions: ['move_inside_window', 'propose_dates'], ...overrides }, 'pro');
 }
 
+/** `meta.offer` of the pro's move-options: how many days one offer holds, and the API's sentence. */
+export function offerLimit(): OfferLimit {
+  return { max: 3, hint: 'Offer up to three. Morgan picks one.' };
+}
+
 /** The fixed reasons, as `meta.reasons` of the pro's move-options sends them. */
 export function reasons(): RescheduleReason[] {
   return [
@@ -347,6 +355,7 @@ export function movedByPro(role: Role = 'customer', overrides: Partial<Visit> = 
         reason: { code: 'weather', label: 'Bad weather' },
         note: 'Heavy rain all Thursday.',
         inside_window: true,
+        picked_offer: false,
         at: '2027-01-11T18:00:00Z',
       },
       allowed_actions:
@@ -402,11 +411,19 @@ export function pickedForPro(): Visit {
       window: picked.window,
       last_move: picked.last_move,
       proposal: closedProProposal('accepted'),
-      allowed_actions: ['move_inside_window'],
+      // The accept leaves a window of the picked day alone, so only an offer can move it (#17).
+      allowed_actions: ['propose_dates'],
     },
     'pro',
   );
 }
+
+/** A pending offer past its deadline, waiting for #18 to close it: the pro reads it closed. */
+export function lateOffer(): Visit {
+  return proVisit({ proposal: closedProProposal('pending'), allowed_actions: [] });
+}
+
+const keptForProLabel = 'You kept Thursday, January 14. The dates you offered are closed.';
 
 /** Row 9: Dana took the dates back, so Thursday, January 14 stands. Each side reads its own words. */
 export function keptDate(role: Role = 'customer'): Visit {
@@ -417,7 +434,7 @@ export function keptDate(role: Role = 'customer'): Visit {
         code: 'pro_kept_date',
         label:
           role === 'pro'
-            ? 'You kept Thursday, January 14. The dates you offered are closed.'
+            ? keptForProLabel
             : 'Dana can make it after all. Thursday, January 14 stands.',
       },
       allowed_actions:
@@ -432,13 +449,32 @@ export function keptDate(role: Role = 'customer'): Visit {
 export const limitLabel =
   'You’ve offered dates twice for this visit. You can still move it inside Morgan’s window.';
 
-/** Row 11: two offers used, so only the move inside the window is left. */
+/**
+ * Row 11 as the seed has it: the second offer was taken back, so the date stands and only the move
+ * inside the window is left.
+ */
 export function twoOffersUsed(): Visit {
   return proVisit({
     proposal: closedProProposal('withdrawn'),
+    notice: { code: 'pro_kept_date', label: keptForProLabel },
     allowed_actions: ['move_inside_window'],
     blocked_actions: [
       { action: 'propose_dates', code: 'proposal_limit_reached', label: limitLabel },
+    ],
+  });
+}
+
+export const oneDayLimitLabel = 'You’ve offered dates twice for this visit.';
+
+/** Row 11 in a window of one day: no move inside it either, so the API allows nothing. */
+export function twoOffersUsedOneDay(): Visit {
+  return proVisit({
+    window: { start: '2027-01-14', end: '2027-01-14', label: 'Jan 14' },
+    proposal: closedProProposal('withdrawn'),
+    notice: { code: 'pro_kept_date', label: keptForProLabel },
+    allowed_actions: [],
+    blocked_actions: [
+      { action: 'propose_dates', code: 'proposal_limit_reached', label: oneDayLimitLabel },
     ],
   });
 }

@@ -145,6 +145,8 @@ export default function RescheduleScreen() {
   const listed = options.data?.options ?? [];
   const inside = listed.filter((option) => option.inside_window);
   const outside = listed.filter((option) => !option.inside_window);
+  // How many days one offer holds is the API's setting, sent with the days.
+  const offerMax = options.data?.offer.max ?? 0;
   // After no answer, the days sent are the ones to send again, even if the list no longer has them.
   const days =
     locked && sent
@@ -220,7 +222,7 @@ export default function RescheduleScreen() {
       setPicked(outsidePicked.filter((day) => day !== optionId));
       return;
     }
-    if (outsidePicked.length >= reschedule.offeredDays) return;
+    if (outsidePicked.length >= offerMax) return;
     setPicked([...outsidePicked, optionId]);
     hapticPicked();
   };
@@ -294,13 +296,13 @@ export default function RescheduleScreen() {
         {outside.length > 0 && (
           <View style={styles.section}>
             <Text style={[styles.label, text]}>Other days</Text>
-            <Text style={[styles.small, muted]}>{`Offer up to three. ${name} picks one.`}</Text>
+            <Text style={[styles.small, muted]}>{options.data.offer.hint}</Text>
             <ProposalOptions
               multiple
               label="Other days"
               options={outside}
               picked={outsidePicked}
-              full={outsidePicked.length >= reschedule.offeredDays}
+              full={outsidePicked.length >= offerMax}
               taken={taken}
               disabled={off}
               onPick={onToggleOutside}

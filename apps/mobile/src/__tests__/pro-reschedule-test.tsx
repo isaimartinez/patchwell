@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
-import type { MoveOption, RescheduleReason, Visit } from '@/api/types';
+import type { MoveOption, OfferLimit, RescheduleReason, Visit } from '@/api/types';
 import { queryClient } from '@/query';
 import { setSession } from '@/session';
 import { reschedule } from '@/theme/requests';
@@ -15,6 +15,7 @@ import {
   limitLabel,
   morgan,
   movedByPro,
+  offerLimit,
   problem,
   proDays,
   proVisit,
@@ -46,9 +47,13 @@ jest.mock('expo-haptics', () => ({
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ok = (data: Visit) => ({ status: 200, body: { data } });
 const page = (data: unknown[]) => ({ status: 200, body: { data, meta: { next_cursor: null } } });
-const days = (data: MoveOption[] = proDays(), why: RescheduleReason[] = reasons()) => ({
+const days = (
+  data: MoveOption[] = proDays(),
+  why: RescheduleReason[] = reasons(),
+  offer: OfferLimit = offerLimit(),
+) => ({
   status: 200,
-  body: { data, meta: { reasons: why } },
+  body: { data, meta: { reasons: why, offer } },
 });
 const posts = (calls: Call[]) => calls.filter((call) => call.method === 'POST');
 const keys = (calls: Call[]) => posts(calls).map((call) => call.headers['Idempotency-Key']);
@@ -726,6 +731,19 @@ it('lists the other days the API sent as toggles, and lets the pro pick up to th
   await fireEvent.press(toggle('Saturday, January 16'));
   expect(toggle('Saturday, January 16')).toHaveProp('aria-pressed', false);
   expect(toggle('Wednesday, January 20')).toBeEnabled();
+});
+
+it('takes how many days one offer holds, and the hint, from the API', async () => {
+  const two = { max: 2, hint: 'Offer up to two. Morgan picks one.' };
+  await openPicker({ options: days(moreDays(), reasons(), two) });
+
+  expect(await screen.findByText(two.hint)).toBeOnTheScreen();
+  expect(screen.queryByText(otherHint)).toBeNull();
+  await fireEvent.press(toggle('Saturday, January 16'));
+  await fireEvent.press(toggle('Monday, January 18'));
+
+  expect(toggle('Tuesday, January 19')).toBeDisabled();
+  expect(toggle('Saturday, January 16')).toBeEnabled();
 });
 
 it('an inside pick and outside picks clear each other', async () => {

@@ -134,3 +134,30 @@ The keyboard test swaps `KeyboardAvoidingView` for a plain View that keeps its p
 The fixtures and test titles now use the API's words, from `Problem.php`, `VisitActions.php` and `VisitNotice.php`: the 403, `visit_changed`, `visit_not_movable`, `option_unavailable`, `approval_required`, `proposal_limit_reached`, `proposal_already_open` and `draft_closed` titles; "Support can still help." on the pro's cutoff; "Your dates are waiting for {Name}" while dates wait; the `moved_by_pro` body and the `dates_offered` title; and, on a closed offer the pro made, `withdraw_label: null` and "You offered other days for {day}".
 
 Last run: `scripts/gate.sh` from the worktree root: `GATE GREEN`, api 636 tests, mobile 428 tests.
+
+### After the review of PR D
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| fixtures: every `last_move` carries `picked_offer` (the type gained it) | `npx tsc --noEmit` | `fake-api.ts(157,5): error TS2741: Property 'picked_offer' is missing in type …` (three fixtures), and `client.ts(133,5): Property 'offer' is missing` |
+| api-client-test: asks for the pro’s days and the reasons to pick from, as the API sends them (now with `meta.offer`) | `npx jest src/__tests__/api-client-test.ts` | `expect(received).toEqual(expected)`: `- Expected - 4` (no `offer`) |
+| pro-reschedule-test: takes how many days one offer holds, and the hint, from the API | `npx jest src/__tests__/pro-reschedule-test.tsx` | `Unable to find an element with text: Offer up to two. Morgan picks one.` |
+| pro-visit-test: a 404 on the withdraw says the visit is no longer available, not that it still stands | `npx jest src/__tests__/pro-visit-test.tsx` | `Unable to find an element with text: This visit isn’t available.` |
+| pro-visit-test: checking the dates sent › when the check answers 404, says the visit is no longer available and stops asking | same | same |
+| pro-visit-test: a later move of the customer’s own reads "moved it to", though the accepted offer is still the latest | same | `Unable to find an element with role: heading, name: Morgan moved it to Monday, January 18` |
+| pro-visit-test: a late offer reads closed: its title, no way back, and no "Dates sent" | same | `expect(received).toBeNull()`: received the "You offered" label |
+| pro-visit-test: checking the dates sent › does not ask for a late offer the API reads closed | same | `expect(received).toHaveLength(expected)`: expected 1 read of the visit, received 2 |
+| pro-visit-test: after a 409 proposal_closed, the title is gone once the pro moves the visit from the picker | same | `expect(received).toBeNull()`: received "These dates are closed, so nothing moved." |
+| pro-visit-test: checking the dates sent › drops "We didn’t hear back" once a check brings the visit back changed | same | `expect(received).toBeNull()`: received "We didn’t hear back. …" |
+| pro-visit-test: checking the dates sent › drops a failed withdraw’s note once a check brings the visit back changed | same | `expect(received).toBeNull()`: received "We couldn’t save that. Your Saturday, January 16 visit still stands. Try again." |
+| motion-test: the pro’s tag is still on open, and its new label fades in over duration.state after the offer | `npx jest src/__tests__/motion-test.tsx` | `Unable to find an element with testID: visit-tag` |
+| motion-test: with reduced motion, the tag’s new label after the withdraw fades in with reducedFade (reduced motion on) | same | same |
+| pro-visit-test: row 11 in a window of one day: "I can’t make …" cannot open the picker, and the limit shows | `npx jest src/__tests__/pro-visit-test.tsx`, with the button broken on purpose to ignore `allowed_actions` (reverted) | `Received instance is not disabled` |
+
+The last one is a guard: it passed before any change, because the button already follows `allowed_actions`, and the API now lists none there. It was seen failing against code broken on purpose, confirmed with `grep -c BROKEN` (1) and reverted (0). It covers the PR D UI run's "No days with room" on a one-day window: with no action listed, the button cannot open the picker.
+
+The "We didn’t hear back" test first failed on its own setup: after one jump of Jest's timers the withdraw's retries had not run yet. It now waits with `findByText`, and then failed for the reason above.
+
+The row 11 test now runs with the `pro_kept_date` notice, as the seed sends it, and also checks that sentence. It passed with no code change.
+
+Last run: `scripts/gate.sh` from the worktree root: `GATE GREEN`, api 644 tests, mobile 440 tests.

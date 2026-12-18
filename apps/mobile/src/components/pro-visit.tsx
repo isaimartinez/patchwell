@@ -8,7 +8,7 @@ import { Button } from '@/components/action-button';
 import { MovedStitch } from '@/components/moved-stitch';
 import { ProposalOptions } from '@/components/proposal-options';
 import { Note } from '@/components/screen-state';
-import { noticeSentence, VisitTag } from '@/components/visit-row';
+import { noticeSentence, tagOf, VisitTag } from '@/components/visit-row';
 import { VisitFacts } from '@/components/visit-facts';
 import { queryClient } from '@/query';
 import { space, type } from '@/theme/tokens';
@@ -18,9 +18,16 @@ import { noAnswer, stillStandsForPro, useChange } from '@/visits/use-change';
 /** The pro's two ways to change the date (#17). Either one opens "When can you come?". */
 const reschedule: readonly VisitActionName[] = ['move_inside_window', 'propose_dates'];
 
-/** The pro's offer while it waits for the customer: "Dates sent" (row 5). */
+/**
+ * The pro's offer while it waits for the customer: "Dates sent" (row 5). The API says so by letting
+ * the pro take the dates back, or with its notice that the customer is answering. A pending offer
+ * past its deadline has neither, and reads closed.
+ */
 export function waitingOffer(visit: Visit | undefined): Proposal | null {
-  return visit?.proposal?.status === 'pending' ? visit.proposal : null;
+  if (!visit?.proposal) return null;
+  const waiting =
+    visit.allowed_actions.includes('withdraw_proposal') || visit.notice?.code === 'answer_needed';
+  return waiting ? visit.proposal : null;
 }
 
 /**
@@ -49,9 +56,22 @@ export function ProVisit({
   const last = visit.last_move;
   const sentence = noticeSentence(visit);
   const offer = waitingOffer(visit);
-  // A 409 sent the visit as it is now: it is drawn, and its title says why nothing changed.
-  const [closedTitle, setClosedTitle] = useState<string | null>(null);
 
+  // The tag is still when the screen opens. Once its label changes on screen (the offer, the
+  // withdraw, a check), each new label fades in.
+  const { label: tagLabel } = tagOf(visit);
+  const [seenTag, setSeenTag] = useState(tagLabel);
+  const [tagChanged, setTagChanged] = useState(false);
+  if (tagLabel !== seenTag) {
+    setSeenTag(tagLabel);
+    setTagChanged(true);
+  }
+
+  // Each note belongs to the visit it was written about. The query keeps the same object while a
+  // check brings back the same visit, so a note goes away as soon as the visit on screen changes:
+  // a check, a move from the picker, or the visit a 409 sent being replaced.
+  const [closed, setClosed] = useState<{ title: string; of: Visit | undefined } | null>(null);
+  const [sentWith, setSentWith] = useState<Visit | null>(null);
   const withdraw = useChange(
     id,
     'withdraw',
@@ -61,16 +81,19 @@ export function ProVisit({
         queryClient.setQueryData(['visit', id], now);
         void queryClient.invalidateQueries({ queryKey: ['visits'] });
       },
-      onClosed: (title) => setClosedTitle(title),
+      // The visit the 409 sent is already in the cache: the title belongs to that one.
+      onClosed: (title) => setClosed({ title, of: queryClient.getQueryData<Visit>(['visit', id]) }),
     },
   );
-  const failure = withdraw.mutation.isPending
-    ? null
-    : withdraw.unanswered
-      ? noAnswer
-      : withdraw.mutation.isError && closedTitle === null
-        ? stillStandsForPro(visit)
-        : null;
+  const closedTitle = closed?.of === visit ? closed.title : null;
+  const failure =
+    withdraw.mutation.isPending || sentWith !== visit
+      ? null
+      : withdraw.unanswered
+        ? noAnswer
+        : withdraw.mutation.isError && closedTitle === null
+          ? stillStandsForPro(visit)
+          : null;
   const notes = (
     <>
       {closedTitle ? <Note tone="bad">{closedTitle}</Note> : null}
@@ -94,7 +117,7 @@ export function ProVisit({
     const label = offer.withdraw_label ?? `I can make ${visit.scheduled_date.label} after all`;
     return (
       <>
-        <VisitTag visit={visit} />
+        <VisitTag visit={visit} fade={tagChanged} />
         <Text style={[styles.title, text]} role="heading">
           {offer.title}
         </Text>
@@ -113,7 +136,8 @@ export function ProVisit({
             disabled={!allowed || !online || withdraw.mutation.isPending}
             reason={blocked?.label}
             onPress={() => {
-              setClosedTitle(null);
+              setClosed(null);
+              setSentWith(visit);
               withdraw.send(offer.id);
             }}
           />
@@ -126,7 +150,7 @@ export function ProVisit({
   if (sentence) {
     head = (
       <>
-        <VisitTag visit={visit} />
+        <VisitTag visit={visit} fade={tagChanged} />
         <Text style={[styles.date, text]} role="heading">
           {visit.scheduled_date.label}
         </Text>
@@ -146,13 +170,13 @@ export function ProVisit({
         {justMoved && (
           <Text style={[styles.body, text]}>{`${customer?.first_name ?? ''} was told why.`}</Text>
         )}
-        <VisitTag visit={visit} />
+        <VisitTag visit={visit} fade={tagChanged} />
       </>
     );
   } else if (last?.by === 'customer') {
-    // Row 6 when the customer picked one of the pro's dates, row 4 when they moved it themselves.
-    // Drawn still, since the pro did not just make the change.
-    const verb = visit.proposal?.status === 'accepted' ? 'picked' : 'moved it to';
+    // Row 6 when the API says the customer picked one of the pro's dates, row 4 for any move of
+    // their own, even with the accepted offer still the latest. Drawn still: the pro did not move it.
+    const verb = last.picked_offer ? 'picked' : 'moved it to';
     head = (
       <>
         <MovedStitch from={last.from} to={last.to} play={false} />
@@ -160,16 +184,19 @@ export function ProVisit({
           {`${customer?.first_name ?? ''} ${verb} ${last.to.label}`}
         </Text>
         <Text style={[styles.body, text]}>{`${last.from.label} is off your list.`}</Text>
-        <VisitTag visit={visit} />
+        <VisitTag visit={visit} fade={tagChanged} />
       </>
     );
   } else {
+    // With nothing else to say, an offer that no longer waits says what it was, in the API's words:
+    // one past its deadline reads "You offered other days for …".
     head = (
       <>
         <Text style={[styles.date, text]} role="heading">
           {visit.scheduled_date.label}
         </Text>
-        <VisitTag visit={visit} />
+        {visit.proposal ? <Text style={[styles.body, text]}>{visit.proposal.title}</Text> : null}
+        <VisitTag visit={visit} fade={tagChanged} />
       </>
     );
   }

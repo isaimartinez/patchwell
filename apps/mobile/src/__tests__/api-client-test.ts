@@ -11,6 +11,7 @@ import {
   movedByPro,
   notification,
   problem,
+  offerLimit,
   proDays,
   proposal,
   proVisit,
@@ -164,14 +165,14 @@ it('asks for the pro’s days and the reasons to pick from, as the API sends the
   const { calls } = fakeApi({
     'GET /visits/v1/move-options': {
       status: 200,
-      body: { data: proDays(), meta: { reasons: reasons() } },
+      body: { data: proDays(), meta: { reasons: reasons(), offer: offerLimit() } },
     },
   });
 
   const result = await api.rescheduleOptions('v1');
 
   expect(calls[0]).toMatchObject({ method: 'GET', path: '/visits/v1/move-options' });
-  expect(result).toEqual({ options: proDays(), reasons: reasons() });
+  expect(result).toEqual({ options: proDays(), reasons: reasons(), offer: offerLimit() });
 });
 
 it('moves a visit for the pro with the reason and the note, and the customer’s move with neither', async () => {
