@@ -19,11 +19,12 @@ use RuntimeException;
  * Test only. Sends one HTTP request through the whole kernel (routes, middleware, policy,
  * controller) in a process of its own, so two of them can race on PostgreSQL (tests/Race).
  * Registered only by tests/Support/race.php, never by the app. It prints one JSON line: the
- * status, the `Idempotent-Replayed` header, a hash of the body, and when the request read and
- * wrote its idempotency key and ended its transaction, so a test can assert that two requests
- * overlapped. One process can touch a file once its key is inserted, and the other start only
- * when that file exists, so the order does not rest on how fast each process boots. The pauses,
- * the signal and the forced failure come from listeners: no production code waits for a test.
+ * status, the problem's `code` if it failed, the `Idempotent-Replayed` header, a hash of the body,
+ * and when the request read and wrote its idempotency key and ended its transaction, so a test
+ * can assert that two requests overlapped. One process can touch a file once its key is
+ * inserted, and the other start only when that file exists, so the order does not rest on how
+ * fast each process boots. The pauses, the signal and the forced failure come from listeners: no
+ * production code waits for a test.
  */
 final class RaceRequestCommand extends Command
 {
@@ -37,6 +38,7 @@ final class RaceRequestCommand extends Command
         {--start-when= : a file to wait for before sending the request}
         {--signal-after-key= : a file to create once the idempotency key is inserted}
         {--hold-before-commit=0 : seconds to wait, holding the transaction open, before the commit}
+        {--pause-after-first-write=0 : seconds to wait, holding its first row lock, after the first update of a visit or a day in the change}
         {--fail-after-change=0 : seconds to wait after the change, before failing with a 500}';
 
     /** @var array<string, float|null> */
@@ -55,6 +57,7 @@ final class RaceRequestCommand extends Command
     {
         $this->record();
         $this->holdBeforeCommit((float) $this->option('hold-before-commit'));
+        $this->pauseAfterFirstWrite((float) $this->option('pause-after-first-write'));
         $this->failAfterChange((float) $this->option('fail-after-change'));
         $this->signalAfterKey($this->option('signal-after-key'));
 
@@ -73,8 +76,11 @@ final class RaceRequestCommand extends Command
         $this->times['finished_at'] = microtime(true);
         $kernel->terminate($request, $response);
 
+        $body = json_decode((string) $response->getContent(), true);
+
         $this->line((string) json_encode([
             'status' => $response->getStatusCode(),
+            'code' => is_array($body) && is_string($body['code'] ?? null) ? $body['code'] : null,
             'replayed' => $response->headers->get('Idempotent-Replayed'),
             'body_sha' => hash('sha256', (string) $response->getContent()),
             ...$this->times,
@@ -119,6 +125,19 @@ final class RaceRequestCommand extends Command
                 $event->connection->select('select pg_sleep(?)', [$seconds]);
             }
             $this->times['committing_at'] = microtime(true);
+        });
+    }
+
+    /** Holds the first row the change locks, whichever table it is in, so another process can take the next one. */
+    private function pauseAfterFirstWrite(float $seconds): void
+    {
+        $paused = false;
+        DB::listen(function (QueryExecuted $query) use ($seconds, &$paused) {
+            if ($seconds <= 0 || $paused || ! preg_match('/^update "(visits|pro_days)"/i', $query->sql)) {
+                return;
+            }
+            $paused = true;
+            $query->connection->select('select pg_sleep(?)', [$seconds]);
         });
     }
 

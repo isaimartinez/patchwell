@@ -30,7 +30,7 @@ Two more choices were approved with them:
 **Metric.** Of the visits a pro tried to move, the share completed within 7 days of the original date.
 
 - Each visit counts once, however many attempts it had. Moves inside the window and proposals both count, whatever the answer. Counting only the visits that moved would hide the ones the handshake failed to save.
-- The original date is the one the visit had at the pro's first attempt. Accepting a pro's proposal does not change it (owner's decision, 2026-12-17, in #25).
+- The original date is the one the visit had at the pro's first attempt. Accepting a pro's proposal does not change it (owner's decision, 2026-12-17, in #25). A customer's own move before any attempt moves it too, since the visit has no attempt yet (#15).
 - Visits whose original date is less than 7 days ago are left out, since their result is not known yet.
 - The result is always shown split in two, moves inside the window and proposals, so easy moves cannot hide bad ones.
 
@@ -400,13 +400,31 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 
 `pro` and `customer` are `{ "name", "first_name" }`, so the app never splits a name. `last_move` is `null` or `{ "from": { "date", "label" }, "to": { "date", "label" }, "by": "customer" | "pro", "reason": { "code", "label" } | null, "note" | null, "at" }`. An accepted proposal sets it with `by: "customer"` and the proposal's reason and note.
 
-With a pending proposal in time, the customer gets `accept_proposal`, `decline_proposal` and `request_person`, `change_date` is blocked with `proposal_open` ("Answer Sam’s dates first"), and the notice is `answer_needed`: "Waiting for you" for the customer, "Waiting for Morgan" for the pro. After a decline the visit is `needs_pro`, its pro can no longer read it, the customer's notice is `looking_for_pro` ("You asked for another pro. Thursday, December 24 stays booked while we look for one."), and the customer's `change_date` is blocked with `looking_for_pro` ("We’re looking for another pro. You can change the date once one takes the visit."). A pending proposal past `expires_at` lists neither answer until #18 expires it.
+With a pending proposal in time, the customer gets `accept_proposal`, `decline_proposal` and `request_person`, `change_date` is blocked with `proposal_open` ("Answer Sam’s dates first"), and the notice is `answer_needed`: "Waiting for you" for the customer, "Waiting for Morgan" for the pro. After a decline the visit is `needs_pro`, its pro can no longer read it, the customer's notice is `looking_for_pro` ("You asked for another pro. Thursday, December 24 stays booked while we look for one."), and the customer's `change_date` is blocked with `looking_for_pro` ("We’re looking for another pro. You can change the date once one takes the visit."). A pending proposal past `expires_at` lists neither answer, nor `change_date`, until #18 expires it, so a move cannot leave its days held (#15).
 
 `POST /proposals/{proposal}/accept` takes `{ "option_id" }`, one of the proposal's own option ids; any other is 422 `validation_failed`. Accept and decline answer 200 with the visit. A closed or late proposal answers 409 `proposal_closed`, whose `title` is "These dates are closed, so nothing moved." and whose `visit` is the current visit. Reason labels: `weather` "Bad weather", `equipment` "Equipment problem", `health` "Health", `running_behind` "Running behind", `no_access` "Can’t get in", `other` "Other".
 
 `status_label` is the status in words: "Confirmed", "Looking for a pro", "Completed" or "Cancelled" (added in #12). `notice` is `null`, or `{ "code", "label" }` with the code `date_passed` (row 12, worked out from the date), `completed` or `cancelled` (row 13), so the app never compares dates. The customer's view has `pro`, the pro's view has `customer`. An action missing from both lists does not exist yet and is not shown.
 
 Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a proposal. The client sends back one it received and never builds a date.
+
+**Moving a visit (added in #15).** `GET /visits/{visit}/move-options` lists the days the customer can pick now, sorted by date:
+
+```jsonc
+{ "data": [
+  { "id": "pd_01kcq2aa1c", "date": "2026-12-26", "label": "Saturday, December 26",
+    "parts": { "weekday": "Sat", "day": "26", "month": "December" },
+    "inside_window": false }   // the day is inside the visit's current window
+] }
+```
+
+- With a proposal open, the list is only the proposal's dates, with their `po_` ids (rule 11).
+- Otherwise, when `change_date` is allowed, it is the pro's days with room, tomorrow or later in the property's zone, never the visit's date (rules 2 and 10). The list can be empty.
+- Otherwise the answer is 409 `visit_not_movable` with the visit.
+
+`POST /visits/{visit}/move` takes `{ "option_id" }`, one id from that list, and an `Idempotency-Key`. A `pd_` id moves the visit in one transaction: the new day is taken only if it still has room and the old day is released, in id order, then the version goes up (rule 12). Days before the visit is the order every change takes them in, so two changes never wait on each other in a circle. The window becomes that day, `last_move` is set with `by: "customer"` and no reason, and the answer is the moved visit. A `po_` id of the visit's proposal runs the same accept as `POST /proposals/{proposal}/accept`. A day that filled up, a `pd_` id while a proposal is open, or any id this visit was not offered is 409 `option_unavailable`; rule 11 is checked first, so it wins over every other reason. When "Change the date" is not allowed for any other reason (past the cutoff, no pro, a final state, the date passed, a late proposal waiting for #18, the flag off) both endpoints answer 409 `visit_not_movable`; the visit in the answer says which, through `blocked_actions` and `notice`. A move that loses the visit's version to another change is 409 `visit_changed`, and a `po_` id answers what accept answers, such as 409 `proposal_closed`.
+
+In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`. #17 opens them to the pro, with `reason` and `note` on the move. The assistant's confirm (#16) runs the same move with `via: "assistant"`. `change_date` is allowed in rows 1, 3, 4, 6, 9 and 10 when nothing else blocks it.
 
 | Fixed list | Values |
 | --- | --- |
@@ -434,7 +452,7 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 | 409 | `approval_required` | A pro tries to move outside the window without a proposal |
 | 409 | `option_unavailable` | The day filled up or is not valid for this visit |
 | 409 | `visit_changed` | The visit or its proposal changed after the draft was made, or during this request |
-| 409 | `visit_not_movable` | No pro, final state, or past the cutoff |
+| 409 | `visit_not_movable` | No pro, final state, past the cutoff, the date passed, a late proposal waiting for #18, or the change is switched off |
 | 409 | `draft_closed` | Draft confirmed, discarded or past its 15 minutes |
 | 405 | `method_not_allowed` | The path exists, the method does not |
 | 422 | `validation_failed` | Bad input |
@@ -655,7 +673,7 @@ The metric is one SQL query over this table, added in the last ticket. Demo numb
 
 ## 13. Rollout
 
-**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first. Each has a switch that turns it off for everyone at once.
+**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable` (`option_unavailable` while a proposal is open), while answering a proposal never checks it. Each has a switch that turns it off for everyone at once.
 
 | Step | Who | Move on when |
 | --- | --- | --- |

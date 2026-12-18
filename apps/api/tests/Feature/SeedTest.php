@@ -110,10 +110,32 @@ it('seeds one open proposal from Dana, made by the propose Action, with its two 
         ->and($proposal->options->map(fn ($option) => $option->proDay->date->toDateString())->sort()->values()->all())
         ->toBe(['2026-12-24', '2026-12-25']);
 
-    // Dana's days count her scheduled visits and the two held offers.
+    // Dana's days count her scheduled visits and the two held offers, and one day is full.
     expect(ProDay::query()->where('pro_id', $dana->id)->where('booked', '>', 0)->orderBy('date')->pluck('booked', 'date')->mapWithKeys(fn ($booked, $date) => [substr($date, 0, 10) => $booked])->all())
-        ->toBe(['2026-12-18' => 1, '2026-12-22' => 1, '2026-12-23' => 1, '2026-12-24' => 1, '2026-12-25' => 1]);
+        ->toBe(['2026-12-18' => 1, '2026-12-22' => 1, '2026-12-23' => 1, '2026-12-24' => 1, '2026-12-25' => 1, '2026-12-26' => 3]);
 
     expect(DB::table('analytics_events')->where('name', 'Reschedule Proposed')->orderBy('brand')->pluck('brand')->all())
         ->toBe(['patchwell', 'quillmoor']);
 });
+
+// #15 in each brand (#14): the customer's list holds only their brand's pro's days, one of them full.
+it('seeds one of the pro\'s days full, so the customer\'s list of days to move to skips it (row 1)', function (string $customer, string $pro) {
+    $worker = User::query()->where('email', $pro)->sole();
+    $full = ProDay::query()->where('pro_id', $worker->id)->where('date', '2026-12-26')->sole();
+    expect($full->booked)->toBe($full->capacity);
+
+    $person = User::query()->where('email', $customer)->sole();
+    Sanctum::actingAs($person);
+    $rowOne = Visit::query()->where('customer_id', $person->id)->where('scheduled_date', '2026-12-23')->sole();
+    $options = $this->getJson("/api/v1/visits/{$rowOne->id}/move-options")->assertOk()->json('data');
+
+    expect(array_column($options, 'date'))->toBe([
+        '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-24', '2026-12-25',
+        '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31',
+    ]);
+    $ids = array_map(fn (string $id) => substr($id, strlen(ProDay::PREFIX)), array_column($options, 'id'));
+    expect(ProDay::query()->whereIn('id', $ids)->distinct()->pluck('pro_id')->all())->toBe([$worker->id]);
+})->with([
+    'Patchwell' => ['morgan@patchwell.test', 'dana@patchwell.test'],
+    'Quillmoor' => ['rowan@quillmoor.test', 'avery@quillmoor.test'],
+]);

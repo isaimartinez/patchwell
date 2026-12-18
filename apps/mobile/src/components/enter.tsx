@@ -9,14 +9,16 @@ import { duration, easing, reducedFade, travel } from '@/theme/motion';
  * - rise: a card or list item arrives. Fades in and rises 8 px.
  * - drop: an error appears. Fades in and drops 4 px.
  * - fade: loaded content replaces the still blocks.
+ * - status: a new status label replaces the old one.
  */
-type Kind = 'rise' | 'drop' | 'fade';
+type Kind = 'rise' | 'drop' | 'fade' | 'status';
 
-const from: Record<Kind, number> = { rise: travel.rise, drop: -travel.drop, fade: 0 };
+const from: Record<Kind, number> = { rise: travel.rise, drop: -travel.drop, fade: 0, status: 0 };
 const timing = {
   rise: { duration: duration.enter, easing: easing.enter },
   drop: { duration: duration.state, easing: easing.enter },
   fade: { duration: duration.quick, easing: easing.standard },
+  status: { duration: duration.state, easing: easing.standard },
 } as const;
 
 /** Plays once, when it mounts. With reduced motion it only fades, with `reducedFade`. */

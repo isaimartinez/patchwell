@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\Role;
+use App\Features\CustomerMove;
 use App\Models\Property;
 use App\Models\RescheduleProposal;
 use App\Models\User;
 use App\Models\Visit;
 use App\Visits\VisitActions;
 use Carbon\CarbonImmutable;
+use Laravel\Pennant\Feature;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -14,7 +16,12 @@ uses(TestCase::class);
 // One place decides what each side can do (docs/system-design.md, section 4). "Now" is
 // Thursday, December 17, 2026 at 12:00 in Mexico City.
 
-function actionsFor(string $status, string $date, Role $role, ?string $proposal = null): array
+beforeEach(function () {
+    // No database here: Pennant keeps what it resolves in memory.
+    config(['pennant.default' => 'array']);
+});
+
+function actionsFor(string $status, string $date, Role $role, ?string $proposal = null, int $viewerId = 1): array
 {
     $visit = new Visit(['status' => $status, 'scheduled_date' => $date, 'window_start' => $date, 'window_end' => $date]);
     $visit->setRelation('property', new Property(['timezone' => 'America/Mexico_City']));
@@ -27,6 +34,7 @@ function actionsFor(string $status, string $date, Role $role, ?string $proposal 
         return $model;
     })());
     $viewer = new User(['role' => $role]);
+    $viewer->id = $viewerId;
 
     $actions = app(VisitActions::class)->for($visit, $viewer, CarbonImmutable::parse('2026-12-17 18:00:00', 'UTC'));
 
@@ -39,7 +47,8 @@ function actionsFor(string $status, string $date, Role $role, ?string $proposal 
 it('decides the actions for each row and side', function (string $status, string $date, Role $role, array $allowed, array $blocked, ?string $proposal = null) {
     expect(actionsFor($status, $date, $role, $proposal))->toBe([$allowed, $blocked]);
 })->with([
-    'row 1, customer' => ['scheduled', '2026-12-23', Role::Customer, ['request_person'], []],
+    'row 1, customer' => ['scheduled', '2026-12-23', Role::Customer, ['change_date', 'request_person'], []],
+    'row 1 two days before the cutoff, customer' => ['scheduled', '2026-12-21', Role::Customer, ['change_date', 'request_person'], []],
     'row 1, pro' => ['scheduled', '2026-12-23', Role::Pro, [], []],
     'row 2, customer' => ['scheduled', '2026-12-19', Role::Customer, ['request_person'], ['change_date:past_cutoff']],
     'row 2 on the day, customer' => ['scheduled', '2026-12-17', Role::Customer, ['request_person'], ['change_date:past_cutoff']],
@@ -54,7 +63,26 @@ it('decides the actions for each row and side', function (string $status, string
     'row 5 inside 48 hours, customer' => ['scheduled', '2026-12-19', Role::Customer, ['accept_proposal', 'decline_proposal', 'request_person'], ['change_date:proposal_open'], 'pending until 2026-12-18 18:00'],
     'row 5, pro' => ['scheduled', '2026-12-23', Role::Pro, [], [], 'pending until 2026-12-18 18:00'],
     'row 5 past its deadline, customer' => ['scheduled', '2026-12-23', Role::Customer, ['request_person'], [], 'pending until 2026-12-17 18:00'],
-    'row 6, customer' => ['scheduled', '2026-12-23', Role::Customer, ['request_person'], [], 'accepted until 2026-12-18 18:00'],
+    'row 6, customer' => ['scheduled', '2026-12-23', Role::Customer, ['change_date', 'request_person'], [], 'accepted until 2026-12-18 18:00'],
     'row 7, customer' => ['needs_pro', '2026-12-23', Role::Customer, ['request_person'], ['change_date:looking_for_pro'], 'declined until 2026-12-18 18:00'],
     'looking for a pro, customer' => ['needs_pro', '2026-12-23', Role::Customer, ['request_person'], ['change_date:looking_for_pro']],
 ]);
+
+it('lists change_date nowhere while customer-move is switched off for everyone', function (string $status, string $date, array $allowed, ?string $proposal = null) {
+    config(['patchwell.flags.customer_move' => false]);
+
+    expect(actionsFor($status, $date, Role::Customer, $proposal))->toBe([$allowed, []]);
+})->with([
+    'row 1' => ['scheduled', '2026-12-23', ['request_person']],
+    'row 2' => ['scheduled', '2026-12-19', ['request_person']],
+    'row 5' => ['scheduled', '2026-12-23', ['accept_proposal', 'decline_proposal', 'request_person'], 'pending until 2026-12-18 18:00'],
+    'row 7' => ['needs_pro', '2026-12-23', ['request_person'], 'declined until 2026-12-18 18:00'],
+]);
+
+it('decides customer-move by the customer', function () {
+    Feature::for(tap(new User, fn (User $user) => $user->id = 1))->deactivate(CustomerMove::class);
+
+    expect(actionsFor('scheduled', '2026-12-23', Role::Customer, viewerId: 1))->toBe([['request_person'], []])
+        ->and(actionsFor('scheduled', '2026-12-19', Role::Customer, viewerId: 1))->toBe([['request_person'], []])
+        ->and(actionsFor('scheduled', '2026-12-23', Role::Customer, viewerId: 2))->toBe([['change_date', 'request_person'], []]);
+});

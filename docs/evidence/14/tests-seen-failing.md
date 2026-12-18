@@ -115,3 +115,14 @@ After the last restore: `npx jest`, 207 passed.
 | SeedTest: seeds every sample person each app brand folder offers at sign-in (Pest) | with Jules's role in `brands/quillmoor/brand.json` changed to `customer` (confirmed with grep, then restored): `quillmoor: jules@quillmoor.test`, expected role `customer`, actual `pro`. It passes after the restore |
 
 Quillmoor itself needs no new test: the per-brand tests (schema, contrast, hue, wordmark) pick its folder up, and each of them was seen failing in part B.
+
+## Merging #15 into #14
+
+#15's seed test "seeds one of Dana's days full" failed on the merged code: it found two visits on Morgan's row 1 date, one in each brand. It now runs once per brand, and checks that the list of days holds only that brand's pro's days.
+
+| Break | Failure |
+| --- | --- |
+| The full day seeded only for Patchwell (`$brand === 'patchwell' &&` added in `DemoSeeder.php`, confirmed with grep) | the Quillmoor case: `0 is identical to 3` |
+| `MoveOptions` also lists the days of the pro three ids later, the other brand's pro (confirmed with grep) | the Patchwell case: the list of dates doubles |
+
+Both pass after the restore.

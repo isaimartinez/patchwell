@@ -28,4 +28,14 @@ final class VisitPolicy
 
         return $user->role === Role::Customer ? Response::allow() : Response::deny('Only the customer can ask for a person.');
     }
+
+    /** Change the date. The visit's pro gets 403 `wrong_role` until pro moves exist (#17). */
+    public function move(User $user, Visit $visit): Response
+    {
+        if ($this->view($user, $visit)->denied()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $visit->isCustomer($user) ? Response::allow() : Response::deny('Only the customer can change the date.');
+    }
 }
