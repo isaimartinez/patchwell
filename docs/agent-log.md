@@ -215,3 +215,9 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **What went wrong:** after merging #14, the assistant's instructions were changed to name the customer's brand, and the new comment above that line gave an example with the brand's name. The brand scan from #14 refuses any brand value in `apps/api/app`, comments included, and PR #37's repo checks failed.
 - **Why it was missed:** the branch was merged with a `main` that did not have the brand scan yet (#36 merged later), so the local gate did not run it. CI checks the pull request merged with the newest `main`.
 - **What changed:** the comment no longer names a brand, and the branch was merged with the newest `main`, whose local gate runs the scan. Lesson: fetch and merge `main` right before pushing a branch that touches what another ticket is changing at the same time.
+
+## 2026-12-18: #16, closed by the first of its three pull requests
+
+- **What went wrong:** PR #37 was the first of three pull requests for #16. Its body said the real eval run goes "in the last PR, which closes #16". GitHub reads "closes #16" as a closing keyword in any sentence, so merging #37 closed #16 early. The orchestrator reopened it. #13 had closed early the same way.
+- **Why it was missed:** the sentence described another pull request, and nobody read the body as GitHub does. "Part of #16" was there too, but a closing keyword anywhere in the body wins.
+- **What changed:** a pull request body writes "closes", "fixes" or "resolves" next to an issue number only when that pull request ends the ticket. Otherwise it says "the last PR ends the ticket". Proposed for the Lessons in `CLAUDE.md`, for the owner to decide.
