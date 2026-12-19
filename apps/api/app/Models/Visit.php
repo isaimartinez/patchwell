@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable $window_start
  * @property CarbonImmutable $window_end
  * @property CarbonImmutable|null $completed_at
- * @property array{from: string, to: string, by: string, reason: string|null, note: string|null, inside_window?: bool, at: string}|null $last_move
+ * @property array{from: string, to: string, by: string, reason: string|null, note: string|null, inside_window?: bool, picked_offer?: bool, at: string}|null $last_move
  * @property CarbonImmutable|null $pro_tried_at when the pro first moved the visit or offered dates (#17)
  * @property int $version
  * @property string $brand the customer's, and the pro's: the database refuses any other (#14)

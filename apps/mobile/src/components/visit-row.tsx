@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Role, Visit } from '@/api/types';
+import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-card';
 import { Tag, type Tone } from '@/components/screen-state';
 import { border, colors, radius, space, type } from '@/theme/tokens';
@@ -15,7 +16,7 @@ const noticeTone: Record<NonNullable<Visit['notice']>['code'], Tone> = {
 };
 
 /** Notices written as a full sentence. They sit under the status tag instead of replacing it. */
-const sentenceNotices: ReadonlySet<string> = new Set(['looking_for_pro']);
+const sentenceNotices: ReadonlySet<string> = new Set(['looking_for_pro', 'pro_kept_date']);
 
 /** The notice to show as a sentence under the tag, if the API sent one. */
 export function noticeSentence(visit: Visit): string | null {
@@ -31,11 +32,25 @@ const statusTone: Record<Visit['status'], Tone> = {
 };
 
 /** A short notice the API wrote wins; otherwise the API's status label. */
-export function VisitTag({ visit }: { visit: Visit }) {
+export function tagOf(visit: Visit): { tone: Tone; label: string } {
   if (visit.notice && !noticeSentence(visit)) {
-    return <Tag tone={noticeTone[visit.notice.code]} label={visit.notice.label} />;
+    return { tone: noticeTone[visit.notice.code], label: visit.notice.label };
   }
-  return <Tag tone={statusTone[visit.status]} label={visit.status_label} />;
+  return { tone: statusTone[visit.status], label: visit.status_label };
+}
+
+/**
+ * The visit's tag. With `fade`, it is a status that changed on screen: each new label fades in
+ * ("status" in docs/design/identity.md); without it, the tag is drawn still.
+ */
+export function VisitTag({ visit, fade }: { visit: Visit; fade?: boolean }) {
+  const { tone, label } = tagOf(visit);
+  if (fade === undefined) return <Tag tone={tone} label={label} />;
+  return (
+    <Enter kind="status" still={!fade} key={label} testID="visit-tag" style={styles.tag}>
+      <Tag tone={tone} label={label} />
+    </Enter>
+  );
 }
 
 /** Who else is on the visit, as the API named them. */
@@ -85,6 +100,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   pressed: { backgroundColor: colors.primarySoft },
+  // The fade wraps the tag, and keeps it as wide as its label.
+  tag: { alignSelf: 'flex-start' },
   text: { flex: 1, gap: space.xs },
   date: { ...type.heading, color: colors.text },
   service: { ...type.bodyStrong, color: colors.text },

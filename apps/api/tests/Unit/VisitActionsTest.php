@@ -176,6 +176,7 @@ function proActionSet(
     string $now = '2026-12-17 18:00:00',
     int $viewerId = 2,
     bool $rulesOnly = false,
+    int $windowDays = 2,
 ): ActionSet {
     $flags += ['pro_move' => true, 'handshake' => true, 'pro_move_switch' => true, 'handshake_switch' => true];
     config([
@@ -190,7 +191,8 @@ function proActionSet(
     Feature::getDriver()->set('pro-move', $pro, $flags['pro_move']);
     Feature::getDriver()->set('reschedule-handshake', $pro, $flags['handshake']);
 
-    $visit = new Visit(['status' => $status, 'scheduled_date' => $date, 'window_start' => $date, 'window_end' => $date]);
+    $windowEnd = CarbonImmutable::parse($date)->addDays($windowDays - 1)->toDateString();
+    $visit = new Visit(['status' => $status, 'scheduled_date' => $date, 'window_start' => $date, 'window_end' => $windowEnd]);
     $visit->forceFill(['customer_id' => 1, 'pro_id' => $status === 'needs_pro' ? null : 2]);
     $visit->setRelation('customer', $customer);
     $visit->setRelation('pro', $status === 'needs_pro' ? null : $pro);
@@ -239,6 +241,19 @@ it('decides the pro\'s actions for each row', function (string $status, string $
     'row 13 completed' => ['completed', '2026-12-10', [], []],
     'row 13 cancelled' => ['cancelled', '2026-12-23', [], []],
     'looking for a pro' => ['needs_pro', '2026-12-23', [], []],
+]);
+
+it('gives no "move inside the window" in a window of one day, where every move needs a proposal (design, section 4)', function (?string $proposal, int $proposals, array $flags, string $now, array $allowed, array $blocked, ?string $label = null) {
+    $actions = proActionSet('scheduled', '2026-12-23', $proposal, $proposals, $flags, $now, windowDays: 1);
+
+    expect(proActionsFor('scheduled', '2026-12-23', $proposal, $proposals, $flags, $now, windowDays: 1))->toBe([$allowed, $blocked])
+        ->and($label === null ? null : $actions->blocked[0]->label)->toBe($label);
+})->with([
+    'row 1' => [null, 0, [], '2026-12-17 18:00:00', ['propose_dates'], []],
+    'row 1 with the handshake off: nothing to do' => [null, 0, ['handshake' => false], '2026-12-17 18:00:00', [], []],
+    'row 5' => ['pending until 2026-12-18 18:00', 1, [], '2026-12-17 18:00:00', ['withdraw_proposal'], ['propose_dates:proposal_open']],
+    'past the cutoff' => [null, 0, [], '2026-12-23 18:00:00', [], ['propose_dates:past_cutoff']],
+    'row 11, with nothing left but support' => ['withdrawn until 2026-12-18 18:00', 2, [], '2026-12-17 18:00:00', [], ['propose_dates:proposal_limit_reached'], 'You’ve offered dates twice for this visit.'],
 ]);
 
 it('closes the pro\'s changes at 12:00 on the visit day, in the property\'s zone (rule 8)', function (string $now, array $allowed, array $blocked) {

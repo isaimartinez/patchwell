@@ -194,7 +194,7 @@ it('marks a day that filled up "Taken", keeps the list and the visit, and lets t
   const now = movable({ status_label: 'Still confirmed' });
   const { calls } = await openPicker({
     move: [
-      conflict('option_unavailable', 'That day is no longer open.', now),
+      conflict('option_unavailable', 'That day is not available.', now),
       ok(movedFromPicker()),
     ],
   });
@@ -228,7 +228,7 @@ it('marks a day that filled up "Taken", keeps the list and the visit, and lets t
 
 it('when Dana proposed dates meanwhile, says so with the API’s reason instead of a taken day', async () => {
   await openPicker({
-    move: conflict('option_unavailable', 'That day is no longer open.', openProposal()),
+    move: conflict('option_unavailable', 'That day is not available.', openProposal()),
   });
   await screen.findByText(intro);
 
@@ -244,7 +244,11 @@ it('when Dana proposed dates meanwhile, says so with the API’s reason instead 
 
 it('when the visit can no longer move, says why with the API’s reason and offers the way back', async () => {
   await openPicker({
-    options: conflict('visit_not_movable', 'This visit can’t be moved now.', closedForChanges()),
+    options: conflict(
+      'visit_not_movable',
+      'This visit can no longer be changed.',
+      closedForChanges(),
+    ),
   });
 
   expect(await screen.findByText(pastCutoff)).toBeOnTheScreen();
@@ -261,14 +265,14 @@ it('when the visit can no longer move, says why with the API’s reason and offe
 it('when the move finds the visit closed, takes the chips away and shows the title it sent', async () => {
   const now = movable({ allowed_actions: ['request_person'] });
   await openPicker({
-    move: conflict('visit_not_movable', 'This visit can’t be moved now.', now),
+    move: conflict('visit_not_movable', 'This visit can no longer be changed.', now),
   });
   await screen.findByText(intro);
 
   await pick('Saturday, January 16');
   await fireEvent.press(move());
 
-  expect(await screen.findByText('This visit can’t be moved now.')).toBeOnTheScreen();
+  expect(await screen.findByText('This visit can no longer be changed.')).toBeOnTheScreen();
   expect(screen.queryByRole('radio')).toBeNull();
   expect(screen.getByRole('button', { name: 'Back to the visit' })).toBeEnabled();
   expect(queryClient.getQueryData(['visit', 'v1'])).toEqual(now);
@@ -277,14 +281,20 @@ it('when the move finds the visit closed, takes the chips away and shows the tit
 
 it('after any other 409, shows its title, clears the pick and loads the days again', async () => {
   const { calls } = await openPicker({
-    move: conflict('visit_changed', 'This visit changed, so nothing moved.', movable()),
+    move: conflict(
+      'visit_changed',
+      'This visit changed while you were saving, so nothing moved.',
+      movable(),
+    ),
   });
   await screen.findByText(intro);
 
   await pick('Saturday, January 16');
   await fireEvent.press(move());
 
-  expect(await screen.findByText('This visit changed, so nothing moved.')).toBeOnTheScreen();
+  expect(
+    await screen.findByText('This visit changed while you were saving, so nothing moved.'),
+  ).toBeOnTheScreen();
   expect(move()).toHaveAccessibleName('Pick a date first');
   await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
   expect(screen.queryByText(taken)).toBeNull();
@@ -416,10 +426,10 @@ it('says a visit that is not theirs is not available, with no retry that cannot 
 
 it('tells a pro who opens the picker from a link what the API says, and the way back', async () => {
   await openLink({
-    options: problem(403, 'wrong_role', 'Only the customer can change the date.'),
+    options: problem(403, 'wrong_role', 'This is not available to you.'),
   });
 
-  expect(await screen.findByText('Only the customer can change the date.')).toBeOnTheScreen();
+  expect(await screen.findByText('This is not available to you.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to the visit' }));
   expect(screen).toHavePathname('/visits/v1');

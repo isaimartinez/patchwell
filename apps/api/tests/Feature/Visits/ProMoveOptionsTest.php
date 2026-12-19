@@ -59,6 +59,16 @@ it('answers with the fixed list of reasons, in order, and which need a note, for
     ]);
 })->with(['pro', 'customer']);
 
+it('says how many days one offer can hold, from the same setting the offer is checked against', function (int $max, string $hint) {
+    config(['patchwell.proposal.max_options' => $max]);
+    Sanctum::actingAs($this->scene->pro);
+
+    ($this->list)()->assertOk()->assertJsonPath('meta.offer', ['max' => $max, 'hint' => $hint]);
+})->with([
+    'as shipped' => [3, 'Offer up to three. Morgan picks one.'],
+    'two' => [2, 'Offer up to two. Morgan picks one.'],
+]);
+
 it('lists only the days inside the window once the pro used two proposals (row 11)', function () {
     $this->scene->twoWithdrawn();
 

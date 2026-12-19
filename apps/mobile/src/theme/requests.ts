@@ -8,7 +8,7 @@ export const poll = { proposal: 15_000 } as const;
 export const assistant = { messageLength: 500 } as const;
 
 /**
- * Characters in the pro's note with a move or an offer: the API's limit (#17). The API still checks
- * it and answers 422 with the field's message.
+ * The API's limit on the note with the pro's move or offer (#17), in characters. The API still checks
+ * it and answers 422 with the field's message. How many days one offer holds comes from `meta.offer`.
  */
 export const reschedule = { noteLength: 280 } as const;

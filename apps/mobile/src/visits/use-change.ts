@@ -11,6 +11,11 @@ export function stillStands(visit: Visit) {
   return `We couldn’t save that. Your ${visit.scheduled_date.label} visit still stands. Try again, or ask for a person.`;
 }
 
+/** The same for the pro, who has no "Ask for a person" to point to. */
+export function stillStandsForPro(visit: Visit) {
+  return `We couldn’t save that. Your ${visit.scheduled_date.label} visit still stands. Try again.`;
+}
+
 /** A day that filled up before the move reached it. The visit still stands. */
 export function takenSentence(label: string, visit: Visit) {
   return `${label} was just taken. Your ${visit.scheduled_date.label} visit still stands, so pick another when you’re ready.`;
