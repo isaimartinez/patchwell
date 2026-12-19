@@ -11,6 +11,7 @@ const noticeTone: Record<NonNullable<Visit['notice']>['code'], Tone> = {
   cancelled: 'off',
   answer_needed: 'wait',
   looking_for_pro: 'wait',
+  pro_kept_date: 'ok',
 };
 
 /** Notices written as a full sentence. They sit under the status tag instead of replacing it. */

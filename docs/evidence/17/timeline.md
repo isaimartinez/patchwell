@@ -13,3 +13,8 @@
 | verify-api, PR B (on 779dce0, then a recheck of the fixes on 5ddefa4) | 2026-12-18T22:49:39Z | 2026-12-18T22:58:39Z | 9 | done |
 | review, PR B, and its fixes | 2026-12-18T22:49:00Z | 2026-12-18T23:01:01Z | 12 | done |
 | gate, PR B (first run red: no `node_modules` in the worktree; installed, then green) | 2026-12-18T23:01:07Z | 2026-12-18T23:03:21Z | 2 | done: GATE GREEN |
+| implement, PR D (app; ran in parallel from the commit of PR C, after a blocked first attempt in a worktree the subagent could not write to) | 2026-12-18T22:49:20Z | 2026-12-18T23:03:55Z | 14 | done |
+| review, PR C (in parallel with PR B's) | 2026-12-18T22:49:20Z | 2026-12-18T23:03:49Z | 14 | done; the picker's fixes landed on PR D |
+| verify-ui, PR C (start and end from the plan commit and the subagent's run time of 7 minutes 1 second) | 2026-12-18T23:05:29Z | 2026-12-18T23:12:30Z | 7 | done |
+| review fixes of PR C, on PR D | 2026-12-18T23:05:29Z | 2026-12-18T23:13:12Z | 7 | done |
+| gate, PR C | 2026-12-18T23:13:58Z | 2026-12-18T23:15:04Z | 1 | done: GATE GREEN |

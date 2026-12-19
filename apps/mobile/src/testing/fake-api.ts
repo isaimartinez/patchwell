@@ -3,7 +3,9 @@ import type {
   ChangeDraft,
   Conversation,
   MoveOption,
+  Notification,
   Proposal,
+  RescheduleReason,
   Role,
   User,
   Visit,
@@ -157,6 +159,7 @@ export function movedByCustomer(): Visit {
       by: 'customer',
       reason: { code: 'equipment', label: 'Equipment problem' },
       note: 'Mower is in the shop until Saturday.',
+      inside_window: false,
       at: '2027-01-11T18:00:00Z',
     },
     // Changing the date is #15, so the API lists only what exists.
@@ -245,6 +248,7 @@ export function movedFromPicker(role: Role = 'customer'): Visit {
         by: 'customer',
         reason: null,
         note: null,
+        inside_window: false,
         at: '2027-01-10T18:00:00Z',
       },
       allowed_actions: role === 'customer' ? ['change_date', 'request_person'] : [],
@@ -295,4 +299,72 @@ export function chatMessage(
 /** What `GET /visits/v1/assistant/messages` answers: nothing written yet, unless overridden. */
 export function conversation(overrides: Partial<Conversation> = {}): Conversation {
   return { messages: [], draft: null, handed_off: false, ...overrides };
+}
+
+/** Row 1 for Dana, with both of the pro's ways to change the date open (#17). */
+export function proVisit(overrides: Partial<Visit> = {}): Visit {
+  return visit({ allowed_actions: ['move_inside_window', 'propose_dates'], ...overrides }, 'pro');
+}
+
+/** The fixed reasons, as `meta.reasons` of the pro's move-options sends them. */
+export function reasons(): RescheduleReason[] {
+  return [
+    { code: 'weather', label: 'Bad weather', note_required: false },
+    { code: 'equipment', label: 'Equipment problem', note_required: false },
+    { code: 'health', label: 'Health', note_required: false },
+    { code: 'running_behind', label: 'Running behind', note_required: false },
+    { code: 'no_access', label: 'Can’t get in', note_required: false },
+    { code: 'other', label: 'Other', note_required: true },
+  ];
+}
+
+/** Dana's days with room: Friday inside Morgan's window (Jan 14 to 15), then two outside it. */
+export function proDays(): MoveOption[] {
+  const day = (n: string, weekday: string, label: string, inside: boolean): MoveOption => ({
+    id: `pd_${n}`,
+    date: `2027-01-${n}`,
+    label,
+    parts: { weekday, day: n, month: 'January' },
+    inside_window: inside,
+  });
+  return [
+    day('15', 'Fri', 'Friday, January 15', true),
+    day('16', 'Sat', 'Saturday, January 16', false),
+    day('18', 'Mon', 'Monday, January 18', false),
+  ];
+}
+
+/** Row 3: Dana moved it inside the window to Friday, January 15, for the weather. */
+export function movedByPro(role: Role = 'customer', overrides: Partial<Visit> = {}): Visit {
+  return visit(
+    {
+      scheduled_date: { date: '2027-01-15', label: 'Friday, January 15' },
+      last_move: {
+        from: { date: '2027-01-14', label: 'Thursday, January 14' },
+        to: { date: '2027-01-15', label: 'Friday, January 15' },
+        by: 'pro',
+        reason: { code: 'weather', label: 'Bad weather' },
+        note: 'Heavy rain all Thursday.',
+        inside_window: true,
+        at: '2027-01-11T18:00:00Z',
+      },
+      allowed_actions:
+        role === 'customer' ? ['change_date', 'request_person'] : ['move_inside_window'],
+      ...overrides,
+    },
+    role,
+  );
+}
+
+/** A notice as `GET /notifications` sends it. */
+export function notification(overrides: Partial<Notification> = {}): Notification {
+  return {
+    id: 'n1',
+    code: 'moved_by_pro',
+    title: 'Dana moved your visit to Friday, January 15',
+    body: 'Bad weather. Friday, January 15 is still inside your window.',
+    visit_id: 'v1',
+    created_at: '2027-01-11T18:00:00Z',
+    ...overrides,
+  };
 }
