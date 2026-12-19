@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Enums\Role;
+use App\Features\ProMove;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Auth\Access\Response;
+use Laravel\Pennant\Feature;
 
 /**
  * Only the visit's customer and its current pro can see it. To anyone else it does not exist,
@@ -42,13 +44,18 @@ final class VisitPolicy
         return $user->role === Role::Customer ? Response::allow() : Response::deny('Only the customer can write to the assistant.');
     }
 
-    /** Change the date. The visit's pro gets 403 `wrong_role` until pro moves exist (#17). */
+    /**
+     * Change the date: the customer, and the visit's pro while the pro has `pro-move` (#17). With
+     * it off, the pro gets 403 `wrong_role`, as in #15.
+     */
     public function move(User $user, Visit $visit): Response
     {
         if ($this->view($user, $visit)->denied()) {
             return Response::denyAsNotFound();
         }
 
-        return $visit->isCustomer($user) ? Response::allow() : Response::deny('Only the customer can change the date.');
+        return $visit->isCustomer($user) || ($visit->isPro($user) && Feature::for($user)->active(ProMove::class))
+            ? Response::allow()
+            : Response::deny('Only the customer can change the date.');
     }
 }
