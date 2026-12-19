@@ -13,14 +13,55 @@ export type VisitStatus = 'scheduled' | 'needs_pro' | 'completed' | 'cancelled';
  * the person reading it.
  */
 export type Notice = {
-  code: 'date_passed' | 'completed' | 'cancelled' | 'answer_needed' | 'looking_for_pro';
+  code:
+    | 'date_passed'
+    | 'completed'
+    | 'cancelled'
+    | 'answer_needed'
+    | 'looking_for_pro'
+    /** Row 9: the pro withdrew the dates they offered and kept the date (#17). */
+    | 'pro_kept_date';
   label: string;
 };
+
+/**
+ * What a visit can do now, in `allowed_actions` and `blocked_actions`. The pro's three are #17's:
+ * move inside the customer's window, offer other dates, and take the offer back.
+ */
+export type VisitActionName =
+  | 'change_date'
+  | 'accept_proposal'
+  | 'decline_proposal'
+  | 'message_assistant'
+  | 'request_person'
+  | 'move_inside_window'
+  | 'propose_dates'
+  | 'withdraw_proposal';
 
 /** A date as the API sends it: the day, and the words to show for it. */
 export type DateLabel = { date: string; label: string };
 
 export type Reason = { code: string; label: string };
+
+/**
+ * Why the pro can't make it: one of the fixed list, sent in `meta.reasons` of the pro's
+ * move-options with the words to show. The app types none of the labels, and the API says which
+ * reasons need a note.
+ */
+export type RescheduleReason = Reason & { note_required: boolean };
+
+/** The days a pro can move to or offer, and the reasons to pick from (#17). */
+/** How many days one offer holds, and the sentence that says so, from the setting the API checks. */
+export type OfferLimit = { max: number; hint: string };
+
+export type RescheduleOptions = {
+  options: MoveOption[];
+  reasons: RescheduleReason[];
+  offer: OfferLimit;
+};
+
+/** What the pro says with a move or an offer. A note is required only when the API says so. */
+export type RescheduleWhy = { reason: string; note: string | null };
 
 export type ProposalStatus = 'pending' | 'accepted' | 'declined' | 'expired' | 'withdrawn';
 
@@ -56,6 +97,11 @@ export type Proposal = {
   expires_label: string;
   no_answer_label: string;
   decline_label: string;
+  /**
+   * The pro's "I can make … after all" (#17); null for the customer. Only the button's words: the
+   * button shows while `withdraw_proposal` is allowed, whatever this holds.
+   */
+  withdraw_label: string | null;
   options: ProposalOption[];
 };
 
@@ -66,10 +112,32 @@ export type LastMove = {
   by: 'customer' | 'pro';
   reason: Reason | null;
   note: string | null;
+  /** The new date is inside the customer's window, as the server computed it (#17). */
+  inside_window: boolean;
+  /**
+   * True only when the customer picked one of the pro's dates (#17). A later move of their own reads
+   * false while the accepted proposal is still the latest.
+   */
+  picked_offer: boolean;
   at: string;
 };
 
 export type BlockedAction = { action: string; code: string; label: string };
+
+/** A stored notice for the signed-in person (#17). Title and body are the server's words. */
+export type Notification = {
+  id: string;
+  code:
+    'dates_offered' | 'moved_by_pro' | 'pro_kept_date' | 'customer_picked' | 'customer_declined';
+  title: string;
+  body: string;
+  /**
+   * Always sent, even when the visit is no longer the reader's (a pro who left it): opening it then
+   * answers 404, so a notice is read where it is, not followed.
+   */
+  visit_id: string;
+  created_at: string;
+};
 
 export type Visit = {
   id: string | number;
@@ -136,13 +204,19 @@ export type AssistantReply = {
   handed_off: boolean;
 };
 
+/** `POST /visits/{visit}/proposals`: one to three days outside the window, with the reason (#17). */
+export type ProposeDatesBody = RescheduleWhy & { option_ids: string[] };
+
+/** A 422's messages by field, as Laravel writes them: `{ "note": ["…"] }`. */
+export type FieldErrors = Partial<Record<string, string[]>>;
+
 /** application/problem+json */
 export type Problem = {
   type?: string;
   title?: string;
   status?: number;
   code?: string;
-  errors?: Record<string, string[]>;
+  errors?: FieldErrors;
   /** A 409 includes the visit as it is now. */
   visit?: Visit;
 };

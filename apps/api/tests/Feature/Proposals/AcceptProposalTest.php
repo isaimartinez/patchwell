@@ -53,6 +53,8 @@ it('moves the visit to the picked day, makes that day the window and answers wit
             'by' => 'customer',
             'reason' => ['code' => 'equipment', 'label' => 'Equipment problem'],
             'note' => 'Mower is in the shop until Saturday.',
+            'inside_window' => false,
+            'picked_offer' => true,
             'at' => '2026-12-17T18:00:00Z',
         ])
         ->assertJsonPath('data.proposal.status', 'accepted')
@@ -94,11 +96,12 @@ it('turns the hold on the picked day into the booking and releases the old day a
 
 it('writes Reschedule Accepted and Visit Moved with the customer\'s brand', function () {
     $scene = ProposalScene::make(brand: 'test_brand');
-    $proposal = $scene->propose(['2026-12-25', '2026-12-28']);
+    // Offered days are outside the window (rule 4; #17 refuses a day inside it).
+    $proposal = $scene->propose(['2026-12-26', '2026-12-28']);
     Sanctum::actingAs($scene->customer);
     $this->travel(90)->minutes();
 
-    ($this->accept)(['option_id' => ProposalScene::option($proposal, '2026-12-25')], proposal: $proposal->id)->assertOk();
+    ($this->accept)(['option_id' => ProposalScene::option($proposal, '2026-12-26')], proposal: $proposal->id)->assertOk();
 
     $events = DB::table('analytics_events')->where('name', '!=', 'Reschedule Proposed')->orderBy('id')->get();
     expect($events->pluck('name')->all())->toBe(['Reschedule Accepted', 'Visit Moved'])
@@ -106,7 +109,7 @@ it('writes Reschedule Accepted and Visit Moved with the customer\'s brand', func
         ->and($events->pluck('brand')->unique()->all())->toBe(['test_brand'])
         ->and(json_decode($events[0]->properties, true))->toBe([
             'visit_id' => $scene->visit->id,
-            'new_date' => '2026-12-25',
+            'new_date' => '2026-12-26',
             'minutes_to_answer' => 90,
             'via' => 'buttons',
         ])
@@ -114,9 +117,9 @@ it('writes Reschedule Accepted and Visit Moved with the customer\'s brand', func
             'visit_id' => $scene->visit->id,
             'original_date' => '2026-12-24',
             'from' => '2026-12-24',
-            'to' => '2026-12-25',
+            'to' => '2026-12-26',
             'initiated_by' => 'customer',
-            'inside_window' => true,
+            'inside_window' => false,
             'reason' => 'equipment',
             'via' => 'buttons',
         ]);

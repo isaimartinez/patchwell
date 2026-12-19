@@ -22,7 +22,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable $window_start
  * @property CarbonImmutable $window_end
  * @property CarbonImmutable|null $completed_at
- * @property array{from: string, to: string, by: string, reason: string|null, note: string|null, at: string}|null $last_move
+ * @property array{from: string, to: string, by: string, reason: string|null, note: string|null, inside_window?: bool, picked_offer?: bool, at: string}|null $last_move
+ * @property CarbonImmutable|null $pro_tried_at when the pro first moved the visit or offered dates (#17)
  * @property int $version
  * @property string $brand the customer's, and the pro's: the database refuses any other (#14)
  */
@@ -55,6 +56,7 @@ class Visit extends Model
             'last_move' => 'array',
             'version' => 'integer',
             'completed_at' => 'immutable_datetime',
+            'pro_tried_at' => 'immutable_datetime',
         ];
     }
 
@@ -85,6 +87,17 @@ class Visit extends Model
     public function proposal(): HasOne
     {
         return $this->hasOne(RescheduleProposal::class)->latestOfMany();
+    }
+
+    /**
+     * Every proposal on the visit, whatever its status and pro: the limit of two per pro counts
+     * withdrawn ones too (rule 9).
+     *
+     * @return HasMany<RescheduleProposal, $this>
+     */
+    public function proposals(): HasMany
+    {
+        return $this->hasMany(RescheduleProposal::class);
     }
 
     /** @return HasMany<ChangeDraft, $this> */

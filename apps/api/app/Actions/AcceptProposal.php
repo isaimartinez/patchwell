@@ -14,6 +14,7 @@ use App\Models\ProposalOption;
 use App\Models\RescheduleProposal;
 use App\Models\User;
 use App\Models\Visit;
+use App\Notifications\VisitNotice;
 use App\Visits\ProDays;
 use App\Visits\VisitVersion;
 use Carbon\CarbonImmutable;
@@ -24,7 +25,7 @@ use InvalidArgumentException;
  * The customer picks one of the pro's dates (row 6, rules 1, 11 and 12). In one transaction: the
  * proposal closes if it is still pending and in time, the visit moves at its version and its
  * window becomes that day, the hold on that day becomes the booking, and the old day and the
- * other held days are released. On a deadlock it is tried again
+ * other held days are released, and the pro is told after the commit. On a deadlock it is tried again
  * up to `transaction_attempts` times: here when the Action runs on its own (the race tests), and
  * over HTTP by the Idempotency middleware, whose transaction this one is nested in.
  */
@@ -45,7 +46,7 @@ final class AcceptProposal
 
         return DB::transaction(function () use ($proposal, $option, $customer, $via, $expectedVersion) {
             $now = CarbonImmutable::now();
-            $proposal = RescheduleProposal::query()->with('options')->findOrFail($proposal->id);
+            $proposal = RescheduleProposal::query()->with(['options', 'pro'])->findOrFail($proposal->id);
             $visit = Visit::query()->findOrFail($proposal->visit_id);
 
             if ($expectedVersion !== null && $visit->version !== $expectedVersion) {
@@ -79,6 +80,8 @@ final class AcceptProposal
                     'by' => 'customer',
                     'reason' => $proposal->reason->value,
                     'note' => $proposal->note,
+                    'inside_window' => $to->betweenIncluded($visit->window_start, $visit->window_end),
+                    'picked_offer' => true,
                     'at' => $now->toIso8601ZuluString(),
                 ]),
             ])) {
@@ -107,6 +110,9 @@ final class AcceptProposal
                 'reason' => $proposal->reason->value,
                 'via' => $via,
             ]);
+
+            // Queued once the transaction commits, so a rollback tells nobody (row 6).
+            $proposal->pro->notify(VisitNotice::customerPicked($visit, $customer, $to, $from));
 
             return $visit->fresh(VisitResource::WITH) ?? $visit;
         }, config()->integer('patchwell.transaction_attempts'));

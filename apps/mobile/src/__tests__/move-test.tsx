@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { onlineManager } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { ScrollView } from 'react-native';
 
 import type { Visit } from '@/api/types';
 import { queryClient } from '@/query';
@@ -48,10 +49,14 @@ const couldNotSave =
   'We couldn’t save that. Your Thursday, January 14 visit still stands. Try again, or ask for a person.';
 const noAnswer = 'We didn’t hear back. Try again to make sure it went through.';
 
+// Jest draws no layout, so bringing the button into view is checked as the call that scrolls there.
+const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+
 beforeEach(() => {
   mockReducedMotion = false;
   jest.mocked(Haptics.notificationAsync).mockClear();
   jest.mocked(Haptics.selectionAsync).mockClear();
+  scrollToEnd.mockClear();
 });
 
 type Routes = { now?: Visit; options?: Reply | Reply[]; move?: Reply | Reply[] };
@@ -194,7 +199,7 @@ it('marks a day that filled up "Taken", keeps the list and the visit, and lets t
   const now = movable({ status_label: 'Still confirmed' });
   const { calls } = await openPicker({
     move: [
-      conflict('option_unavailable', 'That day is no longer open.', now),
+      conflict('option_unavailable', 'That day is not available.', now),
       ok(movedFromPicker()),
     ],
   });
@@ -226,9 +231,46 @@ it('marks a day that filled up "Taken", keeps the list and the visit, and lets t
   expect(keys(calls)[1]).not.toBe(keys(calls)[0]);
 });
 
+it('after a taken day, says so right above the button the customer just tapped', async () => {
+  await openPicker({
+    move: conflict('option_unavailable', 'That day is no longer open.', movable()),
+  });
+  await screen.findByText(intro);
+
+  await pick('Saturday, January 16');
+  expect(scrollToEnd).not.toHaveBeenCalled();
+  await fireEvent.press(move());
+
+  await screen.findByText(taken);
+  const footer = within(screen.getByTestId('move-footer'));
+  expect(footer.getByText(taken)).toBeOnTheScreen();
+  expect(footer.getByRole('button', { name: 'Pick a date first' })).toBeOnTheScreen();
+  // At the bottom of a long list the sentence would push the button out of view.
+  expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+});
+
+it('with reduced motion, the sentence above the button only fades in', async () => {
+  mockReducedMotion = true;
+  await openPicker({
+    move: conflict('option_unavailable', 'That day is no longer open.', movable()),
+  });
+  await screen.findByText(intro);
+
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+
+  await screen.findByText(taken);
+  // The note's own motion wraps it: the view right above the note that holds the sentence.
+  const sentence = within(screen.getByTestId('move-footer')).getByText(taken);
+  expect(sentence.parent?.parent).toHaveStyle({ opacity: 0, transform: [{ translateY: 0 }] });
+  // The button comes into view at once, without a scroll to watch.
+  expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
+  expect(scrollToEnd).not.toHaveBeenCalledWith({ animated: true });
+});
+
 it('when Dana proposed dates meanwhile, says so with the API’s reason instead of a taken day', async () => {
   await openPicker({
-    move: conflict('option_unavailable', 'That day is no longer open.', openProposal()),
+    move: conflict('option_unavailable', 'That day is not available.', openProposal()),
   });
   await screen.findByText(intro);
 
@@ -244,7 +286,11 @@ it('when Dana proposed dates meanwhile, says so with the API’s reason instead 
 
 it('when the visit can no longer move, says why with the API’s reason and offers the way back', async () => {
   await openPicker({
-    options: conflict('visit_not_movable', 'This visit can’t be moved now.', closedForChanges()),
+    options: conflict(
+      'visit_not_movable',
+      'This visit can no longer be changed.',
+      closedForChanges(),
+    ),
   });
 
   expect(await screen.findByText(pastCutoff)).toBeOnTheScreen();
@@ -261,14 +307,14 @@ it('when the visit can no longer move, says why with the API’s reason and offe
 it('when the move finds the visit closed, takes the chips away and shows the title it sent', async () => {
   const now = movable({ allowed_actions: ['request_person'] });
   await openPicker({
-    move: conflict('visit_not_movable', 'This visit can’t be moved now.', now),
+    move: conflict('visit_not_movable', 'This visit can no longer be changed.', now),
   });
   await screen.findByText(intro);
 
   await pick('Saturday, January 16');
   await fireEvent.press(move());
 
-  expect(await screen.findByText('This visit can’t be moved now.')).toBeOnTheScreen();
+  expect(await screen.findByText('This visit can no longer be changed.')).toBeOnTheScreen();
   expect(screen.queryByRole('radio')).toBeNull();
   expect(screen.getByRole('button', { name: 'Back to the visit' })).toBeEnabled();
   expect(queryClient.getQueryData(['visit', 'v1'])).toEqual(now);
@@ -277,14 +323,20 @@ it('when the move finds the visit closed, takes the chips away and shows the tit
 
 it('after any other 409, shows its title, clears the pick and loads the days again', async () => {
   const { calls } = await openPicker({
-    move: conflict('visit_changed', 'This visit changed, so nothing moved.', movable()),
+    move: conflict(
+      'visit_changed',
+      'This visit changed while you were saving, so nothing moved.',
+      movable(),
+    ),
   });
   await screen.findByText(intro);
 
   await pick('Saturday, January 16');
   await fireEvent.press(move());
 
-  expect(await screen.findByText('This visit changed, so nothing moved.')).toBeOnTheScreen();
+  expect(
+    await screen.findByText('This visit changed while you were saving, so nothing moved.'),
+  ).toBeOnTheScreen();
   expect(move()).toHaveAccessibleName('Pick a date first');
   await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
   expect(screen.queryByText(taken)).toBeNull();
@@ -333,6 +385,21 @@ it('after no answer, keeps the day and the key, locks the other days, and sends 
   expect(posts(calls).every((call) => call.body !== null && call.path === '/visits/v1/move')).toBe(
     true,
   );
+});
+
+it('after no answer, says so right above the button that sends it again', async () => {
+  const lost: Reply[] = ['network', 'network', 'network'];
+  await openPicker({ move: lost });
+  await screen.findByText(intro);
+
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+
+  await screen.findByText(noAnswer);
+  const footer = within(screen.getByTestId('move-footer'));
+  expect(footer.getByText(noAnswer)).toBeOnTheScreen();
+  expect(footer.getByRole('button', { name: 'Move to Saturday, January 16' })).toBeEnabled();
+  expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
 });
 
 it('after no answer, still sends the same move when the open days come back without that day', async () => {
@@ -416,10 +483,10 @@ it('says a visit that is not theirs is not available, with no retry that cannot 
 
 it('tells a pro who opens the picker from a link what the API says, and the way back', async () => {
   await openLink({
-    options: problem(403, 'wrong_role', 'Only the customer can change the date.'),
+    options: problem(403, 'wrong_role', 'This is not available to you.'),
   });
 
-  expect(await screen.findByText('Only the customer can change the date.')).toBeOnTheScreen();
+  expect(await screen.findByText('This is not available to you.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to the visit' }));
   expect(screen).toHavePathname('/visits/v1');

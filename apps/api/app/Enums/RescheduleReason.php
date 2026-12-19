@@ -25,4 +25,24 @@ enum RescheduleReason: string
             self::Other => 'Other',
         };
     }
+
+    /** Rule 5: the note is optional, except for "other". The one place that says so. */
+    public function noteRequired(): bool
+    {
+        return $this === self::Other;
+    }
+
+    /**
+     * The fixed list as the app shows it, in this order, so the app types no label and no rule (#17).
+     *
+     * @return list<array{code: string, label: string, note_required: bool}>
+     */
+    public static function options(): array
+    {
+        return array_map(fn (self $reason) => [
+            'code' => $reason->value,
+            'label' => $reason->label(),
+            'note_required' => $reason->noteRequired(),
+        ], self::cases());
+    }
 }

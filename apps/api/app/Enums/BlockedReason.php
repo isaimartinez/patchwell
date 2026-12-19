@@ -9,5 +9,6 @@ enum BlockedReason: string
 {
     case PastCutoff = 'past_cutoff';
     case ProposalOpen = 'proposal_open';
+    case ProposalLimitReached = 'proposal_limit_reached';
     case LookingForPro = 'looking_for_pro';
 }
