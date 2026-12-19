@@ -53,6 +53,7 @@ it('moves the visit to the picked day, makes that day the window and answers wit
             'by' => 'customer',
             'reason' => ['code' => 'equipment', 'label' => 'Equipment problem'],
             'note' => 'Mower is in the shop until Saturday.',
+            'inside_window' => false,
             'at' => '2026-12-17T18:00:00Z',
         ])
         ->assertJsonPath('data.proposal.status', 'accepted')

@@ -9,6 +9,7 @@ use App\Enums\ProposalStatus;
 use App\Enums\VisitAction;
 use App\Enums\VisitStatus;
 use App\Features\CustomerMove;
+use App\Features\ProMove;
 use App\Features\RescheduleHandshake;
 use App\Features\SchedulingAssistant;
 use App\Models\RescheduleProposal;
@@ -20,10 +21,12 @@ use Laravel\Pennant\Feature;
 
 /**
  * The one place that decides what each side can do with a visit right now, and why the rest is
- * blocked (docs/system-design.md, section 4). The app draws what this returns and holds no rules.
- * So far: rows 1, 2, 5, 6, 7, 9, 12 and 13. Pro actions arrive with #17. Needs the visit's
- * `property`, `pro` and `proposal.pro` loaded. "Change the date" exists only while the customer has
- * `customer-move`; without it, it is in neither list.
+ * blocked (docs/system-design.md, section 4). The app draws what this returns and holds no rules,
+ * and the Actions ask it before they change anything. So far: rows 1, 2, 5, 6, 7, 9, 11, 12 and
+ * 13, for both sides. Needs the visit's `property`, `pro` and `proposal.pro` loaded, and for its
+ * pro also `customer` and `proposals`. "Change the date" exists only while the customer has
+ * `customer-move`; without it, it is in neither list. The pro's actions exist only while the pro
+ * has `pro-move`, and "Offer other dates" only while the pro also has `reschedule-handshake`.
  */
 final class VisitActions
 {
@@ -31,9 +34,12 @@ final class VisitActions
     {
         $now = CarbonImmutable::instance($now);
 
-        // Row 13, and every pro row until pro actions exist.
-        if ($visit->status->isFinal() || $viewer->isPro()) {
+        if ($visit->status->isFinal()) { // Row 13
             return new ActionSet;
+        }
+
+        if ($viewer->isPro()) {
+            return $this->forPro($visit, $viewer, $now);
         }
 
         // Row 12: only "Ask for a person". The notice `date_passed` says why, so no button is greyed.
@@ -84,6 +90,86 @@ final class VisitActions
 
         // Row 1: any day the pro has room (rule 10), listed by MoveOptions.
         return new ActionSet($this->customerMoves($viewer) ? [VisitAction::ChangeDate, ...$allowed] : $allowed);
+    }
+
+    /**
+     * The visit's pro: rows 1 to 4, 6, 9 and 11 move inside the window and offer dates until 12:00
+     * on the visit day (rules 3, 4 and 8), row 5 only withdraws (rule 11), and rows 12 and 13 and a
+     * late proposal give nothing. Anyone else, including a released pro, gets nothing.
+     */
+    private function forPro(Visit $visit, User $pro, CarbonImmutable $now): ActionSet
+    {
+        if ($visit->status !== VisitStatus::Scheduled
+            || ! $visit->isPro($pro)
+            || ! Feature::for($pro)->active(ProMove::class)
+            || $this->datePassed($visit, $now)) {
+            return new ActionSet;
+        }
+
+        // "Offer other dates" exists only with the pro's handshake; with it off it is in neither list.
+        $offers = Feature::for($pro)->active(RescheduleHandshake::class);
+        $customer = $visit->customer->firstName();
+
+        if ($this->openProposal($visit, $now) !== null) { // Row 5
+            return new ActionSet([VisitAction::WithdrawProposal], $this->proBlocked(
+                $offers,
+                BlockedReason::ProposalOpen,
+                "Your dates are waiting for {$customer}",
+            ));
+        }
+
+        // A late proposal: #18 expires it and releases the pro (row 8), so nothing is shown.
+        if ($visit->proposal?->status === ProposalStatus::Pending) {
+            return new ActionSet;
+        }
+
+        if ($now->greaterThanOrEqualTo($cutoff = $this->proCutoff($visit))) {
+            return new ActionSet([], $this->proBlocked($offers, BlockedReason::PastCutoff, sprintf(
+                'Changes closed at %s on %s. Support can still help.',
+                DateLabels::time($cutoff), DateLabels::day($visit->scheduled_date),
+            )));
+        }
+
+        if (! $offers) {
+            return new ActionSet([VisitAction::MoveInsideWindow]);
+        }
+
+        $limit = config()->integer('patchwell.proposal.per_pro');
+        if ($visit->proposals->where('pro_id', $pro->id)->count() >= $limit) { // Row 11
+            return new ActionSet([VisitAction::MoveInsideWindow], [new BlockedAction(
+                VisitAction::ProposeDates,
+                BlockedReason::ProposalLimitReached,
+                sprintf(
+                    'You’ve offered dates %s for this visit. You can still move it inside %s’s window.',
+                    match ($limit) {
+                        1 => 'once',
+                        2 => 'twice',
+                        default => "{$limit} times",
+                    },
+                    $customer,
+                ),
+            )]);
+        }
+
+        return new ActionSet([VisitAction::MoveInsideWindow, VisitAction::ProposeDates]);
+    }
+
+    /** Rule 8: a pro can move or offer dates until 12:00 on the visit day, in the property's zone. */
+    public function proCutoff(Visit $visit): CarbonImmutable
+    {
+        return CarbonImmutable::parse(
+            $visit->scheduled_date->toDateString().' '.config()->string('patchwell.proposal.pro_cutoff'),
+            $this->zone($visit),
+        );
+    }
+
+    /** @return list<BlockedAction> both pro actions greyed with why, "Offer other dates" only when it exists */
+    private function proBlocked(bool $offers, BlockedReason $reason, string $label): array
+    {
+        return array_map(
+            fn (VisitAction $action) => new BlockedAction($action, $reason, $label),
+            $offers ? [VisitAction::MoveInsideWindow, VisitAction::ProposeDates] : [VisitAction::MoveInsideWindow],
+        );
     }
 
     /**
