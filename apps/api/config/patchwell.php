@@ -39,6 +39,10 @@ return [
         // The pro's move inside the window, offered dates and withdraw (#17). Off until the app
         // has them: turned on by the app's last PR, #17 PR D.
         'pro_move' => (bool) env('PATCHWELL_PRO_MOVE', false),
+        // Proposals past their deadline expire and halfway ones get a reminder (#18): the command
+        // every minute and the check before each request. It acts for nobody in particular, so it
+        // has no Pennant flag. Off until the app has the new notices: turned on by #18 PR C.
+        'proposal_expiry' => (bool) env('PATCHWELL_PROPOSAL_EXPIRY', false),
     ],
 
     // Requests per minute (section 11). Reads and changes are per user, login per email and IP.

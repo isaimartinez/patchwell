@@ -22,7 +22,7 @@ use Laravel\Pennant\Feature;
 /**
  * The one place that decides what each side can do with a visit right now, and why the rest is
  * blocked (docs/system-design.md, section 4). The app draws what this returns and holds no rules,
- * and the Actions ask it before they change anything. So far: rows 1, 2, 5, 6, 7, 9, 11, 12 and
+ * and the Actions ask it before they change anything. So far: rows 1, 2, 5 to 9, 11, 12 and
  * 13, for both sides. Needs the visit's `property`, `pro` and `proposal.pro` loaded, and for its
  * pro also `customer` and `proposals`. "Change the date" exists only while the customer has
  * `customer-move`; without it, it is in neither list. The pro's actions exist only while the pro
@@ -47,12 +47,12 @@ final class VisitActions
             return new ActionSet([VisitAction::RequestPerson]);
         }
 
-        // Rows 1, 2, 5, 7 and 9. Asked only here, so rows 12 and 13 never read the flags.
+        // Rows 1, 2, 5, 7, 8 and 9. Asked only here, so rows 12 and 13 never read the flags.
         $allowed = $this->assistantOn($visit, $viewer)
             ? [VisitAction::MessageAssistant, VisitAction::RequestPerson]
             : [VisitAction::RequestPerson];
 
-        if ($visit->status === VisitStatus::NeedsPro) { // Row 7, and row 8 with #18
+        if ($visit->status === VisitStatus::NeedsPro) { // Rows 7 and 8
             return new ActionSet($allowed, $this->changeDateBlocked(
                 $viewer,
                 BlockedReason::LookingForPro,
@@ -70,7 +70,9 @@ final class VisitActions
         }
 
         // A pending proposal past its deadline still holds its days, and expiring it releases the
-        // pro (row 8). Until #18 expires it, the date cannot change either, so nothing is shown.
+        // pro (row 8). Until it expires, the date cannot change either, so nothing is shown. With
+        // the expiry switch on, a request never gets here: it expires the proposal first (#18).
+        // This applies while the switch is off.
         if ($visit->proposal?->status === ProposalStatus::Pending) {
             return new ActionSet($allowed);
         }
@@ -136,7 +138,8 @@ final class VisitActions
             ));
         }
 
-        // A late proposal: #18 expires it and releases the pro (row 8), so nothing is shown.
+        // A late proposal: its expiry releases the pro (row 8), so nothing is shown. This applies
+        // while the expiry switch is off; with it on, the request expires the proposal first (#18).
         if ($visit->proposal?->status === ProposalStatus::Pending) {
             return new ActionSet;
         }
@@ -192,7 +195,7 @@ final class VisitActions
 
     /**
      * The proposal the customer can still answer: pending and before its deadline. One past its
-     * deadline lists no answer, even before #18 marks it expired.
+     * deadline lists no answer, even before it is marked expired (while the expiry switch is off).
      */
     public function openProposal(Visit $visit, CarbonInterface $now): ?RescheduleProposal
     {

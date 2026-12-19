@@ -77,9 +77,32 @@ class RescheduleProposal extends Model
         $query->where('status', ProposalStatus::Pending)->where('expires_at', '>', $now);
     }
 
+    /**
+     * The condition the expiry runs with (#18): UPDATE ... WHERE status = 'pending' AND
+     * expires_at <= now. The opposite deadline of `openAt`, so at any instant only one of them holds.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeLateAt(Builder $query, CarbonInterface $now): void
+    {
+        $query->where('status', ProposalStatus::Pending)->where('expires_at', '<=', $now);
+    }
+
     /** Pending and before its deadline: the customer can still answer it. */
     public function isOpenAt(CarbonInterface $now): bool
     {
         return $this->status === ProposalStatus::Pending && $this->expires_at->greaterThan($now);
+    }
+
+    /** Pending and past its deadline: it still holds its days until it expires (row 8). */
+    public function isLateAt(CarbonInterface $now): bool
+    {
+        return $this->status === ProposalStatus::Pending && $this->expires_at->lessThanOrEqualTo($now);
+    }
+
+    /** Halfway from when it was made to its deadline: when the customer is reminded (#18). */
+    public function halfway(): CarbonImmutable
+    {
+        return $this->created_at->addSeconds((int) floor($this->created_at->diffInSeconds($this->expires_at) / 2));
     }
 }

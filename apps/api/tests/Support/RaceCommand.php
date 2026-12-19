@@ -12,9 +12,11 @@ use App\Exceptions\VisitChanged;
 use App\Exceptions\VisitConflict;
 use App\Models\ProposalOption;
 use App\Models\RescheduleProposal;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionCommitting;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
@@ -32,10 +34,14 @@ final class RaceCommand extends Command
         {proposal : the proposal id}
         {option? : the po_ option id, for accept}
         {--pause-after-read=0 : seconds to wait right after the Action reads the proposal}
-        {--hold-before-commit=0 : seconds to wait, holding its row locks, before the commit}';
+        {--hold-before-commit=0 : seconds to wait, holding its row locks, before the commit}
+        {--now= : an ISO time this process\'s clock stays at, such as a second before the deadline (#18)}';
 
     public function handle(AcceptProposal $accept, DeclineProposal $decline, WithdrawProposal $withdraw): int
     {
+        if (is_string($now = $this->option('now')) && $now !== '') {
+            Carbon::setTestNow(CarbonImmutable::parse($now));
+        }
         $this->pauseAfterRead((float) $this->option('pause-after-read'));
         $this->holdBeforeCommit((float) $this->option('hold-before-commit'));
 
