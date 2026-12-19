@@ -30,8 +30,8 @@ The pro gets their side of the handshake on the endpoints that already exist. `m
 
 ## Risks
 - **A move and a proposal on the same visit at once.** Both go through the visit's version. Guard: the existing race in `tests/Race/MoveRaceTest.php` (customer's move against `ProposeDates`) runs again on PostgreSQL. New races cover the pro's withdraw against the customer's accept, and the pro's move inside the window against the customer's move. Each is seen failing with its guard removed.
-- **Live demo on every merge.** Guard: `pro-move` is off in PRs A to C, so the deployed app gets no unknown action, notice code or `by: "pro"` move. `GET /notifications` is new and only reads. Notices from the customer's accept and decline are already written after PR A, and the deployed app ignores them.
-- **Notices sent for a change that rolled back.** Guard: every notice is dispatched with `afterCommit()` from inside the Action's transaction. A test proves that a 409 writes no notice.
+- **Live demo on every merge.** Guard: `pro-move` is off in PRs A to C, so the deployed app gets no unknown action, notice code or `by: "pro"` move. `GET /notifications` is new and only reads. Notices from the customer's accept and decline are already written after PR A, and the deployed app ignores them until PR C, which lists them for both sides with the flag still off. The list only reads, so it is not behind the flag (decided in the review of PR C). Row 9's visit notice, `pro_kept_date`, waits for the visit's pro to have `pro-move` (the review of PR B found it crashed the app on `main` otherwise).
+- **Notices sent for a change that rolled back.** Guard: every notice is dispatched with `afterCommit()` from inside the Action's transaction. A test rolls the change back after the notice was sent and finds nobody told, for the move, the offer and the withdraw (a 409 is thrown before `notify()`, so it cannot prove this).
 - **Rules drifting between the button and the endpoint.** Guard: `MoveVisit`, `ProposeDates` and `WithdrawProposal` ask `VisitActions` whether their action is allowed, the same answer the visit screen draws, as #15 does for `change_date`.
 - **The seed.** It calls `ProposeDates` with `pro-move` off. Guard: the flag is checked in the policy and in `VisitActions`, never inside the Actions, so the seed still works. `tests/Feature/SeedTest.php` runs with the flag on and with it off.
 - **Size.** The ticket is the largest so far. Guard: four PRs, each with its own evidence and review. The app's visit screen is already about 530 lines, so the pro's rendering moves to `src/components/pro-visit.tsx`.
@@ -132,7 +132,7 @@ The pro gets their side of the handshake on the endpoints that already exist. `m
     - 409s:
       - `proposal_closed` and `proposal_already_open` replace the visit;
       - `proposal_limit_reached` and `option_unavailable` replace the visit too, and mark the day "Taken".
-    - Row 11: the greyed "Offer other dates" with the API's label, and the picker shows only the inside days.
+    - Row 11: "I can't make …" stays, with the API's `proposal_limit_reached` label under it, and the picker shows only the inside days. This follows "Two offers used" on the screens board; the plan first said a greyed "Offer other dates", a button the picker design has no place for (changed in the review of PR D).
     - Row 6 for the pro: "Morgan picked …". Row 9 for both sides.
     - `PATCHWELL_PRO_MOVE` defaults to on.
 
@@ -189,7 +189,7 @@ The pro gets their side of the handshake on the endpoints that already exist. `m
   - the move and proposal bodies, each with one key and the same key after a lost answer;
   - every 409;
   - no days with room, offline, error, haptics and reduced motion.
-- `apps/mobile/src/__tests__/pro-visit-test.tsx`: "I can't make …" from the actions, "Dates sent", withdraw with its key and a 409, row 11's greyed button, row 6 for the pro, and rows 3 and 9 for both sides (criteria 3, 4, 6, 7, 10).
+- `apps/mobile/src/__tests__/pro-visit-test.tsx`: "I can't make …" from the actions, "Dates sent", withdraw with its key and a 409, row 11's limit label, row 6 for the pro, and rows 3 and 9 for both sides (criteria 3, 4, 6, 7, 10).
 - `apps/mobile/src/__tests__/visit-list-test.tsx`: notices at the top, newest first, empty and failed states (criterion 10).
 - `apps/mobile/src/__tests__/api-client-test.ts`: the new calls send the right path, body and key (criteria 2, 4, 6).
 

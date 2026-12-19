@@ -40,7 +40,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="PATCHWELL_CUSTOMER_MOVE" value="true"/>
-        <!-- Off, as shipped until #17's last PR. Tests that need it turn it on. -->
+        <!-- Off here, though it ships on since #17's last PR: tests that need it turn it on, so each test says which side it covers. -->
         <env name="PATCHWELL_PRO_MOVE" value="false"/>
         <!-- Off, as shipped until #18's PR C. Tests that need it turn it on. -->
         <env name="PATCHWELL_PROPOSAL_EXPIRY" value="false"/>

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Enums\ProposalStatus;
 use App\Models\ProposalOption;
 use App\Models\RescheduleProposal;
 use App\Models\User;
 use App\Visits\DateLabels;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,7 +35,7 @@ final class ProposalResource extends JsonResource
         // The visit's pro reads the same keys in the pro's words, and can withdraw while the
         // proposal waits (#17, row 5). A closed one is history: no "still yours", nothing to withdraw.
         $labels = $viewer instanceof User && $visit->isPro($viewer)
-            ? $this->forPro($day, $visit->customer->firstName(), $by, $this->status === ProposalStatus::Pending)
+            ? $this->forPro($day, $visit->customer->firstName(), $by, $this->isOpenAt(CarbonImmutable::now()))
             : $this->forCustomer($day, $this->pro->firstName(), $by);
 
         return [

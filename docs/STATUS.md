@@ -42,10 +42,12 @@ Every session starts by reading this file and `CLAUDE.md`.
 - #16: the API and the app are merged. The evals on Claude Haiku 5.5 wait for a model key, created by the owner. With a fake model they pass 60 of 60 (`docs/evidence/16/api.md`). The last PR, the real eval run and the decision on the switch, comes after it. `docs/deploy.md` (step 4) says the live task has no model key until the owner stores one. Whether that was done is unverified.
 
 - #17 "The pro moves a visit or offers dates": plan approved by the owner on 2026-12-18 as four PRs (`docs/plans/17-plan.md`), merged in order:
-  - A, the API's move inside the window and notifications: open. The `pro-move` flag ships off.
-  - B, the API's offered dates and withdraw: built on A.
-  - C, the app's move inside the window and notices: built on B.
-  - D, the app's offered dates and withdraw: still to build. It turns `pro-move` on and closes #17.
+  - A, #47, the API's move inside the window and notifications: merged on 2026-12-19. The `pro-move` flag ships off.
+  - B, #48, the API's offered dates and withdraw: merged on 2026-12-19.
+  - C, #49, the app's move inside the window and notices: merged on 2026-12-19. The notice list shows from here, with the flag still off.
+  - D, #50, the app's offered dates and withdraw: open when this line was written. It turns `pro-move` on by default and closes #17. Turning it off in production takes `PATCHWELL_PRO_MOVE=false` in `infra/lib/patchwell-stack.ts` and a deploy.
+
+  Each was built, reviewed and verified before it opened. Each stacked PR was retargeted to `main` before its merge.
 
   Evidence is in `docs/evidence/17/`.
 
@@ -55,7 +57,6 @@ Every session starts by reading this file and `CLAUDE.md`.
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
   - `expo-blur`: not installed, so there is no glass blur on iOS yet.
   - Card outline: the identity says cards have no outline, but `visit-row.tsx` still draws a border.
-  - `docs/system-design.html`: its template still uses the palette from before Glass (primary `#4A2A6A`). Rebuild it in Glass.
 - Phase 5: the video script.
 - GIFs: the README shows #13's accept and #15's move, both from the browser, each a few frames that show the steps and not the motion's timing. #16's draft confirmed was recorded in Chrome but never exported (`docs/evidence/16/ui.md`). The pro's side (#17) has none yet.
 

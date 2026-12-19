@@ -248,6 +248,24 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **How it was caught:** the subagent said so in its own report. The session noticed its own slips after the `sed` command ran.
 - **What changed:** nothing was reverted, since the changes were right. Lesson: the rule covers one-line fixes too, and a subagent's brief should repeat it.
 
+## 2026-12-18: #17, a notice code the live app could not draw
+
+- **What went wrong:** PR B added the visit notice `pro_kept_date` without putting it behind `pro-move`, and the seed's row-11 visit meets its condition. The app on `main` has no tone for that code, so `tones[undefined]` would throw and the visit lists of the seeded customer and pro would crash on the live demo once B merged before C. The plan's own guard said no new notice code reaches the deployed app before the app's PRs.
+- **How it was caught:** all three reviewers of PR B found it. It was checked in the app's code and then over HTTP with the flag off.
+- **What changed:** the notice shows only while the visit's pro has `pro-move`. Lesson: in a ticket split into API and app PRs, any new value in an enum the app switches on (a notice code, an action, a reason) is flagged until the app that knows it ships, and the review checks the app on `main` against it.
+
+## 2026-12-18: #17, a rollback test that passed with the guard removed
+
+- **What went wrong:** the test that a notice is not sent when its change rolls back still passed with `afterCommit()` removed. It had two flaws. It turned the queue's `after_commit` off after an earlier step had already resolved the queue connection, so the setting did nothing. And it caught `RuntimeException` to let the forced rollback through, which also swallowed Mockery's own failures, since they are `RuntimeException`s too.
+- **How it was caught:** the guard was removed on purpose to see the test fail, and it did not fail.
+- **What changed:** the switch is set before anything queues, and the test throws and catches a `DomainException`. Lesson: a test that catches the exception it forces must catch only that exception's own class.
+
+## 2026-12-18: #17, a subagent sent to a worktree it could not write to
+
+- **What went wrong:** the app's subagent runs isolated in its own worktree. It was asked to build PR D in a new worktree, `pw-17-d`, and every write and `git` command there was refused.
+- **How it was caught:** the subagent stopped and reported the block, as CLAUDE.md asks.
+- **What changed:** PR D's branch was checked out in the subagent's own worktree instead. Lesson: give an isolated subagent its next branch in its own worktree.
+
 ## 2026-12-19: #46, an iOS check that ran yesterday's code
 
 - **What went wrong:** after the picker's scroll was added, the iOS Simulator still showed the sentence pushing the button off screen. The app was running the bundle from before the change: Metro had been started with `CI=1`, which turns off file watching, so it never rebuilt.

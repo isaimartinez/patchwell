@@ -5,7 +5,7 @@ import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, ApiError } from '@/api/client';
-import type { MoveOption, Visit } from '@/api/types';
+import type { MoveOption } from '@/api/types';
 import { Button } from '@/components/action-button';
 import { DayBlocks } from '@/components/blocks';
 import { Enter } from '@/components/enter';
@@ -19,7 +19,7 @@ import { useReducedMotion } from '@/theme/reduced-motion';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { markJustMoved } from '@/visits/just-moved';
-import { noAnswer, stillStands, useChange } from '@/visits/use-change';
+import { noAnswer, stillStands, takenSentence, useChange } from '@/visits/use-change';
 
 /** Why the last move did not happen, as the API answered it with a 409. */
 type Closed =
@@ -38,10 +38,6 @@ async function readOptions(id: string) {
     }
     throw error;
   }
-}
-
-function takenSentence(label: string, visit: Visit) {
-  return `${label} was just taken. Your ${visit.scheduled_date.label} visit still stands, so pick another when you’re ready.`;
 }
 
 /**

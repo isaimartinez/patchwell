@@ -36,9 +36,9 @@ return [
         // Off until the evals pass (section 10). It also needs the handshake's switch.
         'scheduling_assistant' => (bool) env('PATCHWELL_SCHEDULING_ASSISTANT', false),
         'customer_move' => (bool) env('PATCHWELL_CUSTOMER_MOVE', true),
-        // The pro's move inside the window, offered dates and withdraw (#17). Off until the app
-        // has them: turned on by the app's last PR, #17 PR D.
-        'pro_move' => (bool) env('PATCHWELL_PRO_MOVE', false),
+        // The pro's move inside the window, offered dates and withdraw (#17). On since the app has
+        // them all (#17 PR D). phpunit.xml pins it off; tests turn it on where they need it.
+        'pro_move' => (bool) env('PATCHWELL_PRO_MOVE', true),
         // Proposals past their deadline expire and halfway ones get a reminder (#18): the command
         // every minute and the check before each request. It acts for nobody in particular, so it
         // has no Pennant flag. Off until the app has the new notices: turned on by #18 PR C.
