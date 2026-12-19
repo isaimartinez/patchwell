@@ -236,3 +236,9 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why:** each ticket's PR updated its own evidence, and no step of `dev-workflow` or `push` updates STATUS. The ticket sessions ran in parallel, so none of them owned it.
 - **How it was caught:** STATUS was compared with `gh pr list --state merged`.
 - **What changed:** STATUS and the README were rewritten from `gh` and the code on `7bc2814`, with every claim checked or marked unverified. Lesson: after a merge, the session that started the ticket updates STATUS, or says in its report that it did not.
+
+## 2026-12-19: #46, an iOS check that ran yesterday's code
+
+- **What went wrong:** after the picker's scroll was added, the iOS Simulator still showed the sentence pushing the button off screen. The app was running the bundle from before the change: Metro had been started with `CI=1`, which turns off file watching, so it never rebuilt.
+- **How it was caught:** Metro's log had no "Bundled" line after the edit. A new Metro and a relaunch of the app showed the scroll working.
+- **What changed:** nothing in the repo. Lesson: before judging a change on a device, check that Metro bundled after the edit, or restart Metro and relaunch the app.
