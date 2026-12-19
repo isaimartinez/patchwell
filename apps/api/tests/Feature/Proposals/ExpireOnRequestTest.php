@@ -1,9 +1,12 @@
 <?php
 
+use App\Actions\ExpireProposal;
 use App\Http\Middleware\ExpireLateProposal;
 use App\Http\Middleware\Idempotency;
 use App\Models\User;
+use App\Models\Visit;
 use Illuminate\Auth\Middleware\Authorize;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -146,6 +149,31 @@ it('expires before a request on the visit\'s draft', function () {
     $this->postJson("/api/v1/change-drafts/{$draft->id}/confirm", [], ($this->key)())->assertConflict();
 
     expiredOnRequest($this->scene);
+});
+
+it('reloads a visit the scheduler expired after the bindings were read', function () {
+    // The route bound the visit while Dana was still its pro. Then the scheduler expired the
+    // proposal, before this middleware ran: it finds nothing late, and must still hand on the
+    // visit as it is now, so the policy answers the released pro 404.
+    $stale = $this->scene->fresh();
+    app(ExpireProposal::class)->handle($this->proposal);
+
+    $request = Request::create("/api/v1/visits/{$stale->id}");
+    $route = (new Route('GET', 'api/v1/visits/{visit}', fn () => null))->bind($request);
+    $route->setParameter('visit', $stale);
+    $request->setRouteResolver(fn () => $route);
+    $request->setUserResolver(fn () => $this->scene->pro);
+
+    $seen = null;
+    app(ExpireLateProposal::class)->handle($request, function () use ($route, &$seen) {
+        $seen = $route->parameter('visit');
+
+        return response('');
+    });
+
+    expect($seen)->toBeInstanceOf(Visit::class)
+        ->and($seen->pro_id)->toBeNull()
+        ->and($seen->status->value)->toBe('needs_pro');
 });
 
 it('changes nothing on a stranger\'s request', function () {

@@ -45,7 +45,11 @@ final class ExpireLateProposal
         $visitId = $this->visitId($route);
         $visit = $visitId === null ? null : Visit::query()->find($visitId);
 
-        if ($visit !== null && ($visit->isCustomer($user) || $visit->isPro($user))) {
+        if ($visit === null) {
+            return $next($request);
+        }
+
+        if ($visit->isCustomer($user) || $visit->isPro($user)) {
             $late = RescheduleProposal::query()->where('visit_id', $visit->id)->lateAt(CarbonImmutable::now())->latest('id')->first();
 
             if ($late !== null) {
@@ -54,12 +58,13 @@ final class ExpireLateProposal
                 } catch (Throwable $e) {
                     report($e);
                 }
-
-                // Also when this request expired nothing: the scheduler or an answer may have
-                // closed the proposal since the bindings were read.
-                $this->refreshBindings($route);
             }
         }
+
+        // Always, even when this request expired nothing and whoever asks is no longer the visit's
+        // pro: the scheduler or an answer may have changed the visit since the bindings were read.
+        // Only a read, so a stranger still causes no write.
+        $this->refreshBindings($route);
 
         return $next($request);
     }
