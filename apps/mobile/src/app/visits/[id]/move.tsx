@@ -175,7 +175,6 @@ export default function MoveScreen() {
           {`These are the days ${pro} has open. ${now.scheduled_date.label} stays booked until you move it.`}
         </Text>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
-        {failure ? <Note tone="bad">{failure}</Note> : null}
         <ProposalOptions
           label="Open days"
           options={options.data}
@@ -184,14 +183,22 @@ export default function MoveScreen() {
           disabled={busy || !online || locked}
           onPick={onPick}
         />
-        <Button
-          label={
-            busy ? 'Moving…' : pickedOption ? `Move to ${pickedOption.label}` : 'Pick a date first'
-          }
-          variant="main"
-          disabled={!pickedOption || busy || !online}
-          onPress={onMove}
-        />
+        {/* Why the last tap did not move the visit sits where the customer tapped. */}
+        <View testID="move-footer" style={styles.column}>
+          {failure ? <Note tone="bad">{failure}</Note> : null}
+          <Button
+            label={
+              busy
+                ? 'Moving…'
+                : pickedOption
+                  ? `Move to ${pickedOption.label}`
+                  : 'Pick a date first'
+            }
+            variant="main"
+            disabled={!pickedOption || busy || !online}
+            onPress={onMove}
+          />
+        </View>
       </Enter>
     );
   } else if (

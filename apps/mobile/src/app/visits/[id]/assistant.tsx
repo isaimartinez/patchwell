@@ -51,8 +51,9 @@ const downSentence =
   'I can’t answer right now. Nothing has changed, and you can do this without me.';
 const staleSentence =
   'This visit changed after I wrote that, so the change no longer applies. Tell me again which day works.';
-const offSentence =
-  'You can’t write to the assistant about this visit now. Nothing has changed, and you can do this without it.';
+/** The date that stands is the visit's as the API sent it, so it is true after a confirmed draft. */
+const offSentence = (visit: Visit) =>
+  `You can’t write to the assistant about this visit now. Your ${visit.scheduled_date.label} visit stands, and you can do this without it.`;
 
 /** The wait a 429 sent, in words. */
 function waitWords(seconds: number | null) {
@@ -421,7 +422,7 @@ export default function AssistantScreen() {
         {failure ? <Note tone={failure.tone}>{failure.text}</Note> : null}
         {allowed ? null : (
           <View style={styles.column}>
-            <Note tone="off">{offSentence}</Note>
+            <Note tone="off">{offSentence(now)}</Note>
             {ownWay(now)}
           </View>
         )}
@@ -480,6 +481,9 @@ export default function AssistantScreen() {
         >
           <ScrollView
             ref={scroll}
+            testID="chat-scroll"
+            // With the keyboard open, the first tap on a button reaches the button.
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.scroll}
             // The newest message stays in view. With reduced motion it jumps instead of scrolling.
             onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: !reduced })}

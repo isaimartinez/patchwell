@@ -226,6 +226,37 @@ it('marks a day that filled up "Taken", keeps the list and the visit, and lets t
   expect(keys(calls)[1]).not.toBe(keys(calls)[0]);
 });
 
+it('after a taken day, says so right above the button the customer just tapped', async () => {
+  await openPicker({
+    move: conflict('option_unavailable', 'That day is no longer open.', movable()),
+  });
+  await screen.findByText(intro);
+
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+
+  await screen.findByText(taken);
+  const footer = within(screen.getByTestId('move-footer'));
+  expect(footer.getByText(taken)).toBeOnTheScreen();
+  expect(footer.getByRole('button', { name: 'Pick a date first' })).toBeOnTheScreen();
+});
+
+it('with reduced motion, the sentence above the button only fades in', async () => {
+  mockReducedMotion = true;
+  await openPicker({
+    move: conflict('option_unavailable', 'That day is no longer open.', movable()),
+  });
+  await screen.findByText(intro);
+
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+
+  await screen.findByText(taken);
+  // The note's own motion wraps it: the view right above the note that holds the sentence.
+  const sentence = within(screen.getByTestId('move-footer')).getByText(taken);
+  expect(sentence.parent?.parent).toHaveStyle({ opacity: 0, transform: [{ translateY: 0 }] });
+});
+
 it('when Dana proposed dates meanwhile, says so with the API’s reason instead of a taken day', async () => {
   await openPicker({
     move: conflict('option_unavailable', 'That day is no longer open.', openProposal()),
@@ -333,6 +364,20 @@ it('after no answer, keeps the day and the key, locks the other days, and sends 
   expect(posts(calls).every((call) => call.body !== null && call.path === '/visits/v1/move')).toBe(
     true,
   );
+});
+
+it('after no answer, says so right above the button that sends it again', async () => {
+  const lost: Reply[] = ['network', 'network', 'network'];
+  await openPicker({ move: lost });
+  await screen.findByText(intro);
+
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+
+  await screen.findByText(noAnswer);
+  const footer = within(screen.getByTestId('move-footer'));
+  expect(footer.getByText(noAnswer)).toBeOnTheScreen();
+  expect(footer.getByRole('button', { name: 'Move to Saturday, January 16' })).toBeEnabled();
 });
 
 it('after no answer, still sends the same move when the open days come back without that day', async () => {
