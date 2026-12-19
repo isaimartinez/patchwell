@@ -107,10 +107,10 @@ These were the input for the system design. If they differ, the design wins.
 - There is no app icon or launch image yet. Since #14 the launch screen is the brand's day background, not white (`app.config.ts`). The iOS project generated for Quillmoor holds that color (`docs/evidence/14/ios.md`). Seeing it on screen is unverified.
 - On web, a visit that fails while its tab is in the background shows "You're offline" until the tab comes back: React Query pauses retries on an unfocused page, and the visit screens read `fetchStatus === 'paused'` as offline. Found in #14 (`docs/evidence/14/ui.md`), from #12 and #13, still in the code on `7bc2814`. It has no ticket yet.
 - `main` has no branch protection on GitHub (checked with `gh api` on 2026-12-18). The rules in this repo stop agents, not people. Turning it on is up to the project owner.
-- Found on the iOS Simulator, none fixed, none with a ticket yet:
-  - #16: with the keyboard open, the first tap on a chat button only closes the keyboard. The chat's `ScrollView` sets no `keyboardShouldPersistTaps` (`docs/evidence/16/ios.md`, finding 1).
-  - #16: with the assistant off, a draft confirmed after the switch shows "Done. Dana is coming…" and right under it "Nothing has changed, and you can do this without it" (finding 2).
-  - #15: the picker's "just taken" and "didn't hear back" sentences appear at the top of the list, out of view after a tap near the bottom (`docs/evidence/15/ios.md`).
+- Found on the iOS Simulator, fixed in #46 (PR #51) and checked there on the iOS Simulator (`docs/evidence/46/ios.md`):
+  - #16: with the keyboard open, the first tap on a chat button only closed the keyboard (`docs/evidence/16/ios.md`, finding 1). Fixed: the chat's `ScrollView` sets `keyboardShouldPersistTaps="handled"`, and a tap on empty space still closes the keyboard.
+  - #16: with the assistant off, a draft confirmed after the switch showed "Done. Dana is coming…" and right under it "Nothing has changed, and you can do this without it" (finding 2). Fixed: the notice names the date that stands, or the API's notice for a cancelled, completed or passed visit, and no date while a change has no answer.
+  - #15: the picker's "just taken" and "didn't hear back" sentences appeared at the top of the list, out of view after a tap near the bottom (`docs/evidence/15/ios.md`). Fixed: they sit right above the button, and the picker scrolls so both are in view. The motion on the device is unverified; Jest covers it.
 - The chat's own "Ask for a person" writes `Person Requested` with `via: buttons`, so the assistant metric's "reached" set (`docs/metrics/scheduling-assistant.sql`) does not count it. Same on web. Whether that is intended is for the owner (`docs/evidence/16/ios.md`, finding 3).
 - The product questions still open are in section 15 of the system design.
 
