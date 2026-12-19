@@ -7,6 +7,7 @@ import { api } from '@/api/client';
 import type { Role } from '@/api/types';
 import { VisitRowBlocks } from '@/components/blocks';
 import { Enter } from '@/components/enter';
+import { NoticeList } from '@/components/notice-list';
 import { OfflineBanner } from '@/components/offline-banner';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
@@ -49,6 +50,7 @@ export default function Visits() {
         Your visits
       </Text>
       <OfflineBanner updatedAt={visits.dataUpdatedAt} />
+      <NoticeList />
     </View>
   );
 

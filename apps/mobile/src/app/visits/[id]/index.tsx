@@ -13,15 +13,17 @@ import { DeclineSheet } from '@/components/decline-sheet';
 import { Enter } from '@/components/enter';
 import { MovedStitch } from '@/components/moved-stitch';
 import { OfflineBanner } from '@/components/offline-banner';
+import { MovedByProHead, ProVisit } from '@/components/pro-visit';
 import { ProposalOptions } from '@/components/proposal-options';
 import { LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
+import { VisitFacts } from '@/components/visit-facts';
 import { noticeSentence, VisitTag } from '@/components/visit-row';
 import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline } from '@/query';
 import { useSession } from '@/session';
 import { poll } from '@/theme/requests';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, space, type } from '@/theme/tokens';
 import { takeJustMoved } from '@/visits/just-moved';
 import { noAnswer, stillStands, useChange } from '@/visits/use-change';
 
@@ -168,8 +170,10 @@ export default function VisitScreen() {
               setSheet('decline');
             }}
           />
+        ) : role === 'pro' ? (
+          <ProVisit visit={visit.data} justMoved={justMoved} online={online} moving={moving} />
         ) : (
-          <VisitDetails visit={visit.data} role={role} justMoved={justMoved} />
+          <VisitDetails visit={visit.data} justMoved={justMoved} />
         )}
         {actions}
       </Enter>
@@ -344,33 +348,18 @@ function ProposalDetails({
   );
 }
 
-function VisitDetails({
-  visit,
-  role,
-  justMoved,
-}: {
-  visit: Visit;
-  role: Role;
-  justMoved: boolean;
-}) {
+/** The customer's visit. The pro's is in `ProVisit`. */
+function VisitDetails({ visit, justMoved }: { visit: Visit; justMoved: boolean }) {
   const sentence = noticeSentence(visit);
-  const facts: [string, string][] =
-    role === 'pro'
-      ? [
-          ['Customer', visit.customer?.name ?? ''],
-          ['Service', visit.service],
-          [`${visit.customer?.name ?? 'Customer'}’s window`, visit.window.label],
-        ]
-      : [
-          ['Service', visit.service],
-          ['Pro', visit.pro?.name ?? 'Not yet'],
-          ...(visit.notice ? [] : [['Your window', visit.window.label] as [string, string]]),
-        ];
-  const byCustomer = visit.last_move?.by === 'customer' ? visit.last_move : null;
+  const facts: [string, string][] = [
+    ['Service', visit.service],
+    ['Pro', visit.pro?.name ?? 'Not yet'],
+    ...(visit.notice ? [] : [['Your window', visit.window.label] as [string, string]]),
+  ];
   // Row 6, right after this session's move: the old date is joined to the new one, once.
-  const move = role === 'customer' && justMoved ? byCustomer : null;
-  // Row 4 for the pro: the customer moved it. Drawn still, since the pro did not just make the change.
-  const movedForPro = role === 'pro' ? byCustomer : null;
+  const move = justMoved && visit.last_move?.by === 'customer' ? visit.last_move : null;
+  // Row 3: the pro moved it.
+  const byPro = visit.last_move?.by === 'pro' ? visit.last_move : null;
   const date = (
     <Text style={styles.date} role="heading">
       {visit.scheduled_date.label}
@@ -403,17 +392,8 @@ function VisitDetails({
         <VisitTag visit={visit} />
       </>
     );
-  } else if (movedForPro) {
-    head = (
-      <>
-        <MovedStitch from={movedForPro.from} to={movedForPro.to} play={false} />
-        <Text style={styles.title} role="heading">
-          {`${visit.customer?.first_name ?? ''} moved it to ${visit.scheduled_date.label}`}
-        </Text>
-        <Text style={styles.body}>{`${movedForPro.from.label} is off your list.`}</Text>
-        <VisitTag visit={visit} />
-      </>
-    );
+  } else if (byPro) {
+    head = <MovedByProHead visit={visit} move={byPro} />;
   } else {
     head = (
       <>
@@ -426,14 +406,7 @@ function VisitDetails({
   return (
     <>
       {head}
-      <View style={styles.card}>
-        {facts.map(([term, value]) => (
-          <View key={term} style={styles.fact}>
-            <Text style={styles.term}>{term}</Text>
-            <Text style={styles.value}>{value}</Text>
-          </View>
-        ))}
-      </View>
+      <VisitFacts facts={facts} />
     </>
   );
 }
@@ -518,13 +491,4 @@ const styles = StyleSheet.create({
   label: { ...type.label, color: colors.text },
   small: { ...type.small, color: colors.textMuted },
   dates: { gap: space.sm },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: space.lg,
-    gap: space.md,
-  },
-  fact: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
-  term: { ...type.body, color: colors.textMuted },
-  value: { ...type.bodyStrong, color: colors.text, flexShrink: 1, textAlign: 'right' },
 });
