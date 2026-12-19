@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\RemindProposal;
 use App\Models\RescheduleProposal;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -66,6 +67,16 @@ it('reminds the customer once, halfway to the deadline, with the dates in order'
     'two dates' => [['2026-12-28', '2026-12-26'], 'Pick Saturday, December 26 or Monday, December 28 by Friday, December 18, 12:00 pm.'],
     'three dates' => [['2026-12-28', '2026-12-26', '2026-12-27'], 'Pick Saturday, December 26, Sunday, December 27 or Monday, December 28 by Friday, December 18, 12:00 pm.'],
 ]);
+
+it('sends one reminder when the Action runs twice, as two runs that overlap would', function () {
+    $proposal = ($this->propose)();
+    $this->travelTo('2026-12-18 06:00:00');
+    $remind = app(RemindProposal::class);
+
+    expect($remind->handle($proposal))->toBeTrue()
+        ->and($remind->handle($proposal))->toBeFalse()
+        ->and(deadlineNotices())->toHaveCount(1);
+});
 
 it('sends no reminder before halfway', function () {
     $proposal = ($this->propose)();
