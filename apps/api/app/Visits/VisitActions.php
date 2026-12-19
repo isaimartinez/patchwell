@@ -70,9 +70,10 @@ final class VisitActions
         }
 
         // A pending proposal past its deadline still holds its days, and expiring it releases the
-        // pro (row 8). Until it expires, the date cannot change either, so nothing is shown. With
-        // the expiry switch on, a request never gets here: it expires the proposal first (#18).
-        // This applies while the switch is off.
+        // pro (row 8). Until it expires, the date cannot change either, so nothing is shown. This
+        // is the rule while the expiry switch is off. With it on, a request expires the proposal
+        // first (#18), so it gets here only when that expiry failed, or when the deadline passed
+        // after the check.
         if ($visit->proposal?->status === ProposalStatus::Pending) {
             return new ActionSet($allowed);
         }
@@ -138,8 +139,9 @@ final class VisitActions
             ));
         }
 
-        // A late proposal: its expiry releases the pro (row 8), so nothing is shown. This applies
-        // while the expiry switch is off; with it on, the request expires the proposal first (#18).
+        // A late proposal: its expiry releases the pro (row 8), so nothing is shown. This is the
+        // rule while the expiry switch is off. With it on, the request expires the proposal first
+        // (#18), so it gets here only when that expiry failed, or when the deadline passed after.
         if ($visit->proposal?->status === ProposalStatus::Pending) {
             return new ActionSet;
         }

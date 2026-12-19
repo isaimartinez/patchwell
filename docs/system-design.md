@@ -520,7 +520,7 @@ In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`.
 | 409 | `approval_required` | A pro tries to move outside the window without a proposal |
 | 409 | `option_unavailable` | The day filled up or is not valid for this visit |
 | 409 | `visit_changed` | The visit or its proposal changed after the draft was made, or during this request |
-| 409 | `visit_not_movable` | No pro, final state, past the cutoff, the date passed, a late proposal not yet expired (only while the expiry switch is off), or the change is switched off |
+| 409 | `visit_not_movable` | No pro, final state, past the cutoff, the date passed, a late proposal not yet expired (the expiry switch off, or its expiry failed), or the change is switched off |
 | 409 | `draft_closed` | Draft confirmed, discarded or past its 15 minutes |
 | 405 | `method_not_allowed` | The path exists, the method does not |
 | 422 | `validation_failed` | Bad input |
@@ -726,7 +726,7 @@ Throughput is not the problem: one PostgreSQL server is enough. Correctness unde
 
 ## 12. Analytics
 
-Events are saved in the same transaction as the change, so an event exists only if the change does. Each has a `brand`: the brand of the user who acted, copied when the event is written (#14).
+Events are saved in the same transaction as the change, so an event exists only if the change does. Each has a `brand`: the brand of the user who acted, copied when the event is written (#14). An event no user caused, `Reschedule Expired`, has no `user_id` and takes the visit's brand (#18), so the metric reads `brand` from the event, never by joining `users`.
 
 | Event | Main properties |
 | --- | --- |
