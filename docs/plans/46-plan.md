@@ -1,6 +1,9 @@
 # Plan for #46: Three iOS usability fixes in the chat and the picker
 
-Status: approved by the project owner in chat on 2026-12-19
+Status: approved by the project owner in chat on 2026-12-19. Step 3 changed on the owner's yes in chat the same day (see "Change after approval").
+
+## Change after approval
+On the iOS Simulator, the sentence above the button was in view after the tap, but at the bottom of a long list it pushed the button below the screen's edge. The owner chose to add a scroll: when a failure sentence shows, the picker scrolls to its end so the sentence and the button are both in view. Animated, and a jump with reduced motion, like the chat keeping its newest message in view.
 
 ## Summary
 Three app-only changes, no API change. The chat's `ScrollView` lets a tap on a button reach the button while the keyboard is open (`keyboardShouldPersistTaps="handled"`). The switched-off notice stops saying "Nothing has changed" and names the date that stands, read from the visit the API sent. The picker's failure sentence moves from above the list to right above the "Move to …" button, so it is in view after the tap.
@@ -19,7 +22,7 @@ Three app-only changes, no API change. The chat's `ScrollView` lets a tap on a b
 ## Steps
 1. **Mobile: one tap on a chat button with the keyboard open.** Add `keyboardShouldPersistTaps="handled"` and a `testID` to the chat's `ScrollView`. Files: `apps/mobile/src/app/visits/[id]/assistant.tsx`. Tests first: `apps/mobile/src/__tests__/assistant-test.tsx`. Criteria: 1.
 2. **Mobile: the switched-off notice names the date that stands.** `offSentence` becomes a function of the visit's `scheduled_date.label`. Update the two tests that assert the old words. Files: `apps/mobile/src/app/visits/[id]/assistant.tsx`. Tests first: `apps/mobile/src/__tests__/assistant-test.tsx`. Criteria: 2.
-3. **Mobile: the picker's failure sentence sits above the button.** Move `{failure ? <Note …/> : null}` from under the intro to just above the `Button`, inside a `View` with `testID="move-footer"`. The `Note` keeps its own motion: a drop for `bad`, the fade under reduced motion (`Enter`). Files: `apps/mobile/src/app/visits/[id]/move.tsx`. Tests first: `apps/mobile/src/__tests__/move-test.tsx`. Criteria: 3.
+3. **Mobile: the picker's failure sentence sits above the button.** Move `{failure ? <Note …/> : null}` from under the intro to just above the `Button`, inside a `View` with `testID="move-footer"`. The `Note` keeps its own motion: a drop for `bad`, the fade under reduced motion (`Enter`). When a failure sentence shows, the screen calls `scrollToEnd({ animated: !reduced })` on its `ScrollView` (added after approval). Files: `apps/mobile/src/app/visits/[id]/move.tsx`. Tests first: `apps/mobile/src/__tests__/move-test.tsx`. Criteria: 3.
 4. **Gate.** `scripts/gate.sh` green. Criteria: 1, 2, 3.
 5. **Evidence on the iOS Simulator.** A Debug build on `feat/46-ios-fixes` against a seeded API with the fault proxy, as in `docs/evidence/15/ios.md`: the keyboard tap on "Pick a date yourself" and on "Move to …"; the switched-off chat after a confirmed draft; the picker after a taken day and after no answer, at the bottom of a long list on iPhone 18 Pro; Reduce Motion on for the picker's sentence. Files: `docs/evidence/46/ios.md`, `docs/evidence/46/ios/*.png`, `docs/evidence/46/tests-seen-failing.md`, `docs/evidence/46/timeline.md`. Criteria: 1, 2, 3.
 
@@ -36,6 +39,7 @@ Three app-only changes, no API change. The chat's `ScrollView` lets a tap on a b
 - `apps/mobile/src/__tests__/assistant-test.tsx`: switched off with nothing written, the notice names the visit's current date (criterion 2, the updated existing test).
 - `apps/mobile/src/__tests__/move-test.tsx`: after a taken day, the "was just taken" sentence is inside the footer with the button (criterion 3).
 - `apps/mobile/src/__tests__/move-test.tsx`: after no answer, the "didn't hear back" sentence is inside the footer with the button (criterion 3).
+- `apps/mobile/src/__tests__/move-test.tsx`: after a taken day and after no answer, the screen scrolls to its end, animated; with reduced motion, without animation (criterion 3, added after approval).
 
 ## Acceptance criteria
 | Criterion | Steps | Tests |
