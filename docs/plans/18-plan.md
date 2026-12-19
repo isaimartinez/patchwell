@@ -1,6 +1,6 @@
 # Plan for #18: Unanswered proposals expire
 
-Status: waiting for approval
+Status: approved by the owner on 2026-12-18 ("Approved"): PRs A, B and C. Waiting for #17's API PRs to reach `main`.
 
 Built on #17's API branches, `feat/17-pro-move-api` and `feat/17-pro-proposals-api`, which are not merged yet. Implementation starts only after the owner approves this plan **and** #17's API PRs are merged into `main`.
 
