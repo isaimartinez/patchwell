@@ -1,8 +1,8 @@
 # Plan for #18: Unanswered proposals expire
 
-Status: approved by the owner on 2026-12-18 ("Approved"): PRs A, B and C. Waiting for #17's API PRs to reach `main`.
+Status: approved by the owner on 2026-12-18 ("Approved"): PRs A, B and C.
 
-Built on #17's API branches, `feat/17-pro-move-api` and `feat/17-pro-proposals-api`, which are not merged yet. Implementation starts only after the owner approves this plan **and** #17's API PRs are merged into `main`.
+Built on #17's API, merged into `main` on 2026-12-19 as #47 and #48. Implementation started after both.
 
 ## Summary
 A scheduled command runs every minute under the scheduler the deploy already runs (`schedule:work`). It reminds the customer once, halfway to the deadline, and expires every proposal past its deadline. Any request that touches a visit does the same expiry first and commits it before it answers. Expiring follows row 8: the held days and the pro's original day are released, the pro is removed, and the visit becomes `needs_pro` with its date kept. Both sides are told through #17's stored notices. A demo command gives a `needs_pro` visit to another seeded pro of the same brand (row 10). A daily command compares each `pro_days.booked` with the real count of visits and holds. The initiative's metric and guardrail SQL come last, run on a seeded history. Everything new stays behind one new switch, off until the last PR. The work ships as three PRs: expiry, then assigning and the check, then the app and the metric.
