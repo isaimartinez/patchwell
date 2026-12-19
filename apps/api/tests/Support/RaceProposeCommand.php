@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\Event;
 
 /**
  * Test only. The visit's pro offers dates in a process of its own, so it can race a customer's
- * move on PostgreSQL (tests/Race/MoveRaceTest.php). #17 puts ProposeDates behind an endpoint;
- * until then this runs the Action. Registered only by tests/Support/race.php, never by the app.
+ * move on PostgreSQL (tests/Race/MoveRaceTest.php). It runs the Action behind
+ * `POST /visits/{visit}/proposals` (#17). Registered only by tests/Support/race.php, never by the app.
  * It prints one JSON line with the outcome and, for a loser, which check stopped it. The pauses
  * are `pg_sleep` calls made from listeners, as in RaceCommand.
  */

@@ -13,4 +13,6 @@ enum NoticeCode: string
     case Cancelled = 'cancelled';
     case AnswerNeeded = 'answer_needed';
     case LookingForPro = 'looking_for_pro';
+    // Row 9: the pro withdrew the dates and the visit stands on its date (#17).
+    case ProKeptDate = 'pro_kept_date';
 }
