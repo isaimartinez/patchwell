@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Actions\ProposeDates;
+use App\Enums\ProposalStatus;
 use App\Enums\RescheduleReason;
 use App\Models\ProDay;
 use App\Models\Property;
@@ -67,6 +68,25 @@ final class ProposalScene
         $this->visit = $this->fresh();
 
         return $proposal;
+    }
+
+    /**
+     * Two proposals Dana made on the visit and withdrew before "now", so she used her two (row 11).
+     * They hold no day.
+     */
+    public function twoWithdrawn(): void
+    {
+        foreach (['2026-12-15 18:00:00', '2026-12-16 18:00:00'] as $at) {
+            RescheduleProposal::query()->create([
+                'visit_id' => $this->visit->id,
+                'pro_id' => $this->pro->id,
+                'missed_date' => $this->visit->scheduled_date->toDateString(),
+                'reason' => RescheduleReason::Equipment,
+                'status' => ProposalStatus::Withdrawn,
+                'expires_at' => $at,
+                'closed_at' => $at,
+            ]);
+        }
     }
 
     public function fresh(): Visit
