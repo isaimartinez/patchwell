@@ -509,6 +509,56 @@ it('switched off with nothing written, asks no question', async () => {
   expect(screen.queryByLabelText('Message to the assistant')).toBeNull();
 });
 
+describe('review fixes: the switched-off notice says only what is true', () => {
+  it('for a cancelled visit, says what the API says instead of a date that stands', async () => {
+    const now = visit({
+      status: 'cancelled',
+      status_label: 'Cancelled',
+      notice: { code: 'cancelled', label: 'This visit was cancelled' },
+      allowed_actions: [],
+    });
+    await openChat({ now });
+
+    expect(
+      await screen.findByText(
+        'You can’t write to the assistant about this visit now. This visit was cancelled.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/stands/)).toBeNull();
+  });
+
+  it('for a date that passed, says what the API says instead of a date that stands', async () => {
+    const now = visit({
+      notice: { code: 'date_passed', label: 'Nobody came on Thursday, January 14' },
+      allowed_actions: ['request_person'],
+    });
+    await openChat({ now });
+
+    expect(
+      await screen.findByText(
+        'You can’t write to the assistant about this visit now. Nobody came on Thursday, January 14.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/stands/)).toBeNull();
+  });
+
+  it('after a confirm got no answer, does not say the old date stands', async () => {
+    const lost: Reply[] = ['network', 'network', 'network'];
+    const now = visit({ allowed_actions: ['change_date', 'request_person'] });
+    await openChat({ now, chat: ok(withDraft()), confirm: lost });
+
+    await fireEvent.press(confirmButton());
+
+    expect(await screen.findByText(noAnswer)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'You can’t write to the assistant about this visit now. You can do this without it.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/stands/)).toBeNull();
+  });
+});
+
 it('offline, keeps the chat with one offline note and turns sending and the card off', async () => {
   await openChat({ chat: ok(withDraft()) });
   await screen.findByText(ready);

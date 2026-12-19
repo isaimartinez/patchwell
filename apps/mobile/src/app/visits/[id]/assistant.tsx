@@ -51,9 +51,21 @@ const downSentence =
   'I can’t answer right now. Nothing has changed, and you can do this without me.';
 const staleSentence =
   'This visit changed after I wrote that, so the change no longer applies. Tell me again which day works.';
-/** The date that stands is the visit's as the API sent it, so it is true after a confirmed draft. */
-const offSentence = (visit: Visit) =>
-  `You can’t write to the assistant about this visit now. Your ${visit.scheduled_date.label} visit stands, and you can do this without it.`;
+/** Notices after which the visit no longer stands on its date (rows 12 and 13). */
+const overNotices: ReadonlySet<string> = new Set(['date_passed', 'completed', 'cancelled']);
+const offStart = 'You can’t write to the assistant about this visit now.';
+
+/**
+ * Says only what is known. The date that stands is the visit's as the API sent it, so it is true
+ * after a confirmed draft. When the API says the visit is over, its notice says so instead. While a
+ * change has no answer, whether the date moved is not known, so no date is named.
+ */
+const offSentence = (visit: Visit, unsure: boolean) => {
+  if (unsure) return `${offStart} You can do this without it.`;
+  if (visit.notice && overNotices.has(visit.notice.code))
+    return `${offStart} ${visit.notice.label}.`;
+  return `${offStart} Your ${visit.scheduled_date.label} visit stands, and you can do this without it.`;
+};
 
 /** The wait a 429 sent, in words. */
 function waitWords(seconds: number | null) {
@@ -422,7 +434,7 @@ export default function AssistantScreen() {
         {failure ? <Note tone={failure.tone}>{failure.text}</Note> : null}
         {allowed ? null : (
           <View style={styles.column}>
-            <Note tone="off">{offSentence(now)}</Note>
+            <Note tone="off">{offSentence(now, confirm.unanswered || discard.unanswered)}</Note>
             {ownWay(now)}
           </View>
         )}
