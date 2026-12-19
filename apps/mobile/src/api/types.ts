@@ -51,7 +51,14 @@ export type Reason = { code: string; label: string };
 export type RescheduleReason = Reason & { note_required: boolean };
 
 /** The days a pro can move to or offer, and the reasons to pick from (#17). */
-export type RescheduleOptions = { options: MoveOption[]; reasons: RescheduleReason[] };
+/** How many days one offer holds, and the sentence that says so, from the setting the API checks. */
+export type OfferLimit = { max: number; hint: string };
+
+export type RescheduleOptions = {
+  options: MoveOption[];
+  reasons: RescheduleReason[];
+  offer: OfferLimit;
+};
 
 /** What the pro says with a move or an offer. A note is required only when the API says so. */
 export type RescheduleWhy = { reason: string; note: string | null };
@@ -90,6 +97,11 @@ export type Proposal = {
   expires_label: string;
   no_answer_label: string;
   decline_label: string;
+  /**
+   * The pro's "I can make … after all" (#17); null for the customer. Only the button's words: the
+   * button shows while `withdraw_proposal` is allowed, whatever this holds.
+   */
+  withdraw_label: string | null;
   options: ProposalOption[];
 };
 
@@ -102,6 +114,11 @@ export type LastMove = {
   note: string | null;
   /** The new date is inside the customer's window, as the server computed it (#17). */
   inside_window: boolean;
+  /**
+   * True only when the customer picked one of the pro's dates (#17). A later move of their own reads
+   * false while the accepted proposal is still the latest.
+   */
+  picked_offer: boolean;
   at: string;
 };
 
@@ -114,8 +131,11 @@ export type Notification = {
     'dates_offered' | 'moved_by_pro' | 'pro_kept_date' | 'customer_picked' | 'customer_declined';
   title: string;
   body: string;
-  /** Null when the visit is no longer the reader's, for one a pro who left it. */
-  visit_id: string | null;
+  /**
+   * Always sent, even when the visit is no longer the reader's (a pro who left it): opening it then
+   * answers 404, so a notice is read where it is, not followed.
+   */
+  visit_id: string;
   created_at: string;
 };
 

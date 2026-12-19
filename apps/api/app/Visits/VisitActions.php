@@ -126,11 +126,15 @@ final class VisitActions
 
         // "Offer other dates" exists only with the pro's handshake; with it off it is in neither list.
         $offers = Feature::for($pro)->active(RescheduleHandshake::class);
+        // "Move inside the window" exists only when the window has a day besides the visit's own:
+        // in a window of one day every move needs a proposal (design, section 4).
+        $inside = ! $visit->window_start->isSameDay($visit->window_end);
         $customer = $visit->customer->firstName();
 
         if ($this->openProposal($visit, $now) !== null) { // Row 5
             return new ActionSet([VisitAction::WithdrawProposal], $this->proBlocked(
                 $offers,
+                $inside,
                 BlockedReason::ProposalOpen,
                 "Your dates are waiting for {$customer}",
             ));
@@ -142,34 +146,35 @@ final class VisitActions
         }
 
         if ($now->greaterThanOrEqualTo($cutoff = $this->proCutoff($visit))) {
-            return new ActionSet([], $this->proBlocked($offers, BlockedReason::PastCutoff, sprintf(
+            return new ActionSet([], $this->proBlocked($offers, $inside, BlockedReason::PastCutoff, sprintf(
                 'Changes closed at %s on %s. Support can still help.',
                 DateLabels::time($cutoff), DateLabels::day($visit->scheduled_date),
             )));
         }
 
+        $move = $inside ? [VisitAction::MoveInsideWindow] : [];
         if (! $offers) {
-            return new ActionSet([VisitAction::MoveInsideWindow]);
+            return new ActionSet($move);
         }
 
         $limit = config()->integer('patchwell.proposal.per_pro');
         if ($visit->proposals->where('pro_id', $pro->id)->count() >= $limit) { // Row 11
-            return new ActionSet([VisitAction::MoveInsideWindow], [new BlockedAction(
+            $times = match ($limit) {
+                1 => 'once',
+                2 => 'twice',
+                default => "{$limit} times",
+            };
+
+            return new ActionSet($move, [new BlockedAction(
                 VisitAction::ProposeDates,
                 BlockedReason::ProposalLimitReached,
-                sprintf(
-                    'You’ve offered dates %s for this visit. You can still move it inside %s’s window.',
-                    match ($limit) {
-                        1 => 'once',
-                        2 => 'twice',
-                        default => "{$limit} times",
-                    },
-                    $customer,
-                ),
+                $inside
+                    ? "You’ve offered dates {$times} for this visit. You can still move it inside {$customer}’s window."
+                    : "You’ve offered dates {$times} for this visit.",
             )]);
         }
 
-        return new ActionSet([VisitAction::MoveInsideWindow, VisitAction::ProposeDates]);
+        return new ActionSet([...$move, VisitAction::ProposeDates]);
     }
 
     /** Rule 8: a pro can move or offer dates until 12:00 on the visit day, in the property's zone. */
@@ -182,11 +187,11 @@ final class VisitActions
     }
 
     /** @return list<BlockedAction> both pro actions greyed with why, "Offer other dates" only when it exists */
-    private function proBlocked(bool $offers, BlockedReason $reason, string $label): array
+    private function proBlocked(bool $offers, bool $inside, BlockedReason $reason, string $label): array
     {
         return array_map(
             fn (VisitAction $action) => new BlockedAction($action, $reason, $label),
-            $offers ? [VisitAction::MoveInsideWindow, VisitAction::ProposeDates] : [VisitAction::MoveInsideWindow],
+            array_merge($inside ? [VisitAction::MoveInsideWindow] : [], $offers ? [VisitAction::ProposeDates] : []),
         );
     }
 

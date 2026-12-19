@@ -11,6 +11,7 @@ import type {
   Problem,
   ProposeDatesBody,
   RescheduleOptions,
+  OfferLimit,
   RescheduleReason,
   RescheduleWhy,
   Session,
@@ -128,9 +129,9 @@ export const api = {
   async rescheduleOptions(id: string): Promise<RescheduleOptions> {
     const { data, meta } = await request<{
       data: MoveOption[];
-      meta: { reasons: RescheduleReason[] };
+      meta: { reasons: RescheduleReason[]; offer: OfferLimit };
     }>('GET', `/visits/${encodeURIComponent(id)}/move-options`);
-    return { options: data, reasons: meta.reasons };
+    return { options: data, reasons: meta.reasons, offer: meta.offer };
   },
 
   /**

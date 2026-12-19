@@ -85,3 +85,5 @@ scripts/scan-private.sh  # private files and keys, plus terms if .git/info/priva
 - Run printed code exactly as printed before saying it ran.
 - Run the linter on the whole folder. `expo lint` skips the config files.
 - When you break something on purpose to see a check fail, confirm that the file changed first.
+- A test that forces an exception catches only that exception's own class. A broader catch can swallow the test's own failures.
+- When an API PR ships before its app, any new value the app switches on (a notice code, an action, a reason) stays behind the flag until the app that knows it ships.

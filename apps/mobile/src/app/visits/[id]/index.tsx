@@ -1,6 +1,6 @@
-import { useIsMutating, useQuery } from '@tanstack/react-query';
+import { useIsMutating, useMutationState, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,7 +13,7 @@ import { DeclineSheet } from '@/components/decline-sheet';
 import { Enter } from '@/components/enter';
 import { MovedStitch } from '@/components/moved-stitch';
 import { OfflineBanner } from '@/components/offline-banner';
-import { MovedByProHead, ProVisit } from '@/components/pro-visit';
+import { MovedByProHead, ProVisit, waitingOffer } from '@/components/pro-visit';
 import { ProposalOptions } from '@/components/proposal-options';
 import { LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
@@ -39,22 +39,46 @@ function answerable(visit: Visit | undefined, role: Role): Proposal | null {
   return listed('accept_proposal') || listed('decline_proposal') ? visit.proposal : null;
 }
 
+/** The API's answer for a visit that is missing or no longer the reader's. */
+function notFound(error: unknown) {
+  return error instanceof ApiError && error.status === 404;
+}
+
 /** One visit, drawn only from what the API sent. The API says which actions exist and why not. */
 export default function VisitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const role = useSession()?.user.role ?? 'customer';
   const online = useOnline();
-  // While an answer is saving, a check could only bring back the visit from before it.
-  const answering = useIsMutating({ mutationKey: ['answer', id] }) > 0;
+  // While an answer or a withdraw is saving, a check could only bring back the visit from before it.
+  const answering =
+    useIsMutating({ mutationKey: ['answer', id] }) +
+      useIsMutating({ mutationKey: ['withdraw', id] }) >
+    0;
   // One move at a time: a move still on its way would be followed by a second with its own key.
   const moving = useIsMutating({ mutationKey: ['move', id] }) > 0;
+  // The pro's withdraw answered 404: the visit left their list (the customer asked for another pro).
+  const lostOnWithdraw = useMutationState({
+    filters: { mutationKey: ['withdraw', id] },
+    select: (mutation) => mutation.state.error,
+  }).some(notFound);
   const visit = useQuery({
     queryKey: ['visit', id],
     queryFn: () => api.getVisit(id),
-    // An open proposal can close on the pro's side, so it is checked again while it can be answered.
-    refetchInterval: (query) =>
-      !answering && answerable(query.state.data, role) ? poll.proposal : false,
+    // An open proposal can close on the other side, so it is checked again while it is open: while
+    // the customer can answer it, and while the pro's dates wait. A visit that answered 404 is gone,
+    // and is not asked for again.
+    refetchInterval: (query) => {
+      if (lostOnWithdraw || notFound(query.state.error)) return false;
+      const open =
+        role === 'pro' ? waitingOffer(query.state.data) : answerable(query.state.data, role);
+      return !answering && open ? poll.proposal : false;
+    },
   });
+  // A 404 wins over the visit kept from before it: what is left is no longer this reader's.
+  const gone = lostOnWithdraw || notFound(visit.error);
+  useEffect(() => {
+    if (gone) void queryClient.invalidateQueries({ queryKey: ['visits'] });
+  }, [gone]);
   const proposal = answerable(visit.data, role);
 
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -62,9 +86,10 @@ export default function VisitScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [justMoved, setJustMoved] = useState(false);
   // Back from the picker with the visit it moved: the stitch plays as the visit comes into view.
+  // Each return asks again, so back from the picker without a move, "Done" is gone: once per move.
   useFocusEffect(
     useCallback(() => {
-      if (takeJustMoved(id)) setJustMoved(true);
+      setJustMoved(takeJustMoved(id));
     }, [id]),
   );
 
@@ -129,7 +154,19 @@ export default function VisitScreen() {
   );
 
   let body;
-  if (visit.data) {
+  if (gone) {
+    // Missing, or someone else's: the API answers both the same way, and retrying will not help.
+    body = (
+      <View style={styles.column}>
+        <Note tone="off">This visit isn’t available.</Note>
+        <Button
+          label="Back to your visits"
+          variant="main"
+          onPress={() => router.replace('/visits')}
+        />
+      </View>
+    );
+  } else if (visit.data) {
     body = (
       <Enter kind="fade" style={styles.column}>
         {changedTitle ? <Note tone="bad">{changedTitle}</Note> : null}
@@ -171,7 +208,13 @@ export default function VisitScreen() {
             }}
           />
         ) : role === 'pro' ? (
-          <ProVisit visit={visit.data} justMoved={justMoved} online={online} moving={moving} />
+          <ProVisit
+            id={id}
+            visit={visit.data}
+            justMoved={justMoved}
+            online={online}
+            moving={moving}
+          />
         ) : (
           <VisitDetails visit={visit.data} justMoved={justMoved} />
         )}
@@ -182,18 +225,6 @@ export default function VisitScreen() {
     body = <Note tone="off">You’re offline. This visit shows up when you have signal.</Note>;
   } else if (visit.isPending) {
     body = <VisitBlocks label="Loading this visit" />;
-  } else if (visit.error instanceof ApiError && visit.error.status === 404) {
-    // Missing, or someone else's: the API answers both the same way, and retrying will not help.
-    body = (
-      <View style={styles.column}>
-        <Note tone="off">This visit isn’t available.</Note>
-        <Button
-          label="Back to your visits"
-          variant="main"
-          onPress={() => router.replace('/visits')}
-        />
-      </View>
-    );
   } else {
     body = (
       <LoadFailed
@@ -354,7 +385,10 @@ function VisitDetails({ visit, justMoved }: { visit: Visit; justMoved: boolean }
   const facts: [string, string][] = [
     ['Service', visit.service],
     ['Pro', visit.pro?.name ?? 'Not yet'],
-    ...(visit.notice ? [] : [['Your window', visit.window.label] as [string, string]]),
+    // A past, final or unassigned visit has no window to keep. Row 9 keeps its date, so it has one.
+    ...(visit.notice && visit.notice.code !== 'pro_kept_date'
+      ? []
+      : [['Your window', visit.window.label] as [string, string]]),
   ];
   // Row 6, right after this session's move: the old date is joined to the new one, once.
   const move = justMoved && visit.last_move?.by === 'customer' ? visit.last_move : null;

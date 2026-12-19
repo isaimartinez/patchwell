@@ -191,8 +191,9 @@ it('seeds a visit where the pro used both proposals, holding no day (row 11)', f
         ->toBe([1, 0, 0]);
 })->with(['dana@patchwell.test', 'avery@quillmoor.test']);
 
-it('seeds with pro-move off, as shipped, and the pro sees row 11 once it is on', function (string $pro) {
-    // Seeded in beforeEach with the switch as phpunit.xml and .env.example ship it.
+it('seeds with pro-move off, and the pro sees row 11 once it is on', function (string $pro) {
+    // Seeded in beforeEach with the switch off, as phpunit.xml pins it. It ships on (config and
+    // .env.example); the seed must work both ways, since the seed's Actions never check it.
     expect(config('patchwell.flags.pro_move'))->toBeFalse();
 
     $worker = User::query()->where('email', $pro)->sole();

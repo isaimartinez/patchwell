@@ -60,6 +60,7 @@ it('moves the visit inside the window at once, keeping the window, and answers w
             'reason' => ['code' => 'weather', 'label' => 'Bad weather'],
             'note' => 'Storms all day Thursday.',
             'inside_window' => true,
+            'picked_offer' => false,
             'at' => '2026-12-17T18:00:00Z',
         ])
         ->assertJsonPath('data.allowed_actions', ['move_inside_window', 'propose_dates'])

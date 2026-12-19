@@ -1,16 +1,20 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import type { Visit } from '@/api/types';
 import { AskPersonSheet } from '@/components/ask-person-sheet';
 import { DeclineSheet } from '@/components/decline-sheet';
 import { Enter } from '@/components/enter';
 import { MovedStitch } from '@/components/moved-stitch';
 import { PressableScale } from '@/components/pressable-card';
+import { ProVisit } from '@/components/pro-visit';
 import { ProposalOptions } from '@/components/proposal-options';
 import { TopBar } from '@/components/top-bar';
+import { queryClient } from '@/query';
 import { duration, easing, leave, pickCheckFrom, reducedFade, reducedLeave } from '@/theme/motion';
-import { proposal } from '@/testing/fake-api';
+import { datesSent, keptDate, proposal, proVisit } from '@/testing/fake-api';
 
 // Rendered without the router, so Reanimated runs for real on Jest's timers.
 
@@ -246,6 +250,38 @@ it('with reduced motion, the picked look fades in with reducedFade and nothing g
   expect(opacity('pick-fill-po_16')).toBe(1);
 });
 
+function Several({ picked }: { picked: string[] }) {
+  return (
+    <ProposalOptions
+      multiple
+      label="Other days"
+      options={options}
+      picked={picked}
+      disabled={false}
+      onPick={() => {}}
+    />
+  );
+}
+
+it('with reduced motion, a day toggled on among several fades in with reducedFade and nothing grows', async () => {
+  mockReducedMotion = true;
+  const { rerender } = await render(<Several picked={[]} />);
+
+  await rerender(<Several picked={['po_16']} />);
+  expect(screen.getByRole('button', { name: 'Saturday, January 16' })).toHaveProp(
+    'aria-pressed',
+    true,
+  );
+  expect(frame('pick-check').transform?.[0]?.scale).toBe(1);
+
+  await wait(duration.quick / 2);
+  expect(opacity('pick-fill-po_16')).toBeGreaterThan(0);
+  expect(opacity('pick-fill-po_16')).toBeLessThan(1);
+
+  await wait(duration.quick / 2 + 10);
+  expect(opacity('pick-fill-po_16')).toBe(1);
+});
+
 it('a day that turns "Taken" fades its new label in over duration.state', async () => {
   await render(
     <ProposalOptions
@@ -274,6 +310,50 @@ it('a day that turns "Taken" fades its new label in over duration.state', async 
 
   await wait(duration.state);
   expect(opacity('taken-po_16')).toBe(1);
+});
+
+/** The pro's visit as the screen draws it, inside the query client its withdraw needs. */
+const proVisitView = (now: Visit) => (
+  <QueryClientProvider client={queryClient}>
+    <ProVisit id="v1" visit={now} justMoved={false} online moving={false} />
+  </QueryClientProvider>
+);
+
+it('the pro’s tag is still on open, and its new label fades in over duration.state after the offer', async () => {
+  await render(proVisitView(proVisit()));
+  expect(opacity('visit-tag')).toBe(1);
+
+  await screen.rerender(proVisitView(datesSent()));
+  expect(within(screen.getByTestId('visit-tag')).getByText('Waiting for Morgan')).toBeOnTheScreen();
+  expect(opacity('visit-tag')).toBe(0);
+
+  await wait(duration.state / 2);
+  expect(opacity('visit-tag')).toBeGreaterThan(0);
+  expect(opacity('visit-tag')).toBeLessThan(1);
+
+  await wait(duration.state);
+  expect(opacity('visit-tag')).toBe(1);
+});
+
+it('with reduced motion, the tag’s new label after the withdraw fades in with reducedFade', async () => {
+  mockReducedMotion = true;
+  await render(proVisitView(datesSent()));
+  expect(opacity('visit-tag')).toBe(1);
+
+  await screen.rerender(proVisitView(keptDate('pro')));
+  expect(within(screen.getByTestId('visit-tag')).getByText('Confirmed')).toBeOnTheScreen();
+  expect(screen.getByTestId('visit-tag')).toHaveAnimatedStyle({
+    opacity: 0,
+    transform: [{ translateY: 0 }],
+  });
+
+  await wait(reducedFade.duration / 2);
+  expect(opacity('visit-tag')).toBeGreaterThan(0);
+  expect(opacity('visit-tag')).toBeLessThan(1);
+
+  // reducedFade is quick, shorter than the state fade it replaces.
+  await wait(reducedFade.duration / 2 + 10);
+  expect(opacity('visit-tag')).toBe(1);
 });
 
 it('the links in the top bar scale when pressed, like every other button', async () => {

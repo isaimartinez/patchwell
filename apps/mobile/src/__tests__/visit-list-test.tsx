@@ -200,8 +200,8 @@ const drawn = () =>
   screen.getAllByText(/./).map((node) => [node.props.children as unknown].flat().join(''));
 
 const movedTitle = 'Dana moved your visit to Friday, January 15';
-const movedBody = 'Bad weather. Friday, January 15 is still inside your window.';
-const offeredTitle = 'Dana offered other dates';
+const movedBody = 'It’s still inside your window. Bad weather.';
+const offeredTitle = 'Dana can’t make Thursday, January 14';
 
 it('shows the customer’s notices above the visits, newest first as the API sent them, each tagged "Notice"', async () => {
   const { calls } = fakeApi({
@@ -212,7 +212,7 @@ it('shows the customer’s notices above the visits, newest first as the API sen
         id: 'n0',
         code: 'dates_offered',
         title: offeredTitle,
-        body: 'Dana can’t make Thursday, January 14. Pick one of the new dates.',
+        body: 'Pick one of two dates by Tuesday, January 12, 3:00 pm.',
         created_at: '2027-01-10T18:00:00Z',
       }),
     ]),
@@ -236,7 +236,8 @@ it('shows the pro a notice about a visit that left their list, even with no visi
         code: 'customer_declined',
         title: 'Morgan chose another pro',
         body: 'Thursday, January 14’s visit left your list, and the day is free again.',
-        visit_id: null,
+        // The pro left the visit, so opening it would answer 404; the id still comes.
+        visit_id: 'v1',
       }),
     ]),
   });
