@@ -212,6 +212,14 @@ it('confirms with a key, then draws the moved visit with the stitch, "Done" and 
   ).toBeOnTheScreen();
 });
 
+// The testing library cannot open a keyboard and calls onPress directly, so a tap test would pass
+// with or without the fix. The prop is what lets the first tap reach a button while the keyboard is up.
+it('lets a tap reach a button in the chat while the keyboard is open', async () => {
+  await openChat({ chat: ok(withDraft()) });
+
+  expect(screen.getByTestId('chat-scroll')).toHaveProp('keyboardShouldPersistTaps', 'handled');
+});
+
 it('says "Moving…" while the confirm saves, and turns both buttons and sending off', async () => {
   const { calls } = await openChat({ chat: ok(withDraft()), confirm: 'never' });
 
@@ -474,16 +482,81 @@ it('switched off, shows no composer, keeps a waiting draft confirmable and offer
   expect(await screen.findByText(done)).toBeOnTheScreen();
 });
 
+it('switched off, confirming a draft made before names the new date that stands, not "Nothing has changed"', async () => {
+  const now = visit({ allowed_actions: ['change_date', 'request_person'] });
+  await openChat({ now, chat: ok(withDraft()) });
+
+  await fireEvent.press(confirmButton());
+
+  expect(await screen.findByText(done)).toBeOnTheScreen();
+  expect(
+    screen.getByText(
+      'You can’t write to the assistant about this visit now. Your Saturday, January 16 visit stands, and you can do this without it.',
+    ),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText(/Nothing has changed, and you can do this without it/)).toBeNull();
+});
+
 it('switched off with nothing written, asks no question', async () => {
   await openChat({ now: visit({ allowed_actions: ['request_person'] }) });
 
   expect(
     await screen.findByText(
-      'You can’t write to the assistant about this visit now. Nothing has changed, and you can do this without it.',
+      'You can’t write to the assistant about this visit now. Your Thursday, January 14 visit stands, and you can do this without it.',
     ),
   ).toBeOnTheScreen();
   expect(screen.queryByText('Which day works better for you?')).toBeNull();
   expect(screen.queryByLabelText('Message to the assistant')).toBeNull();
+});
+
+describe('review fixes: the switched-off notice says only what is true', () => {
+  it('for a cancelled visit, says what the API says instead of a date that stands', async () => {
+    const now = visit({
+      status: 'cancelled',
+      status_label: 'Cancelled',
+      notice: { code: 'cancelled', label: 'This visit was cancelled' },
+      allowed_actions: [],
+    });
+    await openChat({ now });
+
+    expect(
+      await screen.findByText(
+        'You can’t write to the assistant about this visit now. This visit was cancelled.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/stands/)).toBeNull();
+  });
+
+  it('for a date that passed, says what the API says instead of a date that stands', async () => {
+    const now = visit({
+      notice: { code: 'date_passed', label: 'Nobody came on Thursday, January 14' },
+      allowed_actions: ['request_person'],
+    });
+    await openChat({ now });
+
+    expect(
+      await screen.findByText(
+        'You can’t write to the assistant about this visit now. Nobody came on Thursday, January 14.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/stands/)).toBeNull();
+  });
+
+  it('after a confirm got no answer, does not say the old date stands', async () => {
+    const lost: Reply[] = ['network', 'network', 'network'];
+    const now = visit({ allowed_actions: ['change_date', 'request_person'] });
+    await openChat({ now, chat: ok(withDraft()), confirm: lost });
+
+    await fireEvent.press(confirmButton());
+
+    expect(await screen.findByText(noAnswer)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'You can’t write to the assistant about this visit now. You can do this without it.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/stands/)).toBeNull();
+  });
 });
 
 it('offline, keeps the chat with one offline note and turns sending and the card off', async () => {
@@ -702,7 +775,7 @@ describe('review fixes', () => {
     await waitFor(() => expect(screen.queryByLabelText('Message to the assistant')).toBeNull());
     expect(
       screen.getByText(
-        'You can’t write to the assistant about this visit now. Nothing has changed, and you can do this without it.',
+        'You can’t write to the assistant about this visit now. Your Thursday, January 14 visit stands, and you can do this without it.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getAllByRole('button', { name: 'Pick a date yourself' })).toHaveLength(1);
