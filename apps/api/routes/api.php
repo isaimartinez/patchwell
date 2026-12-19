@@ -48,9 +48,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/change-drafts/{draft}/confirm', [ChangeDraftController::class, 'confirm'])
         ->middleware(['throttle:changes', 'can:confirm,draft', Idempotency::class]);
 
+    // The visit's pro offers other dates, with `pro-move` (#17). Same order: someone else's visit is a 404.
+    Route::post('/visits/{visit}/proposals', [ProposalController::class, 'store'])
+        ->middleware(['throttle:changes', 'can:propose,visit', Idempotency::class]);
+
     // The customer answers a pro's dates. Same order: someone else's proposal is a 404.
     Route::middleware(['throttle:changes', 'can:answer,proposal', Idempotency::class])->group(function () {
         Route::post('/proposals/{proposal}/accept', [ProposalController::class, 'accept']);
         Route::post('/proposals/{proposal}/decline', [ProposalController::class, 'decline']);
     });
+
+    // The pro can make the date after all, with `pro-move` (#17).
+    Route::post('/proposals/{proposal}/withdraw', [ProposalController::class, 'withdraw'])
+        ->middleware(['throttle:changes', 'can:withdraw,proposal', Idempotency::class]);
 });

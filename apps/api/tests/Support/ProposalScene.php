@@ -15,7 +15,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * Morgan Hale's visit with Dana Fields at a property in Mexico City, and Dana's days around it
+ * Morgan Hale's visit with Dana Fields at a property in Mexico City (or the zone given), and Dana's days around it
  * with room for three visits each. The visit's own day counts the visit. Proposals are made by
  * the same Action that #17 puts behind an endpoint.
  */
@@ -29,11 +29,11 @@ final class ProposalScene
         public readonly array $days,
     ) {}
 
-    public static function make(string $date = '2026-12-24', string $windowEnd = '2026-12-25', string $brand = 'patchwell'): self
+    public static function make(string $date = '2026-12-24', string $windowEnd = '2026-12-25', string $brand = 'patchwell', string $timezone = 'America/Mexico_City'): self
     {
         $customer = User::factory()->create(['name' => 'Morgan Hale', 'brand' => $brand]);
         $pro = User::factory()->pro()->create(['name' => 'Dana Fields', 'brand' => $brand]);
-        $property = Property::factory()->for($customer, 'customer')->create(['timezone' => 'America/Mexico_City']);
+        $property = Property::factory()->for($customer, 'customer')->create(['timezone' => $timezone]);
         $visit = Visit::factory()->for($customer, 'customer')->for($pro, 'pro')->for($property)
             ->on($date)->create(['window_end' => $windowEnd]);
 

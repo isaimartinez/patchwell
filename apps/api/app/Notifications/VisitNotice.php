@@ -50,6 +50,38 @@ final class VisitNotice extends Notification implements ShouldQueue
         );
     }
 
+    /**
+     * To the customer: the pro cannot make the date and offers others, to answer by the deadline (row 5).
+     *
+     * @param  list<CarbonImmutable>  $offered  in date order
+     * @param  CarbonImmutable  $deadline  in the property's zone
+     */
+    public static function datesOffered(Visit $visit, User $pro, array $offered, CarbonImmutable $deadline): self
+    {
+        $by = DateLabels::day($deadline).', '.DateLabels::time($deadline);
+        $count = count($offered);
+
+        return new self(
+            NotificationCode::DatesOffered,
+            "{$pro->firstName()} can’t make ".DateLabels::day($visit->scheduled_date),
+            $count === 1
+                ? "{$pro->firstName()} offered ".DateLabels::day($offered[0]).". Answer by {$by}."
+                : 'Pick one of '.(['two', 'three'][$count - 2] ?? (string) $count)." dates by {$by}.",
+            $visit->id,
+        );
+    }
+
+    /** To the customer: the pro withdrew the dates and keeps the visit's date (row 9). */
+    public static function proKeptDate(Visit $visit, User $pro, CarbonImmutable $kept): self
+    {
+        return new self(
+            NotificationCode::ProKeptDate,
+            "{$pro->firstName()} can make it after all",
+            DateLabels::day($kept).' stands.',
+            $visit->id,
+        );
+    }
+
     /** To the pro: the customer picked one of the offered dates (row 6). */
     public static function customerPicked(Visit $visit, User $customer, CarbonImmutable $picked, CarbonImmutable $missed): self
     {

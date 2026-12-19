@@ -93,15 +93,33 @@ final class VisitActions
     }
 
     /**
-     * The visit's pro: rows 1 to 4, 6, 9 and 11 move inside the window and offer dates until 12:00
-     * on the visit day (rules 3, 4 and 8), row 5 only withdraws (rule 11), and rows 12 and 13 and a
-     * late proposal give nothing. Anyone else, including a released pro, gets nothing.
+     * Whether the visit's pro has `pro-move`. What the pro's side adds to the visit (the notice
+     * `pro_kept_date`) shows only then, so an app that predates it never gets a code it cannot draw.
      */
+    public function proMoveOn(Visit $visit): bool
+    {
+        return $visit->pro !== null && Feature::for($visit->pro)->active(ProMove::class);
+    }
+
+    /** The visit's pro, while the pro has `pro-move`: the rows below. Without it, nothing. */
     private function forPro(Visit $visit, User $pro, CarbonImmutable $now): ActionSet
     {
+        return Feature::for($pro)->active(ProMove::class) ? $this->forProByRules($visit, $pro, $now) : new ActionSet;
+    }
+
+    /**
+     * The visit's pro by the rules alone, `pro-move` aside: rows 1 to 4, 6, 9 and 11 move inside
+     * the window and offer dates until 12:00 on the visit day (rules 3, 4 and 8), row 5 only
+     * withdraws (rule 11), and rows 12 and 13 and a late proposal give nothing. Anyone else,
+     * including a released pro, gets nothing. The Actions ask this, so the flag stays the policy's
+     * and the seed can offer dates with it off (#17).
+     */
+    public function forProByRules(Visit $visit, User $pro, CarbonInterface $now): ActionSet
+    {
+        $now = CarbonImmutable::instance($now);
+
         if ($visit->status !== VisitStatus::Scheduled
             || ! $visit->isPro($pro)
-            || ! Feature::for($pro)->active(ProMove::class)
             || $this->datePassed($visit, $now)) {
             return new ActionSet;
         }

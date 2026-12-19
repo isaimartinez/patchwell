@@ -29,6 +29,8 @@ it('shows the customer the open proposal: reason and note, the dates, the deadli
             'expires_label' => 'Answer by Friday, December 18, 12:00 pm.',
             'no_answer_label' => 'With no answer, Thursday, December 24 stays booked and we look for another pro.',
             'decline_label' => 'Thursday, December 24 stays booked. Dana leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.',
+            // Only the pro can withdraw (#17).
+            'withdraw_label' => null,
             'options' => [
                 [
                     'id' => ProposalScene::option($this->proposal, '2026-12-26'), 'date' => '2026-12-26', 'label' => 'Saturday, December 26',
@@ -105,9 +107,18 @@ it('keeps a closed proposal for the record, with no answers', function () {
 
     ($this->show)()
         ->assertJsonPath('data.proposal.status', 'withdrawn')
+        // Row 9's notice (#17) waits for Dana's pro-move, which is off here, as shipped.
         ->assertJsonPath('data.notice', null)
         ->assertJsonPath('data.allowed_actions', ['change_date', 'request_person'])
         ->assertJsonPath('data.blocked_actions', []);
+});
+
+it('says nothing about a withdrawn proposal once the visit is on another date', function () {
+    $this->proposal->update(['status' => 'withdrawn', 'closed_at' => now()]);
+    $this->scene->visit->update(['scheduled_date' => '2026-12-25']);
+    Sanctum::actingAs($this->scene->customer);
+
+    ($this->show)()->assertJsonPath('data.proposal.status', 'withdrawn')->assertJsonPath('data.notice', null);
 });
 
 it('sends a visit with no proposal as null', function () {
