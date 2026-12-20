@@ -113,6 +113,17 @@ final class VisitNotice extends Notification implements ShouldQueue
         );
     }
 
+    /** To the customer: another pro took the visit, on the date it kept (row 10, #18). */
+    public static function proAssigned(Visit $visit, User $pro, CarbonImmutable $kept): self
+    {
+        return new self(
+            NotificationCode::ProAssigned,
+            "{$pro->firstName()} took your visit",
+            DateLabels::day($kept).' stays the same.',
+            $visit->id,
+        );
+    }
+
     /** To the pro: the customer picked one of the offered dates (row 6). */
     public static function customerPicked(Visit $visit, User $customer, CarbonImmutable $picked, CarbonImmutable $missed): self
     {

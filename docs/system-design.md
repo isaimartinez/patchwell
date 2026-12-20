@@ -398,7 +398,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 }
 ```
 
-`message_assistant` is listed for the customer in rows 1, 2, 5, 7, 8 and 9 when the flags allow it (section 13). Without it the app shows no way to write, and `POST` answers 503 `assistant_unavailable`.
+`message_assistant` is listed for the customer in rows 1, 2, 5, 7, 8, 9 and 10 when the flags allow it (section 13). Without it the app shows no way to write, and `POST` answers 503 `assistant_unavailable`.
 
 **The proposal in a visit (added in #13).** `proposal` is the visit's latest proposal, or `null`. The app draws the pending one; after it closes it stays for the record.
 
@@ -492,8 +492,11 @@ In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`.
 | `answer_reminder` | Customer | Halfway to the deadline, once, with the offered dates (#18) |
 | `time_ran_out` | Customer | The deadline passed with no answer. The date stays and another pro is looked for (#18) |
 | `no_answer` | Pro | The deadline passed with no answer, and the visit left the pro's list (#18) |
+| `pro_assigned` | Customer | Another pro took the visit, and the date is the same (#18) |
 
 **Expiry (added in #18).** While the expiry switch is on (section 13), a command every minute, `patchwell:proposal-deadlines`, reminds each open proposal past halfway to its deadline, once, and expires each pending proposal past its deadline (row 8). Expiring closes the proposal with `UPDATE ... WHERE status = 'pending' AND expires_at <= now`, releases the held days and the pro's original day, makes the visit `needs_pro` with its date kept, writes `Reschedule Expired`, and tells both sides. Before any request on a `{visit}`, `{proposal}` or `{draft}` by the visit's customer or current pro, a middleware does the same expiry in a transaction of its own, committed before the policy and the idempotency check run, so a released pro gets 404 and a late accept gets 409 `proposal_closed` with the visit already in `needs_pro`. `GET /visits` expires the requester's late proposals before listing. With the switch off, nothing expires, and a late proposal keeps the visit as the paragraphs above describe. After an expiry, the customer's notice is `looking_for_pro`: "Time to answer ran out, so we’re looking for another pro. Thursday, December 24 stays booked."
+
+**Another pro takes the visit (added in #18).** The demo has no pro matching, so a person runs `php artisan patchwell:assign-pro {visit} --pro=<email>`. Without `--pro` it picks the brand's first seeded pro with room on the date, other than the pro of the latest proposal. It refuses, with exit code 1, a visit that is not `needs_pro`, a pro of another brand, the pro who was released, a pro with no room on the date, and a date that has passed. In one transaction it takes a place on the new pro's day with the conditional update above, then `UPDATE visits ... WHERE version = ? AND status = 'needs_pro'` sets the pro and `scheduled`, keeps the date and clears `last_move`, since the released pro's move is not the new pro's, and `Visit Assigned` is written for the new pro. Row 10 follows: the customer reads the notice `pro_assigned`, "Kai took your visit. The date is the same.", and gets the stored notice of the same code. The new pro sees row 1: a pro's `proposal` is `null` when the latest proposal is another pro's. While the expiry switch is off the command refuses with exit code 1, since the app learns the code in #18's last PR and a customer would otherwise see a new pro with no word why.
 
 | Fixed list | Values |
 | --- | --- |
@@ -502,7 +505,7 @@ In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`.
 | Customer actions | `change_date`, `accept_proposal`, `decline_proposal`, `message_assistant`, `request_person` |
 | Pro actions | `move_inside_window`, `propose_dates`, `withdraw_proposal` |
 | Why an action is blocked | `past_cutoff`, `proposal_open`, `proposal_limit_reached`, `looking_for_pro`, `date_passed` |
-| Notice codes | `date_passed`, `completed`, `cancelled`, `answer_needed` and `looking_for_pro` (#13), `pro_kept_date` (#17) |
+| Notice codes | `date_passed`, `completed`, `cancelled`, `answer_needed` and `looking_for_pro` (#13), `pro_kept_date` (#17), `pro_assigned` (#18) |
 
 ### Errors
 
@@ -723,7 +726,7 @@ Throughput is not the problem: one PostgreSQL server is enough. Correctness unde
 | Notification fails | Three attempts with growing delays, then the failed jobs table. The state is still right in the app |
 | A job runs twice | It checks the current state first, and the second run does nothing |
 | The model is slow or down | 503 with the buttons as the way forward. The change itself does not depend on the model |
-| `booked` drifts from the real count | A daily command compares them and reports differences |
+| `booked` drifts from the real count | `patchwell:check-booked`, daily at 08:30 UTC before the reset, compares each day with its pro's `scheduled` visits on that date plus the days its `pending` proposals hold. Each difference goes to the output and the log as a warning, with exit code 1. It never fixes a counter |
 
 ## 12. Analytics
 

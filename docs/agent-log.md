@@ -312,3 +312,13 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **What went wrong:** the first full real run stopped with `no such table: jobs`. The eval gives each run a new in-memory SQLite database, but the `database` queue kept the connection of an earlier run, a separate empty database. Queued notices came to `main` with #17 and #18 after the eval was written, and the seeded proposal queues one.
 - **Why it was missed:** the tests queue on `sync` (`phpunit.xml`), so the eval's tests never used the `database` queue. The gate was green after merging `main`. The fake eval was not run from the shell after that merge.
 - **What changed:** the runner queues on `sync` while it runs, and a test runs the eval on the `database` queue (seen failing first). The broken run sent about one message before it stopped. Lesson: after merging `main` into a branch with an eval command, run the command from the shell once, with the developer's settings, before spending money on it.
+
+## 2026-12-20: #18 PR B, a new pro shown the old pro's move, and an unflagged command
+
+- **What went wrong:**
+  - Assigning another pro hid the released pro's `proposal` from the new pro but kept the visit's `last_move`. A visit the released pro had moved inside its window would tell the new pro "You moved it to …", and the customer "Kai moved it to …" with the released pro's reason and note.
+  - `patchwell:assign-pro` worked with the expiry switch off and wrote no notice then, so on the live demo a customer could see a new pro with no word why.
+  - `CheckBooked`'s filter on `scheduled` visits had no test: every test passed without it.
+  - The lead session again copied a file with `cp`, to the scratchpad, as a backup before breaking a guard on purpose.
+- **How it was caught:** the `last_move` by two of the three reviewers, the switch by the architecture reviewer, the filter by the correctness reviewer. The `cp` by the lead session, writing this entry.
+- **What changed:** the assignment clears `last_move` and the command refuses while the switch is off, each with a test seen failing first. The filter has a test seen failing with it taken out. Lesson: when a change hides one field from a new viewer, list every field of the response that names who acted.

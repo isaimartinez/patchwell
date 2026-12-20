@@ -17,14 +17,16 @@ beforeEach(function () {
     $this->seed();
 });
 
-it('seeds a customer and two pros for each brand', function () {
+it('seeds two customers and two pros for each brand', function () {
     expect(User::query()->orderBy('id')->get(['name', 'email', 'role', 'brand'])->toArray())->toBe([
         ['name' => 'Morgan', 'email' => 'morgan@patchwell.test', 'role' => 'customer', 'brand' => 'patchwell'],
         ['name' => 'Dana', 'email' => 'dana@patchwell.test', 'role' => 'pro', 'brand' => 'patchwell'],
         ['name' => 'Kai', 'email' => 'kai@patchwell.test', 'role' => 'pro', 'brand' => 'patchwell'],
+        ['name' => 'Riley', 'email' => 'riley@patchwell.test', 'role' => 'customer', 'brand' => 'patchwell'],
         ['name' => 'Rowan', 'email' => 'rowan@quillmoor.test', 'role' => 'customer', 'brand' => 'quillmoor'],
         ['name' => 'Avery', 'email' => 'avery@quillmoor.test', 'role' => 'pro', 'brand' => 'quillmoor'],
         ['name' => 'Jules', 'email' => 'jules@quillmoor.test', 'role' => 'pro', 'brand' => 'quillmoor'],
+        ['name' => 'Sasha', 'email' => 'sasha@quillmoor.test', 'role' => 'customer', 'brand' => 'quillmoor'],
     ]);
 
     $spares = User::query()->whereIn('email', ['kai@patchwell.test', 'jules@quillmoor.test'])->pluck('id');
@@ -51,9 +53,9 @@ it('seeds every sample person each app brand folder offers at sign-in', function
 it('pairs every seeded visit, proposal and held day within one brand', function () {
     $visits = Visit::query()->with(['customer', 'pro'])->get();
 
-    expect($visits)->toHaveCount(14)
+    expect($visits)->toHaveCount(20)
         ->and($visits->every(fn (Visit $visit) => $visit->customer->brand === $visit->brand && $visit->pro?->brand === $visit->brand))->toBeTrue()
-        ->and($visits->countBy('brand')->sortKeys()->all())->toBe(['patchwell' => 7, 'quillmoor' => 7]);
+        ->and($visits->countBy('brand')->sortKeys()->all())->toBe(['patchwell' => 10, 'quillmoor' => 10]);
 
     $proposals = RescheduleProposal::query()->with(['visit', 'options.proDay'])->get();
     expect($proposals->every(fn (RescheduleProposal $proposal) => $proposal->pro_id === $proposal->visit->pro_id
@@ -129,12 +131,12 @@ it('gives Morgan the scheduling assistant, and nobody else in either brand, whil
     $active = fn () => $people->map(fn (User $user) => Feature::for($user)->active(SchedulingAssistant::class))->all();
     Feature::flushCache(); // the seeder ran in this process; a new request starts with Pennant's memory empty
 
-    expect($active())->toBe(['Morgan' => false, 'Dana' => false, 'Kai' => false, 'Rowan' => false, 'Avery' => false, 'Jules' => false]); // the switch is off by default
+    expect($active())->toBe(['Morgan' => false, 'Dana' => false, 'Kai' => false, 'Riley' => false, 'Rowan' => false, 'Avery' => false, 'Jules' => false, 'Sasha' => false]); // the switch is off by default
 
     config(['patchwell.flags.scheduling_assistant' => true]);
     Feature::flushCache(); // a new request starts with Pennant's memory empty
 
-    expect($active())->toBe(['Morgan' => true, 'Dana' => false, 'Kai' => false, 'Rowan' => false, 'Avery' => false, 'Jules' => false]);
+    expect($active())->toBe(['Morgan' => true, 'Dana' => false, 'Kai' => false, 'Riley' => false, 'Rowan' => false, 'Avery' => false, 'Jules' => false, 'Sasha' => false]);
 
     // With the switch on, Morgan can write to the assistant about the visit in row 1.
     Sanctum::actingAs($people['Morgan']);
@@ -163,6 +165,34 @@ it('seeds one of the pro\'s days full, so the customer\'s list of days to move t
     'Patchwell' => ['morgan@patchwell.test', 'dana@patchwell.test'],
     'Quillmoor' => ['rowan@quillmoor.test', 'avery@quillmoor.test'],
 ]);
+
+// #18 in each brand: the full day holds real visits, of the brand's second customer, so the daily
+// check of `booked` is clean on the seed.
+it('fills the pro\'s day in nine days with three visits of the second customer', function (string $customer, string $pro) {
+    $worker = User::query()->where('email', $pro)->sole();
+    $second = User::query()->where('email', $customer)->sole();
+    $full = ProDay::query()->where('pro_id', $worker->id)->where('date', '2026-12-26')->sole();
+
+    $visits = Visit::query()->with('property')->where('pro_id', $worker->id)->where('scheduled_date', '2026-12-26')->get();
+    expect($full->booked)->toBe(3)
+        ->and($full->capacity)->toBe(3)
+        ->and($visits)->toHaveCount(3)
+        ->and($visits->every(fn (Visit $visit) => $visit->customer_id === $second->id
+            && $visit->status->value === 'scheduled'
+            && $visit->property->customer_id === $second->id
+            && $visit->property->timezone === 'America/Mexico_City'))->toBeTrue()
+        // The second customer has only these visits so far.
+        ->and(Visit::query()->where('customer_id', $second->id)->count())->toBe(3);
+})->with([
+    'Patchwell' => ['riley@patchwell.test', 'dana@patchwell.test'],
+    'Quillmoor' => ['sasha@quillmoor.test', 'avery@quillmoor.test'],
+]);
+
+it('seeds every booked counter to match its visits and held offers', function () {
+    $this->artisan('patchwell:check-booked')
+        ->expectsOutput('All 56 pro days match their scheduled visits and held offers.')
+        ->assertSuccessful();
+});
 
 // #17 in each brand: row 11, a visit in ten days with a window of three, where the pro already
 // offered dates twice and withdrew both.

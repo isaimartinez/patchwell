@@ -13,8 +13,8 @@ use Carbon\CarbonInterface;
 
 /**
  * What the visit screen says about a visit that will not happen as scheduled, that waits for an
- * answer, or whose pro kept the date after offering others. Needs `property`, `customer` and
- * `proposal.pro` loaded.
+ * answer, whose pro kept the date after offering others, or that another pro took. Needs
+ * `property`, `customer`, `pro` and `proposal.pro` loaded.
  */
 final class VisitNotice
 {
@@ -40,6 +40,11 @@ final class VisitNotice
             $this->keptDate($visit) => [NoticeCode::ProKeptDate, $viewer->isPro()
                 ? "You kept {$day}. The dates you offered are closed."
                 : "{$visit->proposal?->pro->firstName()} can make it after all. {$day} stands."],
+            // Row 10 (#18): another pro took the visit on the date it kept. The new pro sees row 1.
+            $this->assigned($visit, $viewer) => [
+                NoticeCode::ProAssigned,
+                "{$visit->pro?->firstName()} took your visit. The date is the same.",
+            ],
             // Row 7. Only the customer can still read the visit.
             $visit->status === VisitStatus::NeedsPro && $visit->proposal?->status === ProposalStatus::Declined => [
                 NoticeCode::LookingForPro,
@@ -64,5 +69,23 @@ final class VisitNotice
             && $proposal?->status === ProposalStatus::Withdrawn
             && $proposal->missed_date->isSameDay($visit->scheduled_date)
             && $this->actions->proMoveOn($visit);
+    }
+
+    /**
+     * Row 10, to the customer: the latest proposal was declined or expired, a pro other than its
+     * own now has the visit, and the visit is still on the date the proposal missed. Only while
+     * the expiry switch is on, since the app learns `pro_assigned` in #18's last PR.
+     */
+    private function assigned(Visit $visit, User $viewer): bool
+    {
+        $proposal = $visit->proposal;
+
+        return ! $viewer->isPro()
+            && config()->boolean('patchwell.flags.proposal_expiry')
+            && $visit->status === VisitStatus::Scheduled
+            && in_array($proposal?->status, [ProposalStatus::Declined, ProposalStatus::Expired], true)
+            && $visit->pro_id !== null
+            && $visit->pro_id !== $proposal->pro_id
+            && $proposal->missed_date->isSameDay($visit->scheduled_date);
     }
 }

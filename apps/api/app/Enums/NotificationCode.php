@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-// What a stored notice is about (#17, #18). The first five go to the customer, the last three to the pro.
+// What a stored notice is about (#17, #18). The first six go to the customer, the last three to the pro.
 enum NotificationCode: string
 {
     case DatesOffered = 'dates_offered';
@@ -12,6 +12,7 @@ enum NotificationCode: string
     case ProKeptDate = 'pro_kept_date';
     case AnswerReminder = 'answer_reminder';
     case TimeRanOut = 'time_ran_out';
+    case ProAssigned = 'pro_assigned';
     case CustomerPicked = 'customer_picked';
     case CustomerDeclined = 'customer_declined';
     case NoAnswer = 'no_answer';

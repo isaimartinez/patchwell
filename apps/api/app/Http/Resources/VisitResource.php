@@ -53,7 +53,8 @@ final class VisitResource extends JsonResource
             $this->mergeWhen($viewer->isPro(), fn () => ['customer' => self::person($this->customer)]),
             'notice' => app(VisitNotice::class)->for($this->resource, $viewer, $now),
             'last_move' => $this->lastMove(),
-            'proposal' => $this->proposal === null ? null : (new ProposalResource($this->proposal->setRelation('visit', $this->resource)))->resolve($request),
+            // A pro who took the visit from another (row 10, #18) sees row 1: not the other pro's proposal.
+            'proposal' => $this->proposal === null || ($viewer->isPro() && $this->proposal->pro_id !== $viewer->id) ? null : (new ProposalResource($this->proposal->setRelation('visit', $this->resource)))->resolve($request),
             'allowed_actions' => array_map(fn (VisitAction $action) => $action->value, $actions->allowed),
             'blocked_actions' => array_map(fn (BlockedAction $blocked) => [
                 'action' => $blocked->action->value,
