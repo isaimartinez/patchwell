@@ -27,10 +27,10 @@ final class AssignPro extends Command
 
     public function handle(AssignProAction $assign): int
     {
-        // Row 10 needs the app of #18's last PR: while the switch is off, a customer would see a new
-        // pro with no word why, so nothing is assigned.
+        // Row 10 and its notice go off with the switch: a customer would then see a new pro with no
+        // word why, so nothing is assigned.
         if (! config()->boolean('patchwell.flags.proposal_expiry')) {
-            $this->error('The proposal expiry switch is off (PATCHWELL_PROPOSAL_EXPIRY), so no pro is assigned: the app does not show row 10 yet.');
+            $this->error('The proposal expiry switch is off (PATCHWELL_PROPOSAL_EXPIRY), so no pro is assigned: row 10 and its notice are off with it.');
 
             return self::FAILURE;
         }

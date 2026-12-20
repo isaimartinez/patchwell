@@ -182,3 +182,22 @@ it('runs every minute, only while the switch is on', function () {
     config(['patchwell.flags.proposal_expiry' => false]);
     expect($event->filtersPass(app()))->toBeFalse();
 });
+
+it('is on by default when the environment sets no value, as in production', function () {
+    // phpunit.xml pins the switch off; take it out of the environment for one read of the file.
+    $name = 'PATCHWELL_PROPOSAL_EXPIRY';
+    $saved = getenv($name);
+    putenv($name);
+    unset($_ENV[$name], $_SERVER[$name]);
+
+    try {
+        $config = require base_path('config/patchwell.php');
+    } finally {
+        if ($saved !== false) {
+            putenv("{$name}={$saved}");
+            $_ENV[$name] = $_SERVER[$name] = $saved;
+        }
+    }
+
+    expect($config['flags']['proposal_expiry'])->toBeTrue();
+});

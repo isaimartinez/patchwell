@@ -168,7 +168,7 @@ it('refuses while the expiry switch is off, and writes nothing', function () {
     config(['patchwell.flags.proposal_expiry' => false]);
 
     ($this->assign)()
-        ->expectsOutput('The proposal expiry switch is off (PATCHWELL_PROPOSAL_EXPIRY), so no pro is assigned: the app does not show row 10 yet.')
+        ->expectsOutput('The proposal expiry switch is off (PATCHWELL_PROPOSAL_EXPIRY), so no pro is assigned: row 10 and its notice are off with it.')
         ->assertExitCode(1);
 
     nothingAssigned($this->scene, $this->kaiDay);
