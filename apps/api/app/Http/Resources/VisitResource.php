@@ -24,7 +24,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 final class VisitResource extends JsonResource
 {
     /** What this resource reads. Load it with the visit, so nothing is loaded one by one. */
-    public const WITH = ['property', 'customer', 'pro', 'proposal.pro', 'proposal.options.proDay'];
+    public const WITH = ['property', 'customer', 'pro', 'proposal.pro', 'proposal.options.proDay', 'proposals'];
 
     /** @return array<int|string, mixed> `mergeWhen` entries have int keys until they are merged */
     public function toArray(Request $request): array
@@ -69,7 +69,12 @@ final class VisitResource extends JsonResource
         return ['name' => $user->name, 'first_name' => $user->firstName()];
     }
 
-    /** @return array<string, mixed>|null Rows 3, 4 and 6: who moved the visit last, from where and why. */
+    /**
+     * Rows 3, 4 and 6: who moved the visit last, from where and why, and whether the new date was
+     * inside the window it had (#17). Moves saved before #17 have no `inside_window`: false.
+     *
+     * @return array<string, mixed>|null
+     */
     private function lastMove(): ?array
     {
         $move = $this->last_move;
@@ -86,6 +91,10 @@ final class VisitResource extends JsonResource
             'by' => $move['by'],
             'reason' => $reason === null ? null : ['code' => $reason->value, 'label' => $reason->label()],
             'note' => $move['note'],
+            'inside_window' => $move['inside_window'] ?? false,
+            // Whether the customer picked one of the pro's dates, so the pro reads "picked" and not
+            // "moved". A move written before #17 has no key: only an accept gave the customer a reason.
+            'picked_offer' => $move['picked_offer'] ?? ($move['by'] === 'customer' && $move['reason'] !== null),
             'at' => $move['at'],
         ];
     }

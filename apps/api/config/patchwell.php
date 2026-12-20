@@ -36,6 +36,13 @@ return [
         // Off until the evals pass (section 10). It also needs the handshake's switch.
         'scheduling_assistant' => (bool) env('PATCHWELL_SCHEDULING_ASSISTANT', false),
         'customer_move' => (bool) env('PATCHWELL_CUSTOMER_MOVE', true),
+        // The pro's move inside the window, offered dates and withdraw (#17). On since the app has
+        // them all (#17 PR D). phpunit.xml pins it off; tests turn it on where they need it.
+        'pro_move' => (bool) env('PATCHWELL_PRO_MOVE', true),
+        // Proposals past their deadline expire and halfway ones get a reminder (#18): the command
+        // every minute and the check before each request. It acts for nobody in particular, so it
+        // has no Pennant flag. Off until the app has the new notices: turned on by #18 PR C.
+        'proposal_expiry' => (bool) env('PATCHWELL_PROPOSAL_EXPIRY', false),
     ],
 
     // Requests per minute (section 11). Reads and changes are per user, login per email and IP.
@@ -80,5 +87,16 @@ return [
 
     // Page size of every list.
     'page_size' => 20,
+
+    // The public deploy (docs/deploy.md).
+    'proxy' => [
+        // The header that holds the visitor's address, written by CloudFront. Empty locally.
+        'viewer_address_header' => env('PATCHWELL_VIEWER_ADDRESS_HEADER'),
+    ],
+
+    'demo' => [
+        // Lets `patchwell:demo-reset` wipe and seed the database. On only in the public demo.
+        'reset' => (bool) env('PATCHWELL_DEMO_RESET', false),
+    ],
 
 ];

@@ -51,9 +51,9 @@ it('seeds every sample person each app brand folder offers at sign-in', function
 it('pairs every seeded visit, proposal and held day within one brand', function () {
     $visits = Visit::query()->with(['customer', 'pro'])->get();
 
-    expect($visits)->toHaveCount(12)
+    expect($visits)->toHaveCount(14)
         ->and($visits->every(fn (Visit $visit) => $visit->customer->brand === $visit->brand && $visit->pro?->brand === $visit->brand))->toBeTrue()
-        ->and($visits->countBy('brand')->sortKeys()->all())->toBe(['patchwell' => 6, 'quillmoor' => 6]);
+        ->and($visits->countBy('brand')->sortKeys()->all())->toBe(['patchwell' => 7, 'quillmoor' => 7]);
 
     $proposals = RescheduleProposal::query()->with(['visit', 'options.proDay'])->get();
     expect($proposals->every(fn (RescheduleProposal $proposal) => $proposal->pro_id === $proposal->visit->pro_id
@@ -69,7 +69,7 @@ it('lets each brand\'s people sign in only with their own brand', function (stri
     'Patchwell pro on a Quillmoor build' => ['dana@patchwell.test', 'quillmoor', 404],
 ]);
 
-it('seeds Morgan\'s visits with Dana in rows 1, 2, 5, 12 and 13, dated from today', function () {
+it('seeds Morgan\'s visits with Dana in rows 1, 2, 5, 11, 12 and 13, dated from today', function () {
     $morgan = User::query()->where('email', 'morgan@patchwell.test')->sole();
     Sanctum::actingAs($morgan);
 
@@ -88,6 +88,8 @@ it('seeds Morgan\'s visits with Dana in rows 1, 2, 5, 12 and 13, dated from toda
         ['2026-12-18', '2026-12-18..2026-12-18', 'scheduled', null, ['past_cutoff'], 'Dana'],
         ['2026-12-22', '2026-12-22..2026-12-22', 'scheduled', 'answer_needed', ['proposal_open'], 'Dana'],
         ['2026-12-23', '2026-12-23..2026-12-24', 'scheduled', null, [], 'Dana'],
+        // Row 11. Its row-9 notice waits for Dana's pro-move, off as shipped (#17).
+        ['2026-12-27', '2026-12-27..2026-12-29', 'scheduled', null, [], 'Dana'],
         ['2026-12-14', '2026-12-14..2026-12-14', 'scheduled', 'date_passed', [], 'Dana'],
         ['2026-12-11', '2026-12-11..2026-12-11', 'cancelled', 'cancelled', [], 'Dana'],
         ['2026-12-07', '2026-12-07..2026-12-07', 'completed', 'completed', [], 'Dana'],
@@ -99,7 +101,8 @@ it('puts Morgan\'s property in America/Mexico_City', function () {
 });
 
 it('seeds one open proposal from Dana, made by the propose Action, with its two days held (row 5)', function () {
-    $proposal = RescheduleProposal::query()->with(['visit', 'options.proDay'])->where('pro_id', User::query()->where('email', 'dana@patchwell.test')->value('id'))->sole();
+    $proposal = RescheduleProposal::query()->with(['visit', 'options.proDay'])->where('status', 'pending')
+        ->where('pro_id', User::query()->where('email', 'dana@patchwell.test')->value('id'))->sole();
     $dana = User::query()->where('email', 'dana@patchwell.test')->sole();
 
     expect($proposal->status->value)->toBe('pending')
@@ -112,9 +115,10 @@ it('seeds one open proposal from Dana, made by the propose Action, with its two 
         ->and($proposal->options->map(fn ($option) => $option->proDay->date->toDateString())->sort()->values()->all())
         ->toBe(['2026-12-24', '2026-12-25']);
 
-    // Dana's days count her scheduled visits and the two held offers, and one day is full.
+    // Dana's days count her scheduled visits and the two held offers, and one day is full. The
+    // withdrawn offers of row 11 hold nothing.
     expect(ProDay::query()->where('pro_id', $dana->id)->where('booked', '>', 0)->orderBy('date')->pluck('booked', 'date')->mapWithKeys(fn ($booked, $date) => [substr($date, 0, 10) => $booked])->all())
-        ->toBe(['2026-12-18' => 1, '2026-12-22' => 1, '2026-12-23' => 1, '2026-12-24' => 1, '2026-12-25' => 1, '2026-12-26' => 3]);
+        ->toBe(['2026-12-18' => 1, '2026-12-22' => 1, '2026-12-23' => 1, '2026-12-24' => 1, '2026-12-25' => 1, '2026-12-26' => 3, '2026-12-27' => 1]);
 
     expect(DB::table('analytics_events')->where('name', 'Reschedule Proposed')->orderBy('brand')->pluck('brand')->all())
         ->toBe(['patchwell', 'quillmoor']);
@@ -159,3 +163,59 @@ it('seeds one of the pro\'s days full, so the customer\'s list of days to move t
     'Patchwell' => ['morgan@patchwell.test', 'dana@patchwell.test'],
     'Quillmoor' => ['rowan@quillmoor.test', 'avery@quillmoor.test'],
 ]);
+
+// #17 in each brand: row 11, a visit in ten days with a window of three, where the pro already
+// offered dates twice and withdrew both.
+it('seeds a visit where the pro used both proposals, holding no day (row 11)', function (string $pro) {
+    $worker = User::query()->where('email', $pro)->sole();
+    $visit = Visit::query()->with('proposals.options.proDay')->where('pro_id', $worker->id)->where('scheduled_date', '2026-12-27')->sole();
+
+    expect($visit->window_start->toDateString().'..'.$visit->window_end->toDateString())->toBe('2026-12-27..2026-12-29')
+        ->and($visit->original_date->toDateString())->toBe('2026-12-27')
+        ->and($visit->pro_tried_at?->toIso8601ZuluString())->toBe('2026-12-15T18:00:00Z')
+        // Opened and withdrawn twice, each a change to the visit.
+        ->and($visit->version)->toBe(5)
+        ->and($visit->proposals->map(fn (RescheduleProposal $proposal) => [
+            $proposal->status->value,
+            $proposal->pro_id,
+            $proposal->created_at->toIso8601ZuluString(),
+            $proposal->closed_at?->toIso8601ZuluString(),
+            $proposal->options->map(fn ($option) => $option->proDay->date->toDateString())->sort()->values()->all(),
+        ])->sortBy(2)->values()->all())->toBe([
+            ['withdrawn', $worker->id, '2026-12-15T18:00:00Z', '2026-12-15T20:00:00Z', ['2026-12-30', '2026-12-31']],
+            ['withdrawn', $worker->id, '2026-12-16T18:00:00Z', '2026-12-16T19:00:00Z', ['2026-12-31']],
+        ]);
+
+    // The offered days were given back: only the visit itself counts on its day.
+    expect(ProDay::query()->where('pro_id', $worker->id)->whereIn('date', ['2026-12-27', '2026-12-30', '2026-12-31'])->orderBy('date')->pluck('booked')->all())
+        ->toBe([1, 0, 0]);
+})->with(['dana@patchwell.test', 'avery@quillmoor.test']);
+
+it('seeds with pro-move off, and the pro sees row 11 once it is on', function (string $pro) {
+    // Seeded in beforeEach with the switch off, as phpunit.xml pins it. It ships on (config and
+    // .env.example); the seed must work both ways, since the seed's Actions never check it.
+    expect(config('patchwell.flags.pro_move'))->toBeFalse();
+
+    $worker = User::query()->where('email', $pro)->sole();
+    $visit = Visit::query()->where('pro_id', $worker->id)->where('scheduled_date', '2026-12-27')->sole();
+    Sanctum::actingAs($worker);
+
+    $this->getJson("/api/v1/visits/{$visit->id}")->assertOk()
+        ->assertJsonPath('data.notice', null)
+        ->assertJsonPath('data.allowed_actions', [])
+        ->assertJsonPath('data.blocked_actions', []);
+
+    config(['patchwell.flags.pro_move' => true]);
+    Feature::flushCache(); // a new request starts with Pennant's memory empty
+
+    $this->getJson("/api/v1/visits/{$visit->id}")->assertOk()
+        // Row 11 is also row 9: the pro withdrew the second offer and kept the date.
+        ->assertJsonPath('data.notice.code', 'pro_kept_date')
+        ->assertJsonPath('data.allowed_actions', ['move_inside_window'])
+        ->assertJsonPath('data.blocked_actions.0.action', 'propose_dates')
+        ->assertJsonPath('data.blocked_actions.0.code', 'proposal_limit_reached');
+
+    // Only the days inside the window, which the pro published and has room on.
+    expect(array_column($this->getJson("/api/v1/visits/{$visit->id}/move-options")->assertOk()->json('data'), 'date'))
+        ->toBe(['2026-12-28', '2026-12-29']);
+})->with(['dana@patchwell.test', 'avery@quillmoor.test']);

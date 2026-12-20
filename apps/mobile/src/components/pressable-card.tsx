@@ -14,6 +14,11 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   /** The look while pressed changes at once, with or without reduced motion. */
   style: (pressed: boolean) => StyleProp<ViewStyle>;
   children: ReactNode;
+  /**
+   * A toggle's state. React Native's types leave it out, but react-native-web writes it to the DOM;
+   * on iOS and Android, pass `accessibilityState.selected` with it.
+   */
+  'aria-pressed'?: boolean;
 };
 
 /**

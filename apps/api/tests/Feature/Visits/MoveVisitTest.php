@@ -55,6 +55,8 @@ it('moves the visit to the picked day, makes that day the window and answers wit
             'by' => 'customer',
             'reason' => null,
             'note' => null,
+            'inside_window' => false,
+            'picked_offer' => false,
             'at' => '2026-12-17T18:00:00Z',
         ])
         ->assertJsonPath('data.proposal', null)
@@ -116,7 +118,10 @@ it('keeps the original date once the pro has offered dates', function () {
         ->assertOk()
         ->assertJsonPath('data.last_move.from.date', '2026-12-26')
         ->assertJsonPath('data.last_move.to.date', '2026-12-29')
-        ->assertJsonPath('data.last_move.reason', null);
+        ->assertJsonPath('data.last_move.reason', null)
+        // The latest proposal is still the accepted one, but this move is the customer's own.
+        ->assertJsonPath('data.proposal.status', 'accepted')
+        ->assertJsonPath('data.last_move.picked_offer', false);
 
     $visit = $this->scene->fresh();
     expect($visit->original_date->toDateString())->toBe('2026-12-24')

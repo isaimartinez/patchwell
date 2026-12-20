@@ -25,4 +25,21 @@ class Analytics
             'occurred_at' => now(),
         ]);
     }
+
+    /**
+     * An event nobody acted for, such as an expiry by the scheduler (#18): no user, and the brand
+     * of what changed.
+     *
+     * @param  array<string, mixed>  $properties
+     */
+    public function recordForBrand(string $name, string $brand, array $properties): void
+    {
+        AnalyticsEvent::query()->create([
+            'name' => $name,
+            'user_id' => null,
+            'brand' => $brand,
+            'properties' => $properties,
+            'occurred_at' => now(),
+        ]);
+    }
 }

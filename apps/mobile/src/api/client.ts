@@ -6,8 +6,14 @@ import type {
   ChangeDraft,
   Conversation,
   MoveOption,
+  Notification,
   Page,
   Problem,
+  ProposeDatesBody,
+  RescheduleOptions,
+  OfferLimit,
+  RescheduleReason,
+  RescheduleWhy,
   Session,
   Visit,
 } from '@/api/types';
@@ -48,6 +54,7 @@ async function request<T>(method: string, path: string, options: Options = {}): 
       problem.title ?? '',
       Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
       problem.visit ?? null,
+      problem.errors ?? null,
     );
   }
   if (response.status === 204) return undefined as T;
@@ -115,14 +122,60 @@ export const api = {
     return data;
   },
 
-  /** Moves the visit to one of its move options. The answer is the moved visit. */
-  async moveVisit(id: string, optionId: string, idempotencyKey: string): Promise<Visit> {
+  /**
+   * The pro's days with room and the reasons to pick from (#17). Days outside the customer's window
+   * come only while offering dates is allowed.
+   */
+  async rescheduleOptions(id: string): Promise<RescheduleOptions> {
+    const { data, meta } = await request<{
+      data: MoveOption[];
+      meta: { reasons: RescheduleReason[]; offer: OfferLimit };
+    }>('GET', `/visits/${encodeURIComponent(id)}/move-options`);
+    return { options: data, reasons: meta.reasons, offer: meta.offer };
+  },
+
+  /**
+   * Moves the visit to one of its move options. The answer is the moved visit. The pro sends why
+   * (#17); the customer sends nothing more.
+   */
+  async moveVisit(
+    id: string,
+    optionId: string,
+    idempotencyKey: string,
+    why?: RescheduleWhy,
+  ): Promise<Visit> {
     const { data } = await request<{ data: Visit }>(
       'POST',
       `/visits/${encodeURIComponent(id)}/move`,
-      { body: { option_id: optionId }, idempotencyKey },
+      { body: { option_id: optionId, ...why }, idempotencyKey },
     );
     return data;
+  },
+
+  /** The pro offers days outside the window. The answer is the visit with its new proposal. */
+  async proposeDates(id: string, body: ProposeDatesBody, idempotencyKey: string): Promise<Visit> {
+    const { data } = await request<{ data: Visit }>(
+      'POST',
+      `/visits/${encodeURIComponent(id)}/proposals`,
+      { body, idempotencyKey },
+    );
+    return data;
+  },
+
+  /** The pro takes their offer back and keeps the date. The answer is the visit. */
+  async withdrawProposal(proposalId: string, idempotencyKey: string): Promise<Visit> {
+    const { data } = await request<{ data: Visit }>(
+      'POST',
+      `/proposals/${encodeURIComponent(proposalId)}/withdraw`,
+      { idempotencyKey },
+    );
+    return data;
+  },
+
+  /** The signed-in person's notices, newest first. */
+  listNotifications(cursor?: string): Promise<Page<Notification>> {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+    return request<Page<Notification>>('GET', `/notifications${query}`);
   },
 
   /** The visit's chat: the last messages, the draft still waiting, and whether a person has it. */

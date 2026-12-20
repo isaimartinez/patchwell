@@ -24,6 +24,9 @@ const perRow = 2;
  * the day, then the month, or "Picked" once picked. With `onPick` they are a radio group named
  * `label`; without it the customer cannot answer now, so they are only shown. A day in `taken`
  * filled up: it says "Taken" and cannot be picked.
+ *
+ * With `multiple`, several days can be picked: each one is a toggle with `aria-pressed` in a group
+ * named `label`, and `onPick` turns it on or off. With `full`, no more can be turned on.
  */
 export function ProposalOptions({
   options,
@@ -32,24 +35,30 @@ export function ProposalOptions({
   onPick,
   label = 'Dates offered',
   taken = [],
+  multiple = false,
+  full = false,
 }: {
   options: ProposalOption[];
-  picked: string | null;
+  picked: string | readonly string[] | null;
   disabled: boolean;
   onPick?: (id: string) => void;
   label?: string;
   taken?: readonly string[];
+  multiple?: boolean;
+  full?: boolean;
 }) {
   const rows: ProposalOption[][] = [];
   options.forEach((option, index) => {
     if (index % perRow === 0) rows.push([]);
     rows[rows.length - 1]?.push(option);
   });
+  const isPicked = (id: string) =>
+    typeof picked === 'string' ? id === picked : (picked?.includes(id) ?? false);
 
   return (
     <View
       style={styles.rows}
-      role={onPick ? 'radiogroup' : undefined}
+      role={onPick ? (multiple ? 'group' : 'radiogroup') : undefined}
       aria-label={onPick ? label : undefined}
     >
       {rows.map((row) => (
@@ -59,9 +68,10 @@ export function ProposalOptions({
               {onPick ? (
                 <Chip
                   option={option}
-                  picked={option.id === picked}
+                  picked={isPicked(option.id)}
                   taken={taken.includes(option.id)}
-                  disabled={disabled}
+                  disabled={disabled || (full && !isPicked(option.id))}
+                  toggle={multiple}
                   onPress={() => onPick(option.id)}
                 />
               ) : (
@@ -96,12 +106,15 @@ function Chip({
   picked,
   taken,
   disabled: off,
+  toggle,
   onPress,
 }: {
   option: ProposalOption;
   picked: boolean;
   taken: boolean;
   disabled: boolean;
+  /** One of several days that can be picked: a toggle, not a radio. */
+  toggle: boolean;
   onPress: () => void;
 }) {
   const disabled = off || taken;
@@ -133,10 +146,18 @@ function Chip({
 
   return (
     <PressableScale
-      role="radio"
-      aria-checked={picked}
+      {...(toggle
+        ? {
+            role: 'button' as const,
+            'aria-pressed': picked,
+            accessibilityState: { selected: picked, disabled },
+          }
+        : {
+            role: 'radio' as const,
+            'aria-checked': picked,
+            accessibilityState: { checked: picked, disabled },
+          })}
       accessibilityLabel={taken ? `${option.label}, taken` : option.label}
-      accessibilityState={{ checked: picked, disabled }}
       disabled={disabled}
       onPress={onPress}
       style={() => [

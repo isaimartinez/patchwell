@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, ApiError } from '@/api/client';
-import type { MoveOption, Visit } from '@/api/types';
+import type { MoveOption } from '@/api/types';
 import { Button } from '@/components/action-button';
 import { DayBlocks } from '@/components/blocks';
 import { Enter } from '@/components/enter';
@@ -15,10 +15,11 @@ import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline } from '@/query';
+import { useReducedMotion } from '@/theme/reduced-motion';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { markJustMoved } from '@/visits/just-moved';
-import { noAnswer, stillStands, useChange } from '@/visits/use-change';
+import { noAnswer, stillStands, takenSentence, useChange } from '@/visits/use-change';
 
 /** Why the last move did not happen, as the API answered it with a 409. */
 type Closed =
@@ -39,10 +40,6 @@ async function readOptions(id: string) {
   }
 }
 
-function takenSentence(label: string, visit: Visit) {
-  return `${label} was just taken. Your ${visit.scheduled_date.label} visit still stands, so pick another when you’re ready.`;
-}
-
 /**
  * "Pick a new date": the days the API says this visit can move to now. The app never decides which
  * days are open or whether the visit can move; a 409 says so, with the visit as it is.
@@ -59,6 +56,8 @@ export default function MoveScreen() {
   const sending = useRef<MoveOption | null>(null);
   // The same day, for drawing: after no answer it is the one to send again.
   const [sent, setSent] = useState<MoveOption | null>(null);
+  const reduced = useReducedMotion();
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const navigation = useNavigation();
   const visit = useQuery({ queryKey: ['visit', id], queryFn: () => api.getVisit(id) });
@@ -132,6 +131,12 @@ export default function MoveScreen() {
     else if (move.mutation.isError) failure = stillStands(now);
   }
 
+  // The sentence sits above the button: at the bottom of a long list it would push the button out
+  // of view, so the screen brings both in. With reduced motion it jumps instead of scrolling.
+  useEffect(() => {
+    if (failure) scroll.current?.scrollToEnd({ animated: !reduced });
+  }, [failure, reduced]);
+
   const onPick = (optionId: string) => {
     if (optionId === picked || locked) return;
     move.mutation.reset();
@@ -175,7 +180,6 @@ export default function MoveScreen() {
           {`These are the days ${pro} has open. ${now.scheduled_date.label} stays booked until you move it.`}
         </Text>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
-        {failure ? <Note tone="bad">{failure}</Note> : null}
         <ProposalOptions
           label="Open days"
           options={options.data}
@@ -184,14 +188,22 @@ export default function MoveScreen() {
           disabled={busy || !online || locked}
           onPick={onPick}
         />
-        <Button
-          label={
-            busy ? 'Moving…' : pickedOption ? `Move to ${pickedOption.label}` : 'Pick a date first'
-          }
-          variant="main"
-          disabled={!pickedOption || busy || !online}
-          onPress={onMove}
-        />
+        {/* Why the last tap did not move the visit sits where the customer tapped. */}
+        <View testID="move-footer" style={styles.column}>
+          {failure ? <Note tone="bad">{failure}</Note> : null}
+          <Button
+            label={
+              busy
+                ? 'Moving…'
+                : pickedOption
+                  ? `Move to ${pickedOption.label}`
+                  : 'Pick a date first'
+            }
+            variant="main"
+            disabled={!pickedOption || busy || !online}
+            onPress={onMove}
+          />
+        </View>
       </Enter>
     );
   } else if (
@@ -234,7 +246,7 @@ export default function MoveScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.scroll}>
         <TopBar back={{ label: 'Visit', onPress: back }} />
         <Text style={[styles.title, text]} role="heading">
           Pick a new date

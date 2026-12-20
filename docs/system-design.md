@@ -226,10 +226,11 @@ erDiagram
         bigint property_id FK
         string status
         date original_date "follows the visit until the pro's first attempt, then stays"
+        timestamp pro_tried_at "the pro's first move or proposal, added in #17"
         date scheduled_date
         date window_start
         date window_end
-        json last_move "from, by, reason, note, at"
+        json last_move "from, to, by, reason, note, inside_window, at"
         int version
         timestamp completed_at
     }
@@ -301,7 +302,7 @@ Four tables stand apart: `analytics_events` (`name`, `user_id`, `brand`, `proper
 - **Every action goes through the visit's version.** An action that moves a visit, changes its status, or opens or closes a proposal reads the visit first, then checks the rules, then runs `UPDATE visits ... WHERE version = ?` and adds one. If no row changes, the whole transaction rolls back. This is what stops a customer's move and a pro's proposal from both succeeding.
 - **A proposal is closed once.** Accept, decline, withdraw and expire all run `UPDATE ... WHERE status = 'pending'`. Accept and decline also check `expires_at > now`.
 - **Days are taken with a condition:** `UPDATE pro_days SET booked = booked + 1 WHERE id = ? AND booked < capacity`. On accept, the hold on the picked day becomes the booking, so that counter stays the same. The old day and the other held days go down by one.
-- **A late proposal never looks open.** Any request that touches a visit first expires its proposal if the deadline has passed, and commits that before answering. The scheduler does the same for visits nobody opens.
+- **A late proposal never looks open.** Any request that touches a visit first expires its proposal if the deadline has passed, and commits that before answering. The scheduler does the same for visits nobody opens. In the API this is a route middleware that runs before the policy and the idempotency check (#18, section 7, "Expiry").
 - **No row locks.** They do nothing on SQLite. Conditional updates behave the same on both databases.
 - **Deadlocks.** Days are always updated in id order, and the request is tried up to three times. Over HTTP the retry is the idempotency transaction's, which wraps the change, so the key and the change go back together.
 
@@ -319,7 +320,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 | `GET /visits/{visit}` | Both | 200 with the visit, its last move and its latest proposal |
 | `GET /visits/{visit}/move-options` | Both | 200 with the days this user can choose now |
 | `POST /visits/{visit}/move` | Both | 200 with the moved visit |
-| `POST /visits/{visit}/proposals` | Pro | 201 with the proposal |
+| `POST /visits/{visit}/proposals` | Pro | 201 with the visit, whose `proposal` is the new one (#17) |
 | `POST /proposals/{proposal}/accept` | Customer | 200 with the moved visit |
 | `POST /proposals/{proposal}/decline` | Customer | 200 with the visit in `needs_pro` |
 | `POST /proposals/{proposal}/withdraw` | Pro | 200 with the visit |
@@ -353,6 +354,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
       "expires_label": "Answer by Tuesday, December 22, 3:00 pm.",
       "no_answer_label": "With no answer, Thursday, December 24 stays booked and we look for another pro.",
       "decline_label": "Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.",
+      "withdraw_label": null,
       "options": [
         { "id": "po_01kcq3w14e", "date": "2026-12-26", "label": "Saturday, December 26",
           "parts": { "weekday": "Sat", "day": "26", "month": "December" } },
@@ -411,6 +413,7 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
   "expires_label": "Answer by Tuesday, December 22, 3:00 pm.",
   "no_answer_label": "With no answer, Thursday, December 24 stays booked and we look for another pro.",
   "decline_label": "Thursday, December 24 stays booked. Sam leaves this visit and we look for someone else. We can’t be sure we’ll find one for that day.",
+  "withdraw_label": null,
   "options": [{
     "id": "po_01kcq3w14e", "date": "2026-12-26", "label": "Saturday, December 26",
     "parts": { "weekday": "Sat", "day": "26", "month": "December" }   // for the date chips
@@ -418,9 +421,9 @@ Base path `/api/v1`. JSON, with `Authorization: Bearer <token>`.
 }
 ```
 
-`pro` and `customer` are `{ "name", "first_name" }`, so the app never splits a name. `last_move` is `null` or `{ "from": { "date", "label" }, "to": { "date", "label" }, "by": "customer" | "pro", "reason": { "code", "label" } | null, "note" | null, "at" }`. An accepted proposal sets it with `by: "customer"` and the proposal's reason and note.
+`pro` and `customer` are `{ "name", "first_name" }`, so the app never splits a name. `last_move` is `null` or `{ "from": { "date", "label" }, "to": { "date", "label" }, "by": "customer" | "pro", "reason": { "code", "label" } | null, "note" | null, "inside_window", "picked_offer", "at" }`. An accepted proposal sets it with `by: "customer"` and the proposal's reason and note. `inside_window` (added in #17) is true when the new date was inside the window the visit had before the move; a pro's move is always inside it. `picked_offer` (added in #17) is true only when the move is the customer picking one of the pro's dates, so the pro reads "Morgan picked …" for that and "Morgan moved it to …" for the customer's own later move, while the latest proposal still reads `accepted`.
 
-With a pending proposal in time, the customer gets `accept_proposal`, `decline_proposal` and `request_person`, `change_date` is blocked with `proposal_open` ("Answer Sam’s dates first"), and the notice is `answer_needed`: "Waiting for you" for the customer, "Waiting for Morgan" for the pro. After a decline the visit is `needs_pro`, its pro can no longer read it, the customer's notice is `looking_for_pro` ("You asked for another pro. Thursday, December 24 stays booked while we look for one."), and the customer's `change_date` is blocked with `looking_for_pro` ("We’re looking for another pro. You can change the date once one takes the visit."). A pending proposal past `expires_at` lists neither answer, nor `change_date`, until #18 expires it, so a move cannot leave its days held (#15).
+With a pending proposal in time, the customer gets `accept_proposal`, `decline_proposal` and `request_person`, `change_date` is blocked with `proposal_open` ("Answer Sam’s dates first"), and the notice is `answer_needed`: "Waiting for you" for the customer, "Waiting for Morgan" for the pro. After a decline the visit is `needs_pro`, its pro can no longer read it, the customer's notice is `looking_for_pro` ("You asked for another pro. Thursday, December 24 stays booked while we look for one."), and the customer's `change_date` is blocked with `looking_for_pro` ("We’re looking for another pro. You can change the date once one takes the visit."). A pending proposal past `expires_at` lists neither answer, nor `change_date`, until it expires (#18, "Expiry" below), so a move cannot leave its days held (#15).
 
 `POST /proposals/{proposal}/accept` takes `{ "option_id" }`, one of the proposal's own option ids; any other is 422 `validation_failed`. Accept and decline answer 200 with the visit. A closed or late proposal answers 409 `proposal_closed`, whose `title` is "These dates are closed, so nothing moved." and whose `visit` is the current visit. Reason labels: `weather` "Bad weather", `equipment` "Equipment problem", `health` "Health", `running_behind` "Running behind", `no_access` "Can’t get in", `other` "Other".
 
@@ -442,9 +445,55 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 - Otherwise, when `change_date` is allowed, it is the pro's days with room, tomorrow or later in the property's zone, never the visit's date (rules 2 and 10). The list can be empty.
 - Otherwise the answer is 409 `visit_not_movable` with the visit.
 
-`POST /visits/{visit}/move` takes `{ "option_id" }`, one id from that list, and an `Idempotency-Key`. A `pd_` id moves the visit in one transaction: the new day is taken only if it still has room and the old day is released, in id order, then the version goes up (rule 12). Days before the visit is the order every change takes them in, so two changes never wait on each other in a circle. The window becomes that day, `last_move` is set with `by: "customer"` and no reason, and the answer is the moved visit. A `po_` id of the visit's proposal runs the same accept as `POST /proposals/{proposal}/accept`. A day that filled up, a `pd_` id while a proposal is open, or any id this visit was not offered is 409 `option_unavailable`; rule 11 is checked first, so it wins over every other reason. When "Change the date" is not allowed for any other reason (past the cutoff, no pro, a final state, the date passed, a late proposal waiting for #18, the flag off) both endpoints answer 409 `visit_not_movable`; the visit in the answer says which, through `blocked_actions` and `notice`. A move that loses the visit's version to another change is 409 `visit_changed`, and a `po_` id answers what accept answers, such as 409 `proposal_closed`.
+`POST /visits/{visit}/move` takes `{ "option_id" }`, one id from that list, and an `Idempotency-Key`. A `pd_` id moves the visit in one transaction: the new day is taken only if it still has room and the old day is released, in id order, then the version goes up (rule 12). Days before the visit is the order every change takes them in, so two changes never wait on each other in a circle. The window becomes that day, `last_move` is set with `by: "customer"` and no reason, and the answer is the moved visit. A `po_` id of the visit's proposal runs the same accept as `POST /proposals/{proposal}/accept`. A day that filled up, a `pd_` id while a proposal is open, or any id this visit was not offered is 409 `option_unavailable`; rule 11 is checked first, so it wins over every other reason. When "Change the date" is not allowed for any other reason (past the cutoff, no pro, a final state, the date passed, a late proposal not yet expired, the flag off) both endpoints answer 409 `visit_not_movable`; the visit in the answer says which, through `blocked_actions` and `notice`. A move that loses the visit's version to another change is 409 `visit_changed`, and a `po_` id answers what accept answers, such as 409 `proposal_closed`.
 
 In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`. #17 opens them to the pro, with `reason` and `note` on the move. The assistant's confirm (#16) runs the same move with `via: "assistant"`. `change_date` is allowed in rows 1, 3, 4, 6, 9 and 10 when nothing else blocks it.
+
+**The pro's side (added in #17).** While the pro has `pro-move` (section 13), the visit's pro can use both endpoints. Otherwise the pro gets 403 `wrong_role`, as in #15.
+
+- **Actions.** The pro gets `move_inside_window`, and `propose_dates` when `reschedule-handshake` is on, until 12:00 on the visit day (rule 8). After that both are blocked with `past_cutoff`.
+  - With a proposal open (row 5), the pro gets only `withdraw_proposal`, and the other two are blocked with `proposal_open`.
+  - After two proposals by this pro on the visit, withdrawn ones included (row 11), `propose_dates` is blocked with `proposal_limit_reached`.
+  - Rows 12 and 13, and a late proposal not yet expired, list nothing.
+  - In a window of one day, `move_inside_window` is in neither list: there is no other day inside it, so every move needs a proposal (rule 4). In row 11 the pro then has nothing left, and the `proposal_limit_reached` label drops "You can still move it inside …".
+- **`move-options`** lists the pro's days with room, tomorrow or later in the property's zone, up to 14 days after the visit's date, never its date, each with `inside_window` (rule 6). Days outside the window are listed only while `propose_dates` is allowed. When neither action is allowed, the answer is 409 `visit_not_movable` with the visit.
+- **Reasons.** For both sides the answer carries `meta.reasons`, the fixed list as `{ "code", "label", "note_required" }`, so the app types none of them and does not know that `other` needs a note. It also carries `meta.offer`, `{ "max", "hint" }`: how many days one offer holds, from the setting the offer is checked against, and the sentence that says so ("Offer up to three. Morgan picks one.").
+- **The move.** `POST /visits/{visit}/move` takes `{ "option_id", "reason", "note" }`. `reason` comes from the fixed list. `note` has at most 280 characters and is required with `other` (rule 5); either broken is 422 `validation_failed`. A customer's `reason` and `note` are ignored.
+  - A day inside the window moves the visit at once in one transaction (rule 3): days in id order, then the version. The window stays as it was, `pro_tried_at` is set if this is the pro's first attempt, `original_date` stays, and `last_move` has `by: "pro"`, the reason and the note.
+  - A day outside the window is 409 `approval_required` while `propose_dates` is allowed (rule 4). In row 11 or with the handshake off, the pro's list has no such day, so it is 409 `option_unavailable`, as any id the visit was not offered. A `po_` id is 409 `option_unavailable`.
+  - The customer is told with a notification. Once `pro_tried_at` is set, a customer's later move leaves `original_date` as it is.
+
+**Offering dates and withdrawing (added in #17).**
+
+- **Offering.** `POST /visits/{visit}/proposals` takes `{ "option_ids", "reason", "note" }`. `option_ids` is one to three different `pd_` ids from the pro's `move-options`, and `reason` and `note` follow the move's rules; any of them broken is 422 `validation_failed`. It needs an `Idempotency-Key`. It answers 201 with the visit.
+  - An open proposal is 409 `proposal_already_open`, and two proposals by this pro is 409 `proposal_limit_reached`.
+  - A day inside the window, a full day or a day not offered is 409 `option_unavailable`.
+  - The handshake off, past the cutoff, a late proposal or a visit that is not scheduled is 409 `visit_not_movable`.
+  - The days are held, the deadline follows rule 7 in the property's zone, `pro_tried_at` keeps the first attempt, and the customer is told.
+- **Withdrawing.** `POST /proposals/{proposal}/withdraw` is the visit's pro's, with an `Idempotency-Key`. The customer gets 403 `wrong_role`, and anyone else 404. In one transaction, the proposal closes if it is still pending and before its deadline, else 409 `proposal_closed`. Then the visit's version goes up, the held days are released and `Reschedule Withdrawn` is written. The visit keeps its date and its pro, and the customer is told. It answers 200 with the visit.
+- **Labels.** Both sides then see the notice `pro_kept_date`. The customer reads "Dana can make it after all. Thursday, December 24 stands." and the pro reads "You kept Thursday, December 24. The dates you offered are closed." It shows while the latest proposal is withdrawn, the visit is still on its missed date and the visit's pro has `pro-move`, so an app that predates the code never receives it.
+- **The pro's words.** The visit's pro reads a proposal with the same keys:
+  - `title`: "Dates sent. Thursday, December 24 is still yours."
+  - `expires_label`: "Morgan has until Tuesday, December 22, 3:00 pm."
+  - `no_answer_label`: "With no answer, this visit goes to another pro."
+  - `decline_label`: "If Morgan asks for another pro, this visit leaves your list."
+  - `withdraw_label`: "I can make Thursday, December 24 after all". It is `null` for the customer.
+  - Once the proposal is closed, or still pending past its deadline while it waits for #18, `title` is "You offered other days for Thursday, December 24" and `withdraw_label` is `null`. The app draws the button from `allowed_actions`, and its words from `withdraw_label`.
+
+**Notifications (added in #17).** `GET /notifications` answers `{ "data": [{ "id", "code", "title", "body", "visit_id", "created_at" }], "meta": { "next_cursor" } }`. The server writes `title` and `body` when the notice is made, so a released pro can read it after losing the visit. Each change queues its notice after its commit, so a change that rolls back tells nobody. Notices are kept in Laravel's `notifications` table and written to the log. They have no read state.
+
+| Code | To | When |
+| --- | --- | --- |
+| `moved_by_pro` | Customer | The pro moved the visit inside the window |
+| `dates_offered` | Customer | The pro offered dates |
+| `pro_kept_date` | Customer | The pro withdrew the dates |
+| `customer_picked` | Pro | The customer picked one of the dates |
+| `customer_declined` | Pro | The customer asked for another pro, and the visit left the pro's list |
+| `answer_reminder` | Customer | Halfway to the deadline, once, with the offered dates (#18) |
+| `time_ran_out` | Customer | The deadline passed with no answer. The date stays and another pro is looked for (#18) |
+| `no_answer` | Pro | The deadline passed with no answer, and the visit left the pro's list (#18) |
+
+**Expiry (added in #18).** While the expiry switch is on (section 13), a command every minute, `patchwell:proposal-deadlines`, reminds each open proposal past halfway to its deadline, once, and expires each pending proposal past its deadline (row 8). Expiring closes the proposal with `UPDATE ... WHERE status = 'pending' AND expires_at <= now`, releases the held days and the pro's original day, makes the visit `needs_pro` with its date kept, writes `Reschedule Expired`, and tells both sides. Before any request on a `{visit}`, `{proposal}` or `{draft}` by the visit's customer or current pro, a middleware does the same expiry in a transaction of its own, committed before the policy and the idempotency check run, so a released pro gets 404 and a late accept gets 409 `proposal_closed` with the visit already in `needs_pro`. `GET /visits` expires the requester's late proposals before listing. With the switch off, nothing expires, and a late proposal keeps the visit as the paragraphs above describe. After an expiry, the customer's notice is `looking_for_pro`: "Time to answer ran out, so we’re looking for another pro. Thursday, December 24 stays booked."
 
 | Fixed list | Values |
 | --- | --- |
@@ -453,7 +502,7 @@ In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`.
 | Customer actions | `change_date`, `accept_proposal`, `decline_proposal`, `message_assistant`, `request_person` |
 | Pro actions | `move_inside_window`, `propose_dates`, `withdraw_proposal` |
 | Why an action is blocked | `past_cutoff`, `proposal_open`, `proposal_limit_reached`, `looking_for_pro`, `date_passed` |
-| Notice codes | `date_passed`, `completed`, `cancelled`, `answer_needed` and `looking_for_pro` (#13) |
+| Notice codes | `date_passed`, `completed`, `cancelled`, `answer_needed` and `looking_for_pro` (#13), `pro_kept_date` (#17) |
 
 ### Errors
 
@@ -472,7 +521,7 @@ In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`.
 | 409 | `approval_required` | A pro tries to move outside the window without a proposal |
 | 409 | `option_unavailable` | The day filled up or is not valid for this visit |
 | 409 | `visit_changed` | The visit or its proposal changed after the draft was made, or during this request |
-| 409 | `visit_not_movable` | No pro, final state, past the cutoff, the date passed, a late proposal waiting for #18, or the change is switched off |
+| 409 | `visit_not_movable` | No pro, final state, past the cutoff, the date passed, a late proposal not yet expired (the expiry switch off, or its expiry failed), or the change is switched off |
 | 409 | `draft_closed` | Draft confirmed, discarded or past its 15 minutes |
 | 405 | `method_not_allowed` | The path exists, the method does not |
 | 422 | `validation_failed` | Bad input |
@@ -678,7 +727,7 @@ Throughput is not the problem: one PostgreSQL server is enough. Correctness unde
 
 ## 12. Analytics
 
-Events are saved in the same transaction as the change, so an event exists only if the change does. Each has a `brand`: the brand of the user who acted, copied when the event is written (#14).
+Events are saved in the same transaction as the change, so an event exists only if the change does. Each has a `brand`: the brand of the user who acted, copied when the event is written (#14). An event no user caused, `Reschedule Expired`, has no `user_id` and takes the visit's brand (#18), so the metric reads `brand` from the event, never by joining `users`.
 
 | Event | Main properties |
 | --- | --- |
@@ -695,7 +744,7 @@ The metric is one SQL query over this table, added in the last ticket. Demo numb
 
 ## 13. Rollout
 
-**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first; a visit looking for a pro has none, so there only the customer's flag decides. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable` (`option_unavailable` while a proposal is open), while answering a proposal never checks it. Each has a switch that turns it off for everyone at once. The assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, starts off, and only Patchwell's seeded customer, Morgan, has the flag, until the evals pass (step 1 below). The assistant's instructions name the customer's brand.
+**Flags.** In production, `reschedule-handshake` is decided by the property's market. The demo has no markets, so it is decided by the visit's pro. `scheduling-assistant` is decided by the customer and needs the first; a visit looking for a pro has none, so there only the customer's flag decides. `customer-move` (added in #15) is decided by the customer: off, "Change the date" is in neither list and a `pd_` move is 409 `visit_not_movable` (`option_unavailable` while a proposal is open), while answering a proposal never checks it. `pro-move` (added in #17) is decided by the pro: off, the pro has no actions and the pro's endpoints answer 403 `wrong_role`, while the customer's answers never check it. Its switch, `PATCHWELL_PRO_MOVE`, was off until the app's side of #17 landed and is on by default since #17's last PR. Production sets no value, so it takes the default; turning it off there means setting the variable in `infra/lib/patchwell-stack.ts` and deploying, since the container caches its config when it starts. The tests pin it off in `phpunit.xml` and turn it on where they need it. Expiring proposals and the reminder (#18) act for nobody in particular, so they have only a switch, `PATCHWELL_PROPOSAL_EXPIRY`, and no Pennant flag; it stays off until #18's app part lands. Each has a switch that turns it off for everyone at once. The assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, starts off, and only Patchwell's seeded customer, Morgan, has the flag, until the evals pass (step 1 below). The assistant's instructions name the customer's brand.
 
 | Step | Who | Move on when |
 | --- | --- | --- |

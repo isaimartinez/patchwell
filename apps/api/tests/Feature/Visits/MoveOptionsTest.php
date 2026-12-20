@@ -74,7 +74,7 @@ it('lists any day the pro published, with no limit ahead', function () {
 it('answers an empty list when the pro has no room left', function () {
     ProDay::query()->update(['booked' => DB::raw('capacity')]);
 
-    ($this->list)()->assertOk()->assertExactJson(['data' => []]);
+    ($this->list)()->assertOk()->assertJsonPath('data', []);
 });
 
 it('lists only the open proposal\'s dates, as po_ ids, even past the customer cutoff (rule 11)', function (bool $flag) {
@@ -84,7 +84,7 @@ it('lists only the open proposal\'s dates, as po_ ids, even past the customer cu
     $proposal = $scene->propose(['2026-12-21', '2026-12-20']);
     Sanctum::actingAs($scene->customer);
 
-    ($this->list)($scene->visit->id)->assertOk()->assertExactJson(['data' => [
+    ($this->list)($scene->visit->id)->assertOk()->assertJsonPath('data', [
         [
             'id' => ProposalScene::option($proposal, '2026-12-20'),
             'date' => '2026-12-20',
@@ -99,7 +99,7 @@ it('lists only the open proposal\'s dates, as po_ ids, even past the customer cu
             'parts' => ['weekday' => 'Mon', 'day' => '21', 'month' => 'December'],
             'inside_window' => false,
         ],
-    ]]);
+    ]);
 })->with(['customer-move on' => true, 'customer-move off' => false]);
 
 it('answers 409 visit_not_movable with the visit when the customer cannot change the date', function (Closure $arrange, string $date, array $blocked) {

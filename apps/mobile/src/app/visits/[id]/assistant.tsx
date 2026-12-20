@@ -51,8 +51,21 @@ const downSentence =
   'I can’t answer right now. Nothing has changed, and you can do this without me.';
 const staleSentence =
   'This visit changed after I wrote that, so the change no longer applies. Tell me again which day works.';
-const offSentence =
-  'You can’t write to the assistant about this visit now. Nothing has changed, and you can do this without it.';
+/** Notices after which the visit no longer stands on its date (rows 12 and 13). */
+const overNotices: ReadonlySet<string> = new Set(['date_passed', 'completed', 'cancelled']);
+const offStart = 'You can’t write to the assistant about this visit now.';
+
+/**
+ * Says only what is known. The date that stands is the visit's as the API sent it, so it is true
+ * after a confirmed draft. When the API says the visit is over, its notice says so instead. While a
+ * change has no answer, whether the date moved is not known, so no date is named.
+ */
+const offSentence = (visit: Visit, unsure: boolean) => {
+  if (unsure) return `${offStart} You can do this without it.`;
+  if (visit.notice && overNotices.has(visit.notice.code))
+    return `${offStart} ${visit.notice.label}.`;
+  return `${offStart} Your ${visit.scheduled_date.label} visit stands, and you can do this without it.`;
+};
 
 /** The wait a 429 sent, in words. */
 function waitWords(seconds: number | null) {
@@ -421,7 +434,7 @@ export default function AssistantScreen() {
         {failure ? <Note tone={failure.tone}>{failure.text}</Note> : null}
         {allowed ? null : (
           <View style={styles.column}>
-            <Note tone="off">{offSentence}</Note>
+            <Note tone="off">{offSentence(now, confirm.unanswered || discard.unanswered)}</Note>
             {ownWay(now)}
           </View>
         )}
@@ -480,6 +493,9 @@ export default function AssistantScreen() {
         >
           <ScrollView
             ref={scroll}
+            testID="chat-scroll"
+            // With the keyboard open, the first tap on a button reaches the button.
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.scroll}
             // The newest message stays in view. With reduced motion it jumps instead of scrolling.
             onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: !reduced })}

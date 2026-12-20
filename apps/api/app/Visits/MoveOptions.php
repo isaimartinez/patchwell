@@ -15,11 +15,15 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The one list of days a customer can pick now (rules 2, 10 and 11), for `move-options` and for
- * `move`. While a proposal is open, only its dates. Otherwise, when VisitActions allows "Change
- * the date", the visit's pro's days that are tomorrow or later in the property's zone, not the
- * visit's own date, with room. Needs the visit's `property`, `proposal.pro` and
- * `proposal.options.proDay` loaded.
+ * The one list of days a user can pick now, for `move-options` and for `move`. Needs the visit's
+ * `property`, `proposal.pro` and `proposal.options.proDay` loaded, and for its pro also
+ * `customer` and `proposals`.
+ *
+ * - The customer (rules 2, 10 and 11): while a proposal is open, only its dates. Otherwise, when
+ *   VisitActions allows "Change the date", the visit's pro's days that are tomorrow or later in
+ *   the property's zone, not the visit's own date, with room.
+ * - The visit's pro (rules 2, 3, 4 and 6, #17): the same days, up to `days_ahead` after the
+ *   visit's date. Days outside the window only while VisitActions allows "Offer other dates".
  */
 final class MoveOptions
 {
@@ -29,6 +33,10 @@ final class MoveOptions
     public function for(Visit $visit, User $viewer, CarbonInterface $now): array
     {
         $actions = $this->actions->for($visit, $viewer, $now);
+
+        if ($viewer->isPro()) {
+            return $this->forPro($visit, $actions, $now);
+        }
 
         if ($actions->allows(VisitAction::AcceptProposal) && ($proposal = $this->actions->openProposal($visit, $now)) !== null) {
             return $proposal->options
@@ -68,12 +76,42 @@ final class MoveOptions
     }
 
     /**
-     * The day `for` would list for this id, whether or not it has room: the room is taken only by
-     * the conditional update in ProDays, so two customers cannot both pass a read of it.
+     * The day `for` would list the customer for this id, whether or not it has room: the room is
+     * taken only by the conditional update in ProDays, so two customers cannot both pass a read
+     * of it.
      */
     public function day(Visit $visit, string $proDayId, CarbonInterface $now): ?ProDay
     {
         return $this->days($visit, $now)->whereKey($proDayId)->first();
+    }
+
+    /**
+     * The day `for` would list the visit's pro for this id while "Offer other dates" is allowed,
+     * whether or not it has room: inside or outside the window, up to `days_ahead` after the
+     * visit's date. The caller decides what a day outside the window needs.
+     */
+    public function proDay(Visit $visit, string $proDayId, CarbonInterface $now): ?ProDay
+    {
+        return $this->proDays($visit, $now)->whereKey($proDayId)->first();
+    }
+
+    /** @return list<MoveOption> */
+    private function forPro(Visit $visit, ActionSet $actions, CarbonInterface $now): array
+    {
+        $outside = $actions->allows(VisitAction::ProposeDates);
+
+        if (! $outside && ! $actions->allows(VisitAction::MoveInsideWindow)) {
+            throw new VisitNotMovable($visit);
+        }
+
+        return $this->proDays($visit, $now)
+            ->whereColumn('booked', '<', 'capacity')
+            ->orderBy('date')
+            ->get()
+            ->map(fn (ProDay $day) => $this->option($visit, $day->publicId(), $day->date))
+            ->filter(fn (MoveOption $option) => $outside || $option->insideWindow)
+            ->values()
+            ->all();
     }
 
     /** @return Builder<ProDay> the visit's pro's days from tomorrow in the property's zone, but its own date */
@@ -85,6 +123,13 @@ final class MoveOptions
             ->where('pro_id', $visit->pro_id)
             ->where('date', '>=', $tomorrow)
             ->where('date', '!=', $visit->scheduled_date->toDateString());
+    }
+
+    /** @return Builder<ProDay> the same days, up to `days_ahead` after the visit's date (rule 6) */
+    private function proDays(Visit $visit, CarbonInterface $now): Builder
+    {
+        return $this->days($visit, $now)
+            ->where('date', '<=', $visit->scheduled_date->addDays(config()->integer('patchwell.proposal.days_ahead'))->toDateString());
     }
 
     private function option(Visit $visit, string $id, CarbonImmutable $date): MoveOption
