@@ -69,7 +69,7 @@ Agents never create accounts, keys or roles. These steps are the owner's.
 3. In GitHub, Settings → Environments → New environment `production`:
    - Deployment branches: `main` only. For the very first deploy, checked before its pull request merges, also allow the branch that pull request names, and remove it after the merge.
    - Environment variable `AWS_DEPLOY_ROLE_ARN`: the ARN printed in step 2.
-4. For the scheduling assistant (#16), once it is merged: create the model API key with a spend limit, store it in AWS Systems Manager Parameter Store as a `SecureString` named `/patchwell/model-api-key`, and add the environment variable `PATCHWELL_MODEL_KEY_PARAMETER` = `/patchwell/model-api-key`. The task reads it as `ANTHROPIC_API_KEY`. Until then the task has no model key.
+4. For the scheduling assistant (#16), once it is merged: create the model API key with a spend limit, store it in AWS Systems Manager Parameter Store as a `SecureString` named `/patchwell/model-api-key`, and add the environment variable `PATCHWELL_MODEL_KEY_PARAMETER` = `/patchwell/model-api-key`. The task reads it as `ANTHROPIC_API_KEY`, and the assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, is `true` only when that variable is set. Without it the task has no model key and the assistant stays off. To turn the assistant off live, remove the variable and run the deploy again. The key was stored on 2026-12-20.
 
 | Name | Where | Secret? |
 | --- | --- | --- |
