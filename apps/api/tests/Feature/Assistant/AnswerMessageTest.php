@@ -250,3 +250,10 @@ it('names the customer\'s brand in its instructions', function () {
         ->toStartWith('You are the scheduling assistant of Quillmoor, a lawn care service.')
         ->not->toContain('Patchwell');
 });
+
+// PR C: in the first real run, Haiku asked before preparing a day outside the pro's window, which
+// the customer may pick (rule 6), and missed vague-earlier three times in three.
+it('tells the model a day outside the pro\'s window is the customer\'s to pick, and to prepare it', function () {
+    expect((new SchedulingAssistant(AssistantScene::run($this->scene)))->instructions())
+        ->toContain('- A day with inside_window false is still the customer\'s to pick. When it is the day they asked for, prepare it with draft_move');
+});

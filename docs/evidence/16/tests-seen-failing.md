@@ -137,3 +137,4 @@ After the fixes, a script broke each one on purpose, one at a time. It confirmed
 | Test | Seen failing | How |
 | --- | --- | --- |
 | `EvalRunnerTest` "runs on the database queue, as outside the tests, with notices queued in every run" | yes | Written after the first real run stopped with `no such table: jobs`, and run before the fix: failed the same way. The tests queue on `sync` (`phpunit.xml`), which hid it. Passes once the runner queues on `sync` while it runs. `assistant:eval --fake` from the shell, on the `database` queue of the developer's `.env`, failed the same way before the fix and passes 60 of 60 after it. |
+| `AnswerMessageTest` "tells the model a day outside the pro's window is the customer's to pick, and to prepare it" | yes | Written after the first Haiku run missed `vague-earlier` three times in three, and run before the instruction line existed: failed. Passes with the line added. |
