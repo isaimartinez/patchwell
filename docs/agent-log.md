@@ -288,3 +288,13 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
   - The lead session copied files with `cp` (`.env.example` to a local `.env`, and a backup before breaking a guard on purpose), which is a shell edit under the CLAUDE.md rule.
 - **How it was caught:** the two tests by their own first runs, recorded in `docs/evidence/18/tests-seen-failing.md`. The reload by two of the three reviewers. The `cp` by the lead session, writing this entry.
 - **What changed:** both tests were fixed before the code was written. The middleware now reloads the bindings on every request it sees, with a test that binds a stale visit. Lesson: when a step's comment says "also when nothing happened", check that the code is outside the `if`.
+
+## 2026-12-20: #18 PR B, a new pro shown the old pro's move, and an unflagged command
+
+- **What went wrong:**
+  - Assigning another pro hid the released pro's `proposal` from the new pro but kept the visit's `last_move`. A visit the released pro had moved inside its window would tell the new pro "You moved it to …", and the customer "Kai moved it to …" with the released pro's reason and note.
+  - `patchwell:assign-pro` worked with the expiry switch off and wrote no notice then, so on the live demo a customer could see a new pro with no word why.
+  - `CheckBooked`'s filter on `scheduled` visits had no test: every test passed without it.
+  - The lead session again copied a file with `cp`, to the scratchpad, as a backup before breaking a guard on purpose.
+- **How it was caught:** the `last_move` by two of the three reviewers, the switch by the architecture reviewer, the filter by the correctness reviewer. The `cp` by the lead session, writing this entry.
+- **What changed:** the assignment clears `last_move` and the command refuses while the switch is off, each with a test seen failing first. The filter has a test seen failing with it taken out. Lesson: when a change hides one field from a new viewer, list every field of the response that names who acted.

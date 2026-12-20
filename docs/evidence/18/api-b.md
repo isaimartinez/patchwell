@@ -110,6 +110,6 @@ The visit's window is one day (December 25), so `move_inside_window` is in neith
     curl -sS -i http://localhost:8000/api/v1/visits -H 'Authorization: Bearer 1|BtzP…'
     {"status":"scheduled","pro":"Kai","notice":"pro_assigned"}   (Morgan's visit, trimmed)
 
-With the switch off, the notice and the stored notice are not written: `AssignProTest` covers it, not this run.
+This run was at `e80eb53`, before the review. Two review fixes came after it, each covered by `AssignProTest` and not by this run: with the switch off the command now refuses with exit 1 and writes nothing, and the assignment clears the released pro's `last_move`.
 
 Pest: 720 tests, 703 passed, 17 skipped (the PostgreSQL race tests), 3709 assertions.
