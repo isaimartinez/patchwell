@@ -2,7 +2,7 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 3 and 4. Phases 0 to 2 are done. Tickets #12 to #15 are merged, #16's API and app are merged and its evals wait for a model key, and #17 and #18 are open. The README is written, and the demo is live on AWS, deployed from `main`.
+**Current phase:** 3 and 4. Phases 0 to 2 are done. Tickets #12 to #15 are merged, #16's API, app and real evals are merged (the evals pass on Claude Haiku 5.5), and #17 and #18 are open. The README is written, and the demo is live on AWS, deployed from `main`.
 **Last updated:** 2026-12-18, on `main` at `7bc2814`. Checked with `gh pr list --state merged`, `gh issue list` and the code on that commit.
 **Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
 
@@ -33,14 +33,12 @@ Every session starts by reading this file and `CLAUDE.md`.
 - #12 and #13 on the iOS Simulator (2026-12-18, #31), evidence in `docs/evidence/12/ios.md` and `docs/evidence/13/ios.md`: the criteria and states of both tickets except offline and #12's changed-label check, Reduce Motion on, Dynamic Type at XXXL, and a small and a large iPhone. One failure, the missing automatic retry on native, fixed in #34 (see Open questions). Still unverified: offline on iOS, haptics, Android and a real phone.
 - #14 "One config per brand", merged on 2026-12-18 in three parts, with evidence in `docs/evidence/14/`: #30 the API (a request's brand is its user's brand), #33 the brand configs, schema and brand scan, #36 Quillmoor, a second fictional brand. #33 and #36 were merged into their stacked base branches, so #39 carried them to `main` unchanged. Unverified: reduced motion in the browser, native builds and haptics.
 - #15 "The customer changes the date", merged on 2026-12-18, with evidence in `docs/evidence/15/`: #32 the API, #35 the app. #35 was merged into #32's branch, which then reached `main`. Unverified: reduced motion in the browser (Jest covers it).
-- #16 "The scheduling assistant", API and app merged on 2026-12-18 behind the `scheduling-assistant` flag, with evidence in `docs/evidence/16/`: #37 the API, #38 the app. The issue stays open (see In progress). Unverified: the Working state and reduced motion in the browser (Jest covers both). Both were later seen on the iOS Simulator, see below.
+- #16 "The scheduling assistant", API and app merged on 2026-12-18 behind the `scheduling-assistant` flag, with evidence in `docs/evidence/16/`: #37 the API, #38 the app. The last PR, on 2026-12-20, ran the real evals (`docs/evidence/16/evals.md`): on Claude Haiku 5.5 the first run missed (`vague-earlier` failed 3 of 3), one line of instructions was added, and the second run passed, with safety 60 of 60, right 59 of 60 and no wrong draft, for about $0.08 in all. The model stays Haiku 5.5. The code keeps the assistant's switch off by default; the owner turns it on where the demo runs. Still unverified: the owner's reading of every reply ("Person read"). Unverified: the Working state and reduced motion in the browser (Jest covers both). Both were later seen on the iOS Simulator, see below.
 - #40, merged on 2026-12-18: the public demo on AWS, deployed from `main` on every merge (`docs/deploy.md`). The Deploy workflow passed on `7bc2814`. Live, one address per brand: [Patchwell](https://d3gc0wngwd1lhq.cloudfront.net) and [Quillmoor](https://d1x71gmjllnqw0.cloudfront.net). Both answered 200 on 2026-12-18. The data resets every night at 09:00 UTC.
 - #41, merged on 2026-12-18: fewer permission prompts. Files change with the Edit and Write tools instead of inline Python, and read-only git commands are allowed.
 - #14, #15 and #16 on the iOS Simulator (2026-12-18, on `5838b4c`), evidence in `docs/evidence/14/ios.md`, `docs/evidence/15/ios.md` and `docs/evidence/16/ios.md`: a Debug build of each brand, with its name, bundle id, colors, fonts, people and sign-in; every app criterion of #15 and its loading, empty, error and no-answer states; #16's card, confirm, "Not this", both conflicts, the proposal draft, the failed model, the handoff, the switch off, and the Working state for the first time outside Jest; Reduce Motion on, Dynamic Type at XXXL, and a small and a large iPhone. No failure of a criterion. Three findings went to Open questions. Still unverified: a model's reply (no model key), offline, haptics, Android, a release build and a real phone.
 
 ## In progress
-- #16: the API and the app are merged. The evals on Claude Haiku 5.5 wait for a model key, created by the owner. With a fake model they pass 60 of 60 (`docs/evidence/16/api.md`). The last PR, the real eval run and the decision on the switch, comes after it. `docs/deploy.md` (step 4) says the live task has no model key until the owner stores one. Whether that was done is unverified.
-
 - #17 "The pro moves a visit or offers dates": plan approved by the owner on 2026-12-18 as four PRs (`docs/plans/17-plan.md`), merged in order:
   - A, #47, the API's move inside the window and notifications: merged on 2026-12-19. The `pro-move` flag ships off.
   - B, #48, the API's offered dates and withdraw: merged on 2026-12-19.
@@ -103,7 +101,7 @@ These were the input for the system design. If they differ, the design wins.
 
 ## Open questions
 - On iOS and Android, a request that gets no answer was not retried by the app, because Expo replaces `fetch` on native with one that fails with `FetchError`, and `isNetworkError` only accepted a `TypeError`. Fixed: `isNetworkError` now also accepts expo/fetch's error, and a unit test builds it with expo's own class. Seen working on the iOS Simulator on `5838b4c`: a move that got no answer was sent three times with one key, and retrying it replayed the move once (`docs/evidence/15/ios.md`). Android is unverified.
-- The assistant needs a model API key, created and paid for by the project owner: in `.env` locally, and in AWS Parameter Store for the live demo (`docs/deploy.md`, step 4). Tests and CI use a fake model, so they need no key. Evals use the real one.
+- The assistant needs a model API key, created and paid for by the project owner: in `.env` locally, and in AWS Parameter Store for the live demo (`docs/deploy.md`, step 4). Tests and CI use a fake model, so they need no key. Evals use the real one. The owner's key was in the local `.env` for the evals on 2026-12-20. Whether the live demo has one in Parameter Store, and its switch on, is unverified.
 - What the customer sees when a pro moves a visit is unverified: it is described in the pro help center, but no screen was found.
 - There is no app icon or launch image yet. Since #14 the launch screen is the brand's day background, not white (`app.config.ts`). The iOS project generated for Quillmoor holds that color (`docs/evidence/14/ios.md`). Seeing it on screen is unverified.
 - On web, a visit that fails while its tab is in the background shows "You're offline" until the tab comes back: React Query pauses retries on an unfocused page, and the visit screens read `fetchStatus === 'paused'` as offline. Found in #14 (`docs/evidence/14/ui.md`), from #12 and #13, still in the code on `7bc2814`. It has no ticket yet.
@@ -116,6 +114,6 @@ These were the input for the system design. If they differ, the design wins.
 - The product questions still open are in section 15 of the system design.
 
 ## Next step
-1. The owner creates the model key, then #16's last PR runs the real evals and decides the switch.
+1. To show the assistant live: the owner stores the model key in Parameter Store (`docs/deploy.md`, step 4), then a PR adds `PATCHWELL_SCHEDULING_ASSISTANT: 'true'` to `infra/lib/patchwell-stack.ts` (`docs/evidence/16/evals.md`).
 2. Finish #17 (PRs A to D), then #18 through `dev-workflow` with the owner's plan approval.
 3. The Glass follow-ups and the video script, as time allows.
