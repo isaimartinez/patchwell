@@ -13,10 +13,26 @@ const noticeTone: Record<NonNullable<Visit['notice']>['code'], Tone> = {
   answer_needed: 'wait',
   looking_for_pro: 'wait',
   pro_kept_date: 'ok',
+  pro_assigned: 'ok',
 };
 
 /** Notices written as a full sentence. They sit under the status tag instead of replacing it. */
-const sentenceNotices: ReadonlySet<string> = new Set(['looking_for_pro', 'pro_kept_date']);
+const sentenceNotices: ReadonlySet<string> = new Set([
+  'looking_for_pro',
+  'pro_kept_date',
+  'pro_assigned',
+]);
+
+/** Sentences about a visit that keeps its date and has a pro, so its window still holds. */
+const keptNotices: ReadonlySet<string> = new Set(['pro_kept_date', 'pro_assigned']);
+
+/**
+ * The customer's window is worth showing: no notice, or one that keeps the date with a pro (rows 9
+ * and 10). A past, final or unassigned visit has no window to keep.
+ */
+export function windowHolds(visit: Visit): boolean {
+  return !visit.notice || keptNotices.has(visit.notice.code);
+}
 
 /** The notice to show as a sentence under the tag, if the API sent one. */
 export function noticeSentence(visit: Visit): string | null {

@@ -239,9 +239,18 @@ function CantMake({ visit, online, moving }: { visit: Visit; online: boolean; mo
 
 /**
  * Row 3 for the customer: the pro moved the visit. Drawn still, with the pro's reason and note, and
- * "still inside your window" only when the API says the new date is.
+ * "still inside your window" only when the API says the new date is. With `fadeTag`, the status
+ * changed on screen and its new label fades in.
  */
-export function MovedByProHead({ visit, move }: { visit: Visit; move: LastMove }) {
+export function MovedByProHead({
+  visit,
+  move,
+  fadeTag = false,
+}: {
+  visit: Visit;
+  move: LastMove;
+  fadeTag?: boolean;
+}) {
   const { colors } = useTheme();
   const text = { color: colors.text };
   return (
@@ -255,7 +264,7 @@ export function MovedByProHead({ visit, move }: { visit: Visit; move: LastMove }
         {move.reason ? <Text style={styles.strong}>{`${move.reason.label}.`}</Text> : null}
         {move.note ? ` “${move.note}”` : null}
       </Text>
-      <VisitTag visit={visit} />
+      <VisitTag visit={visit} fade={fadeTag} />
     </>
   );
 }

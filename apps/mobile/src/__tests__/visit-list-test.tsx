@@ -4,15 +4,21 @@ import type { Notification, User, Visit } from '@/api/types';
 import { queryClient } from '@/query';
 import { getSession, setSession } from '@/session';
 import {
+  conflict,
   dana,
+  datesSent,
+  deadlineNotices,
   fakeApi,
   lookingForPro,
   morgan,
   notification,
   openProposal,
   problem,
+  takenByKai,
+  timeRanOut,
   visit,
 } from '@/testing/fake-api';
+import { poll } from '@/theme/requests';
 import { brand } from '@/brand';
 
 const page = (data: Visit[], next: string | null = null) => ({
@@ -279,6 +285,153 @@ it('does not wait for the notices to show the visits', async () => {
   expect(await screen.findByText('Thursday, January 14')).toBeOnTheScreen();
   expect(screen.queryByText('Notice')).toBeNull();
   expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
+});
+
+// #18: the reminder, no answer in time (row 8) and another pro (row 10).
+
+/** Alex's visit on Friday, January 15, which stays on Dana's list. */
+const otherVisit = () =>
+  visit(
+    {
+      id: 'v2',
+      service: 'Hedge trimming',
+      scheduled_date: { date: '2027-01-15', label: 'Friday, January 15' },
+      customer: { name: 'Alex', first_name: 'Alex' },
+    },
+    'pro',
+  );
+
+it('shows the customer the reminder above the visit that waits for an answer', async () => {
+  const reminder = deadlineNotices.answerReminder();
+  fakeApi({ 'GET /visits': page([openProposal()]), 'GET /notifications': notices([reminder]) });
+  await openList(morgan);
+
+  expect(await screen.findByRole('heading', { name: reminder.title })).toBeOnTheScreen();
+  expect(screen.getByText(reminder.body)).toBeOnTheScreen();
+  expect(screen.getByText('Notice')).toBeOnTheScreen();
+  expect(drawn().indexOf(reminder.title)).toBeLessThan(drawn().indexOf('Thursday, January 14'));
+  expect(screen.getByText('Waiting for you')).toBeOnTheScreen();
+});
+
+it('row 8: tells the customer time ran out, over a row that looks for a pro', async () => {
+  const ranOut = deadlineNotices.timeRanOut();
+  fakeApi({ 'GET /visits': page([timeRanOut()]), 'GET /notifications': notices([ranOut]) });
+  await openList(morgan);
+
+  expect(await screen.findByRole('heading', { name: ranOut.title })).toBeOnTheScreen();
+  expect(screen.getByText(ranOut.body)).toBeOnTheScreen();
+  expect(drawn().indexOf(ranOut.title)).toBeLessThan(drawn().indexOf('Thursday, January 14'));
+  expect(screen.getByText('Looking for a pro')).toBeOnTheScreen();
+  expect(screen.getByText('Pro not assigned yet')).toBeOnTheScreen();
+  // The sentence belongs on the visit screen, not on the row.
+  expect(screen.queryByText(/so we’re looking for another pro/)).toBeNull();
+});
+
+it('row 10: tags the customer’s row with its status and the new pro, under the notice', async () => {
+  const assigned = deadlineNotices.proAssigned();
+  fakeApi({ 'GET /visits': page([takenByKai()]), 'GET /notifications': notices([assigned]) });
+  await openList(morgan);
+
+  expect(await screen.findByText('With Kai M.')).toBeOnTheScreen();
+  expect(screen.getByText('Confirmed')).toBeOnTheScreen();
+  expect(screen.queryByText('Kai took your visit. The date is the same.')).toBeNull();
+  expect(screen.getByRole('heading', { name: assigned.title })).toBeOnTheScreen();
+  expect(screen.getByText(assigned.body)).toBeOnTheScreen();
+  expect(drawn().indexOf(assigned.title)).toBeLessThan(drawn().indexOf('Thursday, January 14'));
+});
+
+it('row 8 for the pro: the no-answer notice at the top, and the visit is no longer listed', async () => {
+  const noAnswer = deadlineNotices.noAnswer();
+  fakeApi({ 'GET /visits': page([otherVisit()]), 'GET /notifications': notices([noAnswer]) });
+  await openList(dana);
+
+  expect(await screen.findByRole('heading', { name: noAnswer.title })).toBeOnTheScreen();
+  expect(screen.getByText(noAnswer.body)).toBeOnTheScreen();
+  expect(drawn().indexOf(noAnswer.title)).toBeLessThan(drawn().indexOf('Friday, January 15'));
+  expect(screen.queryByText('Thursday, January 14')).toBeNull();
+  expect(screen.queryByText('For Morgan')).toBeNull();
+});
+
+it('row 8 for the pro: the visit that ran out leaves the list, and its notice shows, on the way back from it', async () => {
+  const noAnswer = deadlineNotices.noAnswer();
+  fakeApi({
+    // Before the deadline, then after it: the API leaves the released visit out.
+    'GET /visits': [page([datesSent(), otherVisit()]), page([otherVisit()])],
+    'GET /notifications': [notices([]), notices([noAnswer])],
+    // The first request after the deadline expires the proposal, and Dana is no longer on it.
+    'GET /visits/v1': problem(404, 'not_found', 'Not found'),
+  });
+  await openList(dana);
+  await fireEvent.press(await screen.findByRole('button', { name: /Thursday, January 14/ }));
+  expect(await screen.findByText('This visit isn’t available.')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to your visits' }));
+
+  expect(await screen.findByRole('heading', { name: noAnswer.title })).toBeOnTheScreen();
+  expect(screen.getByText('Friday, January 15')).toBeOnTheScreen();
+  expect(screen.queryByText('Thursday, January 14')).toBeNull();
+  expect(screen.queryByText('Waiting for Morgan')).toBeNull();
+});
+
+describe('row 8 for the customer, on the way back from the visit', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const ranOut = deadlineNotices.timeRanOut();
+  const before = { 'GET /visits': [page([openProposal()]), page([timeRanOut()])] };
+  const noticesBeforeAndAfter = [notices([]), notices([ranOut])];
+
+  /** Opens Morgan's visit from the list while Dana's dates are open. */
+  async function openFromList() {
+    await openList(morgan);
+    await fireEvent.press(await screen.findByRole('button', { name: /Thursday, January 14/ }));
+    expect(await screen.findByRole('radio', { name: 'Saturday, January 16' })).toBeOnTheScreen();
+  }
+
+  async function expectListAfterRanOut() {
+    await fireEvent.press(screen.getByRole('button', { name: 'Visits' }));
+
+    expect(await screen.findByRole('heading', { name: ranOut.title })).toBeOnTheScreen();
+    expect(screen.getByText('Looking for a pro')).toBeOnTheScreen();
+    expect(screen.queryByText('Waiting for you')).toBeNull();
+  }
+
+  it('after a check brought row 8, the list has the notice and the new status', async () => {
+    fakeApi({
+      ...before,
+      'GET /notifications': noticesBeforeAndAfter,
+      'GET /visits/v1': [
+        { status: 200, body: { data: openProposal() } },
+        { status: 200, body: { data: timeRanOut() } },
+      ],
+    });
+    await openFromList();
+
+    await act(async () => jest.advanceTimersByTime(poll.proposal));
+    expect(await screen.findByText(/Time to answer ran out, so/)).toBeOnTheScreen();
+
+    await expectListAfterRanOut();
+  });
+
+  it('after a late answer got 409 with row 8, the list has the notice and the new status', async () => {
+    fakeApi({
+      ...before,
+      'GET /notifications': noticesBeforeAndAfter,
+      'GET /visits/v1': { status: 200, body: { data: openProposal() } },
+      'POST /proposals/p1/accept': conflict(
+        'proposal_closed',
+        'These dates are closed, so nothing moved.',
+        timeRanOut(),
+      ),
+    });
+    await openFromList();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Saturday, January 16' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Move to Saturday, January 16' }));
+    expect(await screen.findByText(/Time to answer ran out, so/)).toBeOnTheScreen();
+
+    await expectListAfterRanOut();
+  });
 });
 
 it('signs out and goes back to sign-in', async () => {

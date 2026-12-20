@@ -43,14 +43,20 @@ Every session starts by reading this file and `CLAUDE.md`.
   - A, #47, the API's move inside the window and notifications: merged on 2026-12-19. The `pro-move` flag ships off.
   - B, #48, the API's offered dates and withdraw: merged on 2026-12-19.
   - C, #49, the app's move inside the window and notices: merged on 2026-12-19. The notice list shows from here, with the flag still off.
-  - D, #50, the app's offered dates and withdraw: open when this line was written. It turns `pro-move` on by default and closes #17. Turning it off in production takes `PATCHWELL_PRO_MOVE=false` in `infra/lib/patchwell-stack.ts` and a deploy.
+  - D, #50, the app's offered dates and withdraw: merged. It turns `pro-move` on by default and closes #17. Turning it off in production takes `PATCHWELL_PRO_MOVE=false` in `infra/lib/patchwell-stack.ts` and a deploy.
 
   Each was built, reviewed and verified before it opened. Each stacked PR was retargeted to `main` before its merge.
 
   Evidence is in `docs/evidence/17/`.
 
+- #18 "Unanswered proposals expire": plan approved by the owner on 2026-12-18 as three PRs (`docs/plans/18-plan.md`), merged in order:
+  - A, #52, the API's expiry and the reminder halfway: merged on 2026-12-20. The switch `PATCHWELL_PROPOSAL_EXPIRY` ships off.
+  - B, #56, the API's `patchwell:assign-pro` and the daily `patchwell:check-booked`: open when this line was written.
+  - C, the app's rows 8 and 10 and the new notices, the switch on by default, the seeded history and `docs/metrics/reschedule-handshake.sql`: stacked on B, and it closes #18. It must be retargeted to `main` once B merges.
+
+  Evidence is in `docs/evidence/18/`.
+
 ## Pending
-- #18 "Unanswered proposals expire", after #17. #18 carries the metric's SQL.
 - Glass follow-ups, each checked on `7bc2814`:
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
   - `expo-blur`: not installed, so there is no glass blur on iOS yet.
@@ -115,5 +121,5 @@ These were the input for the system design. If they differ, the design wins.
 
 ## Next step
 1. To show the assistant live: the owner adds the GitHub variable `PATCHWELL_MODEL_KEY_PARAMETER` (`docs/deploy.md`, step 4), #54 merges, and its deploy is checked live.
-2. Finish #17 (PRs A to D), then #18 through `dev-workflow` with the owner's plan approval.
+2. Finish #18: merge B (#56), retarget C to `main`, then merge C.
 3. The Glass follow-ups and the video script, as time allows.
