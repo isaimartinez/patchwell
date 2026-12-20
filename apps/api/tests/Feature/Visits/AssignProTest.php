@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\AssignPro as AssignProAction;
 use App\Actions\DeclineProposal;
 use App\Actions\ExpireProposal;
 use App\Models\ProDay;
@@ -22,6 +23,8 @@ beforeEach(function () {
     $this->travelTo('2026-12-18 18:00:00');
     app(ExpireProposal::class)->handle($this->proposal);
     DB::table('notifications')->delete(); // the offer's and the expiry's own notices
+    // The command refuses while the switch is off; phpunit.xml pins it off.
+    config(['patchwell.flags.proposal_expiry' => true]);
 
     $this->kai = User::factory()->pro()->create(['name' => 'Kai Moreno', 'email' => 'kai@patchwell.test']);
     $this->kaiDay = ProDay::factory()->create(['pro_id' => $this->kai->id, 'date' => '2026-12-24', 'capacity' => 3, 'booked' => 1]);
@@ -70,9 +73,13 @@ it('writes Visit Assigned for the pro who took the visit', function () {
 });
 
 it('tells the customer the new pro took the visit, only while the expiry switch is on', function (bool $on) {
-    config(['patchwell.flags.proposal_expiry' => $on]);
-
-    ($this->assign)()->assertSuccessful();
+    if ($on) {
+        ($this->assign)()->assertSuccessful();
+    } else {
+        // The command refuses with the switch off, so the Action's own guard is reached directly.
+        config(['patchwell.flags.proposal_expiry' => false]);
+        app(AssignProAction::class)->handle($this->scene->visit, $this->kai);
+    }
 
     $notices = DB::table('notifications')->get()->map(fn ($row) => [
         'to' => $row->notifiable_id,
@@ -88,8 +95,8 @@ it('tells the customer the new pro took the visit, only while the expiry switch 
 })->with(['switch on' => true, 'switch off' => false]);
 
 it('shows the customer the new pro and row 10, only while the expiry switch is on', function (bool $on) {
-    config(['patchwell.flags.proposal_expiry' => $on]);
     ($this->assign)()->assertSuccessful();
+    config(['patchwell.flags.proposal_expiry' => $on]);
     Sanctum::actingAs($this->scene->customer);
 
     $this->getJson("/api/v1/visits/{$this->scene->visit->id}")
@@ -154,7 +161,35 @@ it('refuses a visit that does not need a pro, and changes nothing the second tim
     expect($this->scene->fresh()->version)->toBe(4)
         ->and($this->kaiDay->fresh()->booked)->toBe(2)
         ->and(DB::table('analytics_events')->where('name', 'Visit Assigned')->count())->toBe(1)
-        ->and(DB::table('notifications')->count())->toBe(0);
+        ->and(DB::table('notifications')->count())->toBe(1);
+});
+
+it('refuses while the expiry switch is off, and writes nothing', function () {
+    config(['patchwell.flags.proposal_expiry' => false]);
+
+    ($this->assign)()
+        ->expectsOutput('The proposal expiry switch is off (PATCHWELL_PROPOSAL_EXPIRY), so no pro is assigned: the app does not show row 10 yet.')
+        ->assertExitCode(1);
+
+    nothingAssigned($this->scene, $this->kaiDay);
+});
+
+it('drops the released pro\'s last move, so neither side reads it as the new pro\'s', function () {
+    config(['patchwell.flags.pro_move' => true]);
+    Feature::flushCache();
+    // Dana moved the visit inside its window before offering other dates (row 3).
+    DB::table('visits')->where('id', $this->scene->visit->id)->update(['last_move' => json_encode([
+        'from' => '2026-12-23', 'to' => '2026-12-24', 'by' => 'pro', 'reason' => 'equipment',
+        'note' => 'The mower is in the shop.', 'inside_window' => true, 'at' => '2026-12-16T18:00:00+00:00',
+    ])]);
+
+    ($this->assign)()->assertSuccessful();
+
+    expect($this->scene->fresh()->last_move)->toBeNull();
+    foreach ([$this->kai, $this->scene->customer] as $viewer) {
+        Sanctum::actingAs($viewer);
+        $this->getJson("/api/v1/visits/{$this->scene->visit->id}")->assertOk()->assertJsonPath('data.last_move', null);
+    }
 });
 
 it('refuses a pro who cannot take the visit, and writes nothing', function (string $case, string $pro, string $message) {

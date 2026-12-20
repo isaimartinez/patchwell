@@ -69,7 +69,8 @@ final class AssignPro
                 ->whereKey($visit->id)
                 ->where('version', $visit->version)
                 ->where('status', VisitStatus::NeedsPro)
-                ->increment('version', 1, ['status' => VisitStatus::Scheduled->value, 'pro_id' => $pro->id]) !== 1) {
+                // The released pro's last move goes too: the new pro did not make it (row 10 is row 1).
+                ->increment('version', 1, ['status' => VisitStatus::Scheduled->value, 'pro_id' => $pro->id, 'last_move' => null]) !== 1) {
                 throw new VisitChanged($visit, 'The visit changed during the assignment.');
             }
 
