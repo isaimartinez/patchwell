@@ -389,6 +389,29 @@ describe('row 8 arriving from a check', () => {
       expect(calls.filter((call) => call.path === '/visits/v1')).toHaveLength(2);
     },
   );
+
+  // Through the router, Reanimated writes only the first frame into the style, so this checks that
+  // a status fade starts from the right place. Its timing (`state`, or `reducedFade`) is the same
+  // `VisitTag` the pro's tag uses, timed in motion-test.tsx.
+  it.each([false, true])(
+    'the tag is still on open, and its new label starts a fade when the check brings row 8 (reduced motion: %s)',
+    async (reduced) => {
+      mockReducedMotion = reduced;
+      fakeApi({ 'GET /visits/v1': [ok(openProposal()), ok(timeRanOut())] });
+      setSession({ token: 'tok', user: morgan });
+      await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+      await screen.findByText('Waiting for you');
+      const tag = () => screen.getByTestId('visit-tag');
+      expect(within(tag()).getByText('Waiting for you')).toBeOnTheScreen();
+      expect(tag()).toHaveStyle({ opacity: 1, transform: [{ translateY: 0 }] });
+
+      await wait(poll.proposal);
+      await screen.findByText(ranOut);
+
+      expect(within(tag()).getByText('Looking for a pro')).toBeOnTheScreen();
+      expect(tag()).toHaveStyle({ opacity: 0, transform: [{ translateY: 0 }] });
+    },
+  );
 });
 
 it('row 10 for the new pro: row 1, with no notice and no one else’s dates', async () => {

@@ -4,6 +4,7 @@ import type { Notification, User, Visit } from '@/api/types';
 import { queryClient } from '@/query';
 import { getSession, setSession } from '@/session';
 import {
+  conflict,
   dana,
   datesSent,
   deadlineNotices,
@@ -17,6 +18,7 @@ import {
   timeRanOut,
   visit,
 } from '@/testing/fake-api';
+import { poll } from '@/theme/requests';
 import { brand } from '@/brand';
 
 const page = (data: Visit[], next: string | null = null) => ({
@@ -369,6 +371,67 @@ it('row 8 for the pro: the visit that ran out leaves the list, and its notice sh
   expect(screen.getByText('Friday, January 15')).toBeOnTheScreen();
   expect(screen.queryByText('Thursday, January 14')).toBeNull();
   expect(screen.queryByText('Waiting for Morgan')).toBeNull();
+});
+
+describe('row 8 for the customer, on the way back from the visit', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const ranOut = deadlineNotices.timeRanOut();
+  const before = { 'GET /visits': [page([openProposal()]), page([timeRanOut()])] };
+  const noticesBeforeAndAfter = [notices([]), notices([ranOut])];
+
+  /** Opens Morgan's visit from the list while Dana's dates are open. */
+  async function openFromList() {
+    await openList(morgan);
+    await fireEvent.press(await screen.findByRole('button', { name: /Thursday, January 14/ }));
+    expect(await screen.findByRole('radio', { name: 'Saturday, January 16' })).toBeOnTheScreen();
+  }
+
+  async function expectListAfterRanOut() {
+    await fireEvent.press(screen.getByRole('button', { name: 'Visits' }));
+
+    expect(await screen.findByRole('heading', { name: ranOut.title })).toBeOnTheScreen();
+    expect(screen.getByText('Looking for a pro')).toBeOnTheScreen();
+    expect(screen.queryByText('Waiting for you')).toBeNull();
+  }
+
+  it('after a check brought row 8, the list has the notice and the new status', async () => {
+    fakeApi({
+      ...before,
+      'GET /notifications': noticesBeforeAndAfter,
+      'GET /visits/v1': [
+        { status: 200, body: { data: openProposal() } },
+        { status: 200, body: { data: timeRanOut() } },
+      ],
+    });
+    await openFromList();
+
+    await act(async () => jest.advanceTimersByTime(poll.proposal));
+    expect(await screen.findByText(/Time to answer ran out, so/)).toBeOnTheScreen();
+
+    await expectListAfterRanOut();
+  });
+
+  it('after a late answer got 409 with row 8, the list has the notice and the new status', async () => {
+    fakeApi({
+      ...before,
+      'GET /notifications': noticesBeforeAndAfter,
+      'GET /visits/v1': { status: 200, body: { data: openProposal() } },
+      'POST /proposals/p1/accept': conflict(
+        'proposal_closed',
+        'These dates are closed, so nothing moved.',
+        timeRanOut(),
+      ),
+    });
+    await openFromList();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Saturday, January 16' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Move to Saturday, January 16' }));
+    expect(await screen.findByText(/Time to answer ran out, so/)).toBeOnTheScreen();
+
+    await expectListAfterRanOut();
+  });
 });
 
 it('signs out and goes back to sign-in', async () => {

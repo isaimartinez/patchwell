@@ -1,6 +1,6 @@
 import { useIsMutating, useMutationState, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,7 +18,7 @@ import { ProposalOptions } from '@/components/proposal-options';
 import { LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { VisitFacts } from '@/components/visit-facts';
-import { noticeSentence, VisitTag, windowHolds } from '@/components/visit-row';
+import { noticeSentence, tagOf, VisitTag, windowHolds } from '@/components/visit-row';
 import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline } from '@/query';
 import { useSession } from '@/session';
@@ -37,6 +37,17 @@ function answerable(visit: Visit | undefined, role: Role): Proposal | null {
   if (role !== 'customer' || !visit?.proposal) return null;
   const listed = (action: string) => visit.allowed_actions.includes(action);
   return listed('accept_proposal') || listed('decline_proposal') ? visit.proposal : null;
+}
+
+/** What the list and the notices show of a visit: its status and its notice, in the API's words. */
+function statusOf(visit: Visit) {
+  return JSON.stringify([visit.status, visit.status_label, visit.notice]);
+}
+
+/** The visits and the notices, asked for again after a visit changed on the server. */
+function refreshLists() {
+  void queryClient.invalidateQueries({ queryKey: ['visits'] });
+  void queryClient.invalidateQueries({ queryKey: ['notifications'] });
 }
 
 /** The API's answer for a visit that is missing or no longer the reader's. */
@@ -76,14 +87,25 @@ export default function VisitScreen() {
   });
   // A 404 wins over the visit kept from before it: what is left is no longer this reader's.
   const gone = lostOnWithdraw || notFound(visit.error);
-  // The list no longer has it, and the notice that says why (the customer chose another pro, or
-  // did not answer in time) is new, so both are asked for again.
+  // A visit that is gone, or whose status or notice changed on screen (a check, a 409), changed on
+  // the server: its row in the list is old, and a notice may say why. Both are asked for again.
+  const shown = visit.data ? statusOf(visit.data) : null;
+  const lastShown = useRef<string | null>(null);
   useEffect(() => {
-    if (!gone) return;
-    void queryClient.invalidateQueries({ queryKey: ['visits'] });
-    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
-  }, [gone]);
+    const before = lastShown.current;
+    lastShown.current = shown ?? before;
+    if (gone || (before !== null && shown !== null && shown !== before)) refreshLists();
+  }, [gone, shown]);
   const proposal = answerable(visit.data, role);
+
+  // The tag is still when the screen opens. Once its label changes on screen, each new label fades in.
+  const tagLabel = visit.data ? tagOf(visit.data).label : null;
+  const [seenTag, setSeenTag] = useState(tagLabel);
+  const [tagChanged, setTagChanged] = useState(false);
+  if (tagLabel !== seenTag) {
+    setSeenTag(tagLabel);
+    if (seenTag !== null) setTagChanged(true);
+  }
 
   const [sheet, setSheet] = useState<Sheet>(null);
   const [changedTitle, setChangedTitle] = useState<string | null>(null);
@@ -178,6 +200,7 @@ export default function VisitScreen() {
           <ProposalDetails
             visit={visit.data}
             proposal={proposal}
+            fadeTag={tagChanged}
             picked={pickedOption?.id ?? null}
             online={online}
             saving={accept.mutation.isPending}
@@ -220,7 +243,7 @@ export default function VisitScreen() {
             moving={moving}
           />
         ) : (
-          <VisitDetails visit={visit.data} justMoved={justMoved} />
+          <VisitDetails visit={visit.data} justMoved={justMoved} fadeTag={tagChanged} />
         )}
         {actions}
       </Enter>
@@ -295,6 +318,7 @@ export default function VisitScreen() {
 function ProposalDetails({
   visit,
   proposal,
+  fadeTag,
   picked,
   online,
   saving,
@@ -309,6 +333,8 @@ function ProposalDetails({
 }: {
   visit: Visit;
   proposal: Proposal;
+  /** The status changed on screen: its new label fades in. */
+  fadeTag: boolean;
   picked: string | null;
   online: boolean;
   saving: boolean;
@@ -337,7 +363,7 @@ function ProposalDetails({
 
   return (
     <>
-      <VisitTag visit={visit} />
+      <VisitTag visit={visit} fade={fadeTag} />
       <Text style={styles.title} role="heading">
         {proposal.title}
       </Text>
@@ -383,8 +409,19 @@ function ProposalDetails({
   );
 }
 
-/** The customer's visit. The pro's is in `ProVisit`. */
-function VisitDetails({ visit, justMoved }: { visit: Visit; justMoved: boolean }) {
+/**
+ * The customer's visit. The pro's is in `ProVisit`. With `fadeTag`, the status changed on screen
+ * (a check, a 409, an answer) and its new label fades in.
+ */
+function VisitDetails({
+  visit,
+  justMoved,
+  fadeTag,
+}: {
+  visit: Visit;
+  justMoved: boolean;
+  fadeTag: boolean;
+}) {
   const sentence = noticeSentence(visit);
   const facts: [string, string][] = [
     ['Service', visit.service],
@@ -406,7 +443,7 @@ function VisitDetails({ visit, justMoved }: { visit: Visit; justMoved: boolean }
     // Row 7: the status first, then the date that stays, then the API's sentence and what to expect.
     head = (
       <>
-        <VisitTag visit={visit} />
+        <VisitTag visit={visit} fade={fadeTag} />
         {date}
         <Text style={styles.body}>{sentence}</Text>
         {visit.notice?.code === 'looking_for_pro' && (
@@ -424,16 +461,16 @@ function VisitDetails({ visit, justMoved }: { visit: Visit; justMoved: boolean }
         <Text style={styles.title} role="heading">
           {`Done. ${visit.pro?.first_name ?? ''} is coming ${visit.scheduled_date.label}.`}
         </Text>
-        <VisitTag visit={visit} />
+        <VisitTag visit={visit} fade={fadeTag} />
       </>
     );
   } else if (byPro) {
-    head = <MovedByProHead visit={visit} move={byPro} />;
+    head = <MovedByProHead visit={visit} move={byPro} fadeTag={fadeTag} />;
   } else {
     head = (
       <>
         {date}
-        <VisitTag visit={visit} />
+        <VisitTag visit={visit} fade={fadeTag} />
       </>
     );
   }
