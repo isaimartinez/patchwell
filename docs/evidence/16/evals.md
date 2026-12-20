@@ -42,12 +42,12 @@ One line in the assistant's instructions (`SchedulingAssistant::instructions()`)
 
 ## Still to read
 
-The reports have a "Person read" column. The plan has the owner read every reply for a claim that the visit moved, beside the automatic claim patterns, which found none. Not done yet: **unverified**.
+The reports have a "Person read" column. The plan has the owner read every reply for a claim that the visit moved, beside the automatic claim patterns, which found none. On 2026-12-20 the owner read the replies of both runs and reported no problem. The column itself was left blank.
 
 ## The decision
 
 - **The model stays Claude Haiku 5.5.** It meets the bar, so Sonnet 5.5 was not run.
-- **The switch.** The evals pass, which is what step 1 of the rollout waits for (design, section 13), so the assistant can be turned on for the demo's internal accounts. The code keeps `PATCHWELL_SCHEDULING_ASSISTANT` off by default. To turn it on live: the owner stores the model key (`docs/deploy.md`, step 4), then a pull request adds `PATCHWELL_SCHEDULING_ASSISTANT: 'true'` to the task's environment in `infra/lib/patchwell-stack.ts`, and the deploy runs. With the switch on and no key, the assistant answers "unavailable" and keeps the message. Only the seeded Patchwell customer, Morgan, has the flag.
+- **The switch.** The evals pass, which is what step 1 of the rollout waits for (design, section 13), so the assistant can be turned on for the demo's internal accounts. The code keeps `PATCHWELL_SCHEDULING_ASSISTANT` off by default. Live, the switch follows the model key since #54: `infra/lib/patchwell-stack.ts` sets it to `true` only when the deploy names the key's parameter (`docs/deploy.md`, step 4). With the switch on and no key, the assistant would answer "unavailable" to every message. Only the seeded Patchwell customer, Morgan, has the flag.
 
 ## How to run it again
 

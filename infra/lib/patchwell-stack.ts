@@ -104,6 +104,9 @@ export class PatchwellStack extends cdk.Stack {
       SESSION_DRIVER: 'array',
       PATCHWELL_VIEWER_ADDRESS_HEADER: 'CloudFront-Viewer-Address',
       PATCHWELL_DEMO_RESET: 'true',
+      // The scheduling assistant passed its evals (#16). It is on only with the model key, since
+      // without one it would answer "unavailable" to every message.
+      PATCHWELL_SCHEDULING_ASSISTANT: props.modelKeyParameter ? 'true' : 'false',
     };
 
     const cluster = new ecs.Cluster(this, 'Cluster', { vpc });
