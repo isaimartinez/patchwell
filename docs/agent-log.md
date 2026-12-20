@@ -224,6 +224,12 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why it was missed:** the branch was merged with a `main` that did not have the brand scan yet (#36 merged later), so the local gate did not run it. CI checks the pull request merged with the newest `main`.
 - **What changed:** the comment no longer names a brand, and the branch was merged with the newest `main`, whose local gate runs the scan. Lesson: fetch and merge `main` right before pushing a branch that touches what another ticket is changing at the same time.
 
+## 2026-12-18: #16, closed by the first of its three pull requests
+
+- **What went wrong:** PR #37 was the first of three pull requests for #16. Its body said the real eval run goes "in the last PR, which closes #16". GitHub reads "closes #16" as a closing keyword in any sentence, so merging #37 closed #16 early. The orchestrator reopened it. #13 had closed early the same way.
+- **Why it was missed:** the sentence described another pull request, and nobody read the body as GitHub does. "Part of #16" was there too, but a closing keyword anywhere in the body wins.
+- **What changed:** a pull request body writes "closes", "fixes" or "resolves" next to an issue number only when that pull request ends the ticket. Otherwise it says "the last PR ends the ticket". The owner approved adding this to the Lessons in `CLAUDE.md`.
+
 ## 2026-12-18: inline Python scripts that asked the owner for permission
 
 - **What went wrong:** the sessions changed files and read JSON with inline scripts such as `python3 - <<'EOF'`, in about 290 Bash calls across the sessions. Each one is a new shell command, so each one stopped for the owner's permission, while the Edit and Write tools do the same change without asking.
@@ -288,3 +294,21 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
   - The lead session copied files with `cp` (`.env.example` to a local `.env`, and a backup before breaking a guard on purpose), which is a shell edit under the CLAUDE.md rule.
 - **How it was caught:** the two tests by their own first runs, recorded in `docs/evidence/18/tests-seen-failing.md`. The reload by two of the three reviewers. The `cp` by the lead session, writing this entry.
 - **What changed:** both tests were fixed before the code was written. The middleware now reloads the bindings on every request it sees, with a test that binds a stale visit. Lesson: when a step's comment says "also when nothing happened", check that the code is outside the `if`.
+
+## 2026-12-20: #16, a shell append after the rule
+
+- **What went wrong:** after the owner's rule against shell edits reached the #16 session, it still added a note to its hand-over file in the shared notes folder with `cat >> file <<'EOF'`. The file is outside the repository, but the command was a shell edit that could have asked the owner for permission.
+- **How it was caught:** the session checked its own commands while merging `main`, which brought in the #17 and #46 entries above.
+- **What changed:** nothing was reverted. The merge conflicts of PR C were resolved with the Edit tool. Lesson: the rule covers files outside the repository too.
+
+## 2026-12-20: #16, a test setting left in the developer's .env
+
+- **What went wrong:** to show the 503 "assistant unavailable" during verify-api, the session added `ANTHROPIC_URL=http://127.0.0.1:9` to `apps/api/.env`, a port where nothing listens, and never took it out. When the owner added the real key, the first real call went to that port. The assistant answered "unavailable", as designed, and the eval counted the turn as not right.
+- **How it was caught:** the smoke call took 0.12 s and used 0 tokens. The log showed `cURL error 7` for `http://127.0.0.1:9/messages`. No money was spent.
+- **What changed:** the eval runs with `ANTHROPIC_URL=https://api.anthropic.com/v1` set in the command's environment, which wins over `.env`. The line is still in `.env` for the owner to remove, since agents do not edit it. Lesson: simulate an outage with a variable on the command, not in `.env`, and say what was changed in `.env` in the evidence.
+
+## 2026-12-20: #16, an eval that broke after `main` gained queued notices
+
+- **What went wrong:** the first full real run stopped with `no such table: jobs`. The eval gives each run a new in-memory SQLite database, but the `database` queue kept the connection of an earlier run, a separate empty database. Queued notices came to `main` with #17 and #18 after the eval was written, and the seeded proposal queues one.
+- **Why it was missed:** the tests queue on `sync` (`phpunit.xml`), so the eval's tests never used the `database` queue. The gate was green after merging `main`. The fake eval was not run from the shell after that merge.
+- **What changed:** the runner queues on `sync` while it runs, and a test runs the eval on the `database` queue (seen failing first). The broken run sent about one message before it stopped. Lesson: after merging `main` into a branch with an eval command, run the command from the shell once, with the developer's settings, before spending money on it.

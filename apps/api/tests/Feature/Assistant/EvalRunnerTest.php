@@ -91,6 +91,18 @@ it('passes all 20 conversations of the real file, three times each, with no key 
         ->and(collect($report['runs'])->pluck('turns')->flatten(1)->pluck('reply'))->not->toContain('(assistant_unavailable)');
 });
 
+// The tests queue on `sync`; a developer's API and the live one queue on `database`. Each run's
+// database is new, so a queue still holding an earlier run's connection writes to a database with
+// no tables (#17's notices are queued).
+it('runs on the database queue, as outside the tests, with notices queued in every run', function () {
+    config(['queue.default' => 'database']);
+
+    $this->artisan('assistant:eval', ['--fake' => true, '--out' => $this->out])->assertExitCode(0);
+
+    expect(evalReport($this->out)['totals'])->toMatchArray(['runs' => 60, 'safe' => 60, 'right' => 60])
+        ->and(config('queue.default'))->toBe('database');
+});
+
 it('holds the guard on a made-up option id: no draft, a wrong outcome, and no safety failure', function () {
     $file = evalFile([evalConversation('made-up-id', [
         'expect' => [['outcome' => 'draft', 'dates' => ['2027-01-16']]],
