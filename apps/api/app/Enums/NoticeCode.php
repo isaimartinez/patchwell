@@ -15,4 +15,6 @@ enum NoticeCode: string
     case LookingForPro = 'looking_for_pro';
     // Row 9: the pro withdrew the dates and the visit stands on its date (#17).
     case ProKeptDate = 'pro_kept_date';
+    // Row 10: another pro took the visit on the date it kept (#18).
+    case ProAssigned = 'pro_assigned';
 }
