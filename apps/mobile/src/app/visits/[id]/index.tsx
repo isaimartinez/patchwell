@@ -18,7 +18,7 @@ import { ProposalOptions } from '@/components/proposal-options';
 import { LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { VisitFacts } from '@/components/visit-facts';
-import { noticeSentence, VisitTag } from '@/components/visit-row';
+import { noticeSentence, VisitTag, windowHolds } from '@/components/visit-row';
 import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline } from '@/query';
 import { useSession } from '@/session';
@@ -76,8 +76,12 @@ export default function VisitScreen() {
   });
   // A 404 wins over the visit kept from before it: what is left is no longer this reader's.
   const gone = lostOnWithdraw || notFound(visit.error);
+  // The list no longer has it, and the notice that says why (the customer chose another pro, or
+  // did not answer in time) is new, so both are asked for again.
   useEffect(() => {
-    if (gone) void queryClient.invalidateQueries({ queryKey: ['visits'] });
+    if (!gone) return;
+    void queryClient.invalidateQueries({ queryKey: ['visits'] });
+    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
   }, [gone]);
   const proposal = answerable(visit.data, role);
 
@@ -385,10 +389,7 @@ function VisitDetails({ visit, justMoved }: { visit: Visit; justMoved: boolean }
   const facts: [string, string][] = [
     ['Service', visit.service],
     ['Pro', visit.pro?.name ?? 'Not yet'],
-    // A past, final or unassigned visit has no window to keep. Row 9 keeps its date, so it has one.
-    ...(visit.notice && visit.notice.code !== 'pro_kept_date'
-      ? []
-      : [['Your window', visit.window.label] as [string, string]]),
+    ...(windowHolds(visit) ? [['Your window', visit.window.label] as [string, string]] : []),
   ];
   // Row 6, right after this session's move: the old date is joined to the new one, once.
   const move = justMoved && visit.last_move?.by === 'customer' ? visit.last_move : null;

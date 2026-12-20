@@ -18,9 +18,12 @@ export type Notice = {
     | 'completed'
     | 'cancelled'
     | 'answer_needed'
+    /** Rows 7 and 8: the customer asked for another pro, or time to answer ran out (#18). */
     | 'looking_for_pro'
     /** Row 9: the pro withdrew the dates they offered and kept the date (#17). */
-    | 'pro_kept_date';
+    | 'pro_kept_date'
+    /** Row 10, to the customer: another pro took the visit on the same date (#18). */
+    | 'pro_assigned';
   label: string;
 };
 
@@ -124,11 +127,26 @@ export type LastMove = {
 
 export type BlockedAction = { action: string; code: string; label: string };
 
-/** A stored notice for the signed-in person (#17). Title and body are the server's words. */
+/**
+ * A stored notice for the signed-in person (#17, #18). Title and body are the server's words, and
+ * the app draws every code the same way.
+ */
 export type Notification = {
   id: string;
   code:
-    'dates_offered' | 'moved_by_pro' | 'pro_kept_date' | 'customer_picked' | 'customer_declined';
+    | 'dates_offered'
+    | 'moved_by_pro'
+    | 'pro_kept_date'
+    | 'customer_picked'
+    | 'customer_declined'
+    /** To the customer, halfway to the deadline (#18). */
+    | 'answer_reminder'
+    /** To the customer, once the deadline passed (#18). */
+    | 'time_ran_out'
+    /** To the pro, once the deadline passed and the visit left their list (#18). */
+    | 'no_answer'
+    /** To the customer, once another pro took the visit (#18). */
+    | 'pro_assigned';
   title: string;
   body: string;
   /**
