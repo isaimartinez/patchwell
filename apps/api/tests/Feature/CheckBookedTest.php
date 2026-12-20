@@ -72,6 +72,15 @@ it('reports each day whose booked differs from its real count, with exit code 1'
     'an extra visit' => ['extra visit', '2026-12-28', 0, 1, 0],
 ]);
 
+it('counts only scheduled visits: a cancelled or completed one on the day took no place', function (string $status) {
+    Visit::factory()->for(User::query()->where('email', 'morgan@patchwell.test')->sole(), 'customer')
+        ->for($this->dana, 'pro')->on('2026-12-28')->create(['status' => $status]);
+
+    $this->artisan('patchwell:check-booked')
+        ->expectsOutput('All 56 pro days match their scheduled visits and held offers.')
+        ->assertSuccessful();
+})->with(['cancelled', 'completed']);
+
 it('counts the held offers of a proposal past its deadline', function () {
     // The seeded proposal's deadline is Friday, December 18 at 18:00 UTC. Nothing expired it.
     $this->travelTo('2026-12-19 18:00:00');
