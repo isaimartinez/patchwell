@@ -129,3 +129,13 @@ test('the model key is wired only once its parameter is named', () => {
     throw new Error('not wired with a parameter');
   }
 });
+
+test('the scheduling assistant is switched on only with the model key, never without it (#16)', () => {
+  const switched = (t: Template) =>
+    Object.values(t.findResources('AWS::ECS::TaskDefinition'))[0]?.Properties.ContainerDefinitions[0].Environment.find(
+      (e: { Name: string }) => e.Name === 'PATCHWELL_SCHEDULING_ASSISTANT',
+    )?.Value;
+  if (switched(template) !== 'false') throw new Error(`without a key the switch is ${switched(template)}`);
+  const withKey = switched(synth(['patchwell'], '/patchwell/model-api-key'));
+  if (withKey !== 'true') throw new Error(`with a key the switch is ${withKey}`);
+});
