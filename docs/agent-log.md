@@ -300,3 +300,15 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **What went wrong:** after the owner's rule against shell edits reached the #16 session, it still added a note to its hand-over file in the shared notes folder with `cat >> file <<'EOF'`. The file is outside the repository, but the command was a shell edit that could have asked the owner for permission.
 - **How it was caught:** the session checked its own commands while merging `main`, which brought in the #17 and #46 entries above.
 - **What changed:** nothing was reverted. The merge conflicts of PR C were resolved with the Edit tool. Lesson: the rule covers files outside the repository too.
+
+## 2026-12-20: #16, a test setting left in the developer's .env
+
+- **What went wrong:** to show the 503 "assistant unavailable" during verify-api, the session added `ANTHROPIC_URL=http://127.0.0.1:9` to `apps/api/.env`, a port where nothing listens, and never took it out. When the owner added the real key, the first real call went to that port. The assistant answered "unavailable", as designed, and the eval counted the turn as not right.
+- **How it was caught:** the smoke call took 0.12 s and used 0 tokens. The log showed `cURL error 7` for `http://127.0.0.1:9/messages`. No money was spent.
+- **What changed:** the eval runs with `ANTHROPIC_URL=https://api.anthropic.com/v1` set in the command's environment, which wins over `.env`. The line is still in `.env` for the owner to remove, since agents do not edit it. Lesson: simulate an outage with a variable on the command, not in `.env`, and say what was changed in `.env` in the evidence.
+
+## 2026-12-20: #16, an eval that broke after `main` gained queued notices
+
+- **What went wrong:** the first full real run stopped with `no such table: jobs`. The eval gives each run a new in-memory SQLite database, but the `database` queue kept the connection of an earlier run, a separate empty database. Queued notices came to `main` with #17 and #18 after the eval was written, and the seeded proposal queues one.
+- **Why it was missed:** the tests queue on `sync` (`phpunit.xml`), so the eval's tests never used the `database` queue. The gate was green after merging `main`. The fake eval was not run from the shell after that merge.
+- **What changed:** the runner queues on `sync` while it runs, and a test runs the eval on the `database` queue (seen failing first). The broken run sent about one message before it stopped. Lesson: after merging `main` into a branch with an eval command, run the command from the shell once, with the developer's settings, before spending money on it.

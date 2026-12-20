@@ -78,6 +78,7 @@ final class EvalRunner
 
         $saved = [
             'database.default' => config('database.default'),
+            'queue.default' => config('queue.default'),
             'patchwell.assistant.model' => config('patchwell.assistant.model'),
             'patchwell.flags.scheduling_assistant' => config('patchwell.flags.scheduling_assistant'),
             'patchwell.flags.reschedule_handshake' => config('patchwell.flags.reschedule_handshake'),
@@ -86,6 +87,9 @@ final class EvalRunner
         $clock = Carbon::getTestNow();
         config([
             'database.connections.'.self::CONNECTION => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true],
+            // Each run's database is new. A database queue would keep an earlier run's connection,
+            // to a database with no tables, so notices are sent at once into the run's own database.
+            'queue.default' => 'sync',
             'patchwell.assistant.model' => $model,
             'patchwell.flags.scheduling_assistant' => true,
             'patchwell.flags.reschedule_handshake' => true,
