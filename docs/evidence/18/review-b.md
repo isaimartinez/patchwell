@@ -16,7 +16,7 @@ Three reviewers: correctness, architecture, integration. Every finding was check
 
 ## Dismissed
 - `apps/api/app/Actions/AssignPro.php:60` (correctness): without `--pro`, the pick reads room with a plain query and then takes the place with the conditional hold, so a booking in between makes it refuse instead of trying the next pro. Reason: it is a demo command a person runs, a refusal rolls everything back and says why, and running it again picks the next pro. The plan asks only that it refuse cleanly, which it does.
-- The whole diff (architecture): about 880 changed lines without the generated page, over the "under 400" guide. Reason: the code is about 350 lines and the rest is tests, evidence and docs; the owner approved #18 as three PRs, and splitting step 7 out would change that approved split.
+- The whole diff (architecture): about 880 changed lines without the generated page when reviewed, about 985 after the fixes, over the "under 400" guide. Reason: the app, seed, route and workflow code is about 376 lines and the rest is tests (about 427), evidence and docs; the owner approved #18 as three PRs, and splitting step 7 out would change that approved split.
 
 ## Fixes applied
 - 1b7530a fix(api): assigning another pro drops the released pro's last move, and waits for the expiry switch (#18)
