@@ -2,7 +2,7 @@
 
 A demo lawn care marketplace: a Laravel API and an Expo app (iOS, Android and web), built with coding agents under rules a human sets and enforces.
 
-**Try it online**, with nothing to install: [Patchwell](https://d3gc0wngwd1lhq.cloudfront.net) and [Quillmoor](https://d1x71gmjllnqw0.cloudfront.net), the same app under two fictional brands. Pick a sample person on the first screen: Morgan (customer), Dana or Kai (pros) on Patchwell; Rowan (customer), Avery or Jules (pros) on Quillmoor. Their emails are `<name>@<brand>.test` and need no password. The data resets every night at 09:00 UTC, so feel free to move things around. How it is hosted: [docs/deploy.md](docs/deploy.md).
+**Try it online**, with nothing to install: [Patchwell](https://d3gc0wngwd1lhq.cloudfront.net) and [Quillmoor](https://d1x71gmjllnqw0.cloudfront.net), the same app under two fictional brands. Pick a sample person on the first screen: Morgan (customer), Dana or Kai (pros) on Patchwell; Rowan (customer), Avery or Jules (pros) on Quillmoor. Their emails are `<name>@<brand>.test` and need no password. The data resets every night at 09:00 UTC, so feel free to move things around. Each reset gives Morgan and Rowan a fresh proposal with a day to answer: around 21:00 UTC the customer gets a reminder, and if nobody answers, the proposal expires around the next reset. How it is hosted: [docs/deploy.md](docs/deploy.md).
 
 ## 1. What this is, and why
 
@@ -14,7 +14,7 @@ Patchwell is a fictional brand. The product is a demo, built in a stack I had ne
 
 **The change.** The pro sees the customer's service window and offers up to three dates with the real reason. The customer picks one, or asks for another pro. A scheduling assistant sits on top of the same API, behind a flag: it can only prepare a change, and the customer confirms it with a tap.
 
-**Metric.** Of the visits a pro tried to move, the share completed within 7 days of the original date. **Guardrail:** the median time from a proposal to a confirmed date. Exact definitions are in [section 2 of the system design](docs/system-design.md#2-context-and-goal).
+**Metric.** Of the visits a pro tried to move, the share completed within 7 days of the original date. **Guardrail:** the median time from a proposal to a confirmed date. Exact definitions are in [section 2 of the system design](docs/system-design.md#2-context-and-goal), and both queries in [`docs/metrics/reschedule-handshake.sql`](docs/metrics/reschedule-handshake.sql), with their results on the seed in [`docs/evidence/18/metric.md`](docs/evidence/18/metric.md).
 
 **Shipped so far**
 
@@ -25,6 +25,8 @@ Patchwell is a fictional brand. The product is a demo, built in a stack I had ne
 | [#14](https://github.com/isaimartinez/patchwell/issues/14) | One config per brand: the app holds no brand in code, and Quillmoor, a second fictional brand, proves the switch | Merged: [#30](https://github.com/isaimartinez/patchwell/pull/30) API, [#33](https://github.com/isaimartinez/patchwell/pull/33) brand configs, [#36](https://github.com/isaimartinez/patchwell/pull/36) Quillmoor, carried to `main` by [#39](https://github.com/isaimartinez/patchwell/pull/39) |
 | [#15](https://github.com/isaimartinez/patchwell/issues/15) | The customer changes the date to any day the pro has open | Merged: [#32](https://github.com/isaimartinez/patchwell/pull/32) API, [#35](https://github.com/isaimartinez/patchwell/pull/35) app |
 | [#16](https://github.com/isaimartinez/patchwell/issues/16) | The scheduling assistant: the customer writes what they need, the assistant prepares the change, the customer confirms it | API and app merged behind a flag: [#37](https://github.com/isaimartinez/patchwell/pull/37) API, [#38](https://github.com/isaimartinez/patchwell/pull/38) app. The evals on the real model wait for a model key |
+| [#17](https://github.com/isaimartinez/patchwell/issues/17) | The pro moves a visit inside the customer's window, or offers up to three dates outside it, and can withdraw them | Merged: [#47](https://github.com/isaimartinez/patchwell/pull/47) and [#48](https://github.com/isaimartinez/patchwell/pull/48) API, [#49](https://github.com/isaimartinez/patchwell/pull/49) and [#50](https://github.com/isaimartinez/patchwell/pull/50) app |
+| [#18](https://github.com/isaimartinez/patchwell/issues/18) | Unanswered proposals expire: a reminder halfway, the visit goes to another pro with its date kept, a daily check of booked days, and the metric's SQL | API: [#52](https://github.com/isaimartinez/patchwell/pull/52) expiry and reminder, [#56](https://github.com/isaimartinez/patchwell/pull/56) another pro and the daily check. The app's rows, the switch on and the metric come last |
 
 The [system design](docs/system-design.md) has the rules, states, API contract and flows ([also as a page](docs/system-design.html)). Its architecture:
 
@@ -188,7 +190,7 @@ Checked on 2026-12-17 from a fresh clone of `main` on macOS, with PHP from Larav
 
 ## 8. What comes next, and what was cut
 
-**Next**, in the approved order: the evals of [#16](https://github.com/isaimartinez/patchwell/issues/16) on the real model, once there is a model key, then [#17](https://github.com/isaimartinez/patchwell/issues/17) the pro moves a visit or offers dates, and [#18](https://github.com/isaimartinez/patchwell/issues/18) unanswered proposals expire. The last ticket carries the metric's SQL. After that: an MCP server so outside assistants can use the same tools, a runbook, and a post-launch review template.
+**Next**, once [#18](https://github.com/isaimartinez/patchwell/issues/18)'s last part is in, with the metric's SQL: an MCP server so outside assistants can use the same tools, a runbook, and a post-launch review template.
 
 **Cut on purpose** ([section 2 of the design](docs/system-design.md#2-context-and-goal)):
 

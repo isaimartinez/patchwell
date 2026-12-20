@@ -1,5 +1,6 @@
+import * as Haptics from 'expo-haptics';
 import { onlineManager } from '@tanstack/react-query';
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 
 import type { User, Visit } from '@/api/types';
 import { getSession, setSession } from '@/session';
@@ -7,6 +8,7 @@ import {
   conversation,
   dana,
   fakeApi,
+  kai,
   morgan,
   movable,
   movedFromPicker,
@@ -14,10 +16,27 @@ import {
   openProposal,
   problem,
   type Reply,
+  takenByKai,
+  timeRanOut,
   visit,
   withAssistant,
 } from '@/testing/fake-api';
+import { poll } from '@/theme/requests';
 import { brand } from '@/brand';
+
+let mockReducedMotion = false;
+jest.mock('@/theme/reduced-motion', () => ({ useReducedMotion: () => mockReducedMotion }));
+jest.mock('expo-haptics', () => ({
+  notificationAsync: jest.fn(async () => {}),
+  selectionAsync: jest.fn(async () => {}),
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+}));
+
+beforeEach(() => {
+  mockReducedMotion = false;
+  jest.mocked(Haptics.notificationAsync).mockClear();
+  jest.mocked(Haptics.selectionAsync).mockClear();
+});
 
 const ok = (data: Visit) => ({ status: 200, body: { data } });
 
@@ -275,6 +294,135 @@ it('says a visit that is not there is not available, without retrying, with a wa
   await fireEvent.press(screen.getByRole('button', { name: 'Back to your visits' }));
 
   expect(screen).toHavePathname('/visits');
+});
+
+// #18: no answer in time (row 8), and another pro took the visit (row 10).
+
+const ranOut =
+  'Time to answer ran out, so we’re looking for another pro. Thursday, January 14 stays booked.';
+const nothingToDo = 'You don’t have to do anything. The new pro’s name will show up here.';
+const kaiTook = 'Kai took your visit. The date is the same.';
+
+/** The texts are drawn in this order, top to bottom. */
+function expectInOrder(texts: string[]) {
+  const all = screen.getAllByText(/./);
+  const positions = texts.map((text) => all.indexOf(screen.getByText(text)));
+  expect(positions.every((at) => at >= 0)).toBe(true);
+  expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+}
+
+/** A sentence, not a tag or a note: it sits in no status box. */
+function expectPlainSentence(text: string) {
+  const boxes = screen.queryAllByRole('status');
+  expect(boxes.some((box) => within(box).queryByText(text))).toBe(false);
+}
+
+const noHaptic = () => {
+  expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+};
+
+describe.each([false, true])('rows 8 and 10 (reduced motion: %s)', (reduced) => {
+  beforeEach(() => {
+    mockReducedMotion = reduced;
+  });
+
+  it('row 8: the status, the kept date, the API’s sentence and that there is nothing to do', async () => {
+    await openVisit(morgan, ok(timeRanOut()));
+
+    expect(await screen.findByText(ranOut)).toBeOnTheScreen();
+    expectInOrder(['Looking for a pro', 'Thursday, January 14', ranOut, nothingToDo]);
+    expect(screen.getByRole('heading', { name: 'Thursday, January 14' })).toBeOnTheScreen();
+    expectPlainSentence(ranOut);
+    expect(screen.getByText('Not yet')).toBeOnTheScreen();
+    expect(screen.queryByText('Your window')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Change the date' })).toBeDisabled();
+    expect(
+      screen.getByText(
+        'We’re looking for another pro. You can change the date once one takes the visit.',
+      ),
+    ).toBeOnTheScreen();
+    expect(tappable()).toEqual(['Ask for a person']);
+    noHaptic();
+  });
+
+  it('row 10: the new pro and the API’s sentence, with the window and the date kept', async () => {
+    await openVisit(morgan, ok(takenByKai()));
+
+    expect(await screen.findByText(kaiTook)).toBeOnTheScreen();
+    expectInOrder(['Confirmed', 'Thursday, January 14', kaiTook]);
+    expectPlainSentence(kaiTook);
+    expect(screen.getByText('Kai M.')).toBeOnTheScreen();
+    expect(screen.queryByText('Dana R.')).toBeNull();
+    expect(screen.getByText('Your window')).toBeOnTheScreen();
+    expect(screen.getByText('Jan 14 to 15')).toBeOnTheScreen();
+    expect(tappable()).toEqual(['Change the date', 'Ask for a person']);
+    noHaptic();
+  });
+});
+
+describe('row 8 arriving from a check', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+
+  it.each([false, true])(
+    'replaces the open dates with row 8, with no haptic, and stops checking (reduced motion: %s)',
+    async (reduced) => {
+      mockReducedMotion = reduced;
+      const { calls } = fakeApi({ 'GET /visits/v1': [ok(openProposal()), ok(timeRanOut())] });
+      setSession({ token: 'tok', user: morgan });
+      await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+      expect(await screen.findByText('Waiting for you')).toBeOnTheScreen();
+
+      await wait(poll.proposal);
+
+      expect(await screen.findByText(ranOut)).toBeOnTheScreen();
+      expect(screen.getByText(nothingToDo)).toBeOnTheScreen();
+      expect(screen.queryByText('Waiting for you')).toBeNull();
+      expect(screen.queryByRole('radio')).toBeNull();
+      // A check is not a tap: nothing was picked or confirmed.
+      noHaptic();
+      await wait(poll.proposal * 3);
+      expect(calls.filter((call) => call.path === '/visits/v1')).toHaveLength(2);
+    },
+  );
+
+  // Through the router, Reanimated writes only the first frame into the style, so this checks that
+  // a status fade starts from the right place. Its timing (`state`, or `reducedFade`) is the same
+  // `VisitTag` the pro's tag uses, timed in motion-test.tsx.
+  it.each([false, true])(
+    'the tag is still on open, and its new label starts a fade when the check brings row 8 (reduced motion: %s)',
+    async (reduced) => {
+      mockReducedMotion = reduced;
+      fakeApi({ 'GET /visits/v1': [ok(openProposal()), ok(timeRanOut())] });
+      setSession({ token: 'tok', user: morgan });
+      await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+      await screen.findByText('Waiting for you');
+      const tag = () => screen.getByTestId('visit-tag');
+      expect(within(tag()).getByText('Waiting for you')).toBeOnTheScreen();
+      expect(tag()).toHaveStyle({ opacity: 1, transform: [{ translateY: 0 }] });
+
+      await wait(poll.proposal);
+      await screen.findByText(ranOut);
+
+      expect(within(tag()).getByText('Looking for a pro')).toBeOnTheScreen();
+      expect(tag()).toHaveStyle({ opacity: 0, transform: [{ translateY: 0 }] });
+    },
+  );
+});
+
+it('row 10 for the new pro: row 1, with no notice and no one else’s dates', async () => {
+  await openVisit(kai, ok(takenByKai('pro')));
+
+  expect(await screen.findByText('Morgan’s window')).toBeOnTheScreen();
+  expect(screen.getByRole('heading', { name: 'Thursday, January 14' })).toBeOnTheScreen();
+  expect(screen.getByText('Confirmed')).toBeOnTheScreen();
+  expect(screen.queryByText(/took your visit/)).toBeNull();
+  expect(screen.queryByText(/ran out/)).toBeNull();
+  expect(screen.queryByText(/offered other days/)).toBeNull();
 });
 
 it('goes back to sign-in when the token is no longer valid', async () => {

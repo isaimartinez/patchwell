@@ -65,8 +65,10 @@ export function useChange<Change, Result>(
       intent.current = null;
       setUnanswered(false);
       if (error.visit) {
+        // The visit changed on the server first: its row is old, and a notice may say why.
         queryClient.setQueryData(['visit', id], error.visit);
         void queryClient.invalidateQueries({ queryKey: ['visits'] });
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] });
         onClosed(error.title, error);
       }
     },

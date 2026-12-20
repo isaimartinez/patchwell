@@ -81,6 +81,8 @@ export function problem(
 
 export const morgan: User = { id: 1, name: 'Morgan', role: 'customer', brand: 'patchwell' };
 export const dana: User = { id: 2, name: 'Dana', role: 'pro', brand: 'patchwell' };
+/** The brand's spare pro, who takes a visit after Dana left it (#18). */
+export const kai: User = { id: 3, name: 'Kai', role: 'pro', brand: 'patchwell' };
 
 /** Row 1 as the API would send it. */
 export function visit(overrides: Partial<Visit> = {}, role: Role = 'customer'): Visit {
@@ -189,6 +191,38 @@ export function lookingForPro(): Visit {
         label: 'We’re looking for another pro. You can change the date once one takes the visit.',
       },
     ],
+  });
+}
+
+/**
+ * Row 8 (#18): Morgan did not answer Dana's dates in time. The API reuses `looking_for_pro` with
+ * the expiry's words, and Dana can no longer read the visit (404).
+ */
+export function timeRanOut(): Visit {
+  const row7 = lookingForPro();
+  return {
+    ...row7,
+    notice: {
+      code: 'looking_for_pro',
+      label:
+        'Time to answer ran out, so we’re looking for another pro. Thursday, January 14 stays booked.',
+    },
+    proposal: proposal({ status: 'expired' }),
+  };
+}
+
+/**
+ * Row 10 (#18): Kai took the visit on the date it kept. The customer reads `pro_assigned`, and Kai
+ * sees row 1: no notice, and no proposal, since the latest one is Dana's.
+ */
+export function takenByKai(role: Role = 'customer'): Visit {
+  if (role === 'pro')
+    return visit({ allowed_actions: ['move_inside_window', 'propose_dates'] }, 'pro');
+  return visit({
+    pro: { name: 'Kai M.', first_name: 'Kai' },
+    notice: { code: 'pro_assigned', label: 'Kai took your visit. The date is the same.' },
+    proposal: proposal({ status: 'expired' }),
+    allowed_actions: ['change_date', 'request_person'],
   });
 }
 
@@ -491,3 +525,39 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     ...overrides,
   };
 }
+
+/** #18's stored notices, in the API's words for Thursday, January 14 and Dana's two dates. */
+export const deadlineNotices = {
+  /** To Morgan, halfway to the deadline. */
+  answerReminder: (): Notification =>
+    notification({
+      id: 'n2',
+      code: 'answer_reminder',
+      title: 'Dana is waiting for your answer',
+      body: 'Pick Saturday, January 16 or Monday, January 18 by Tuesday, January 12, 3:00 pm.',
+    }),
+  /** To Morgan, once the deadline passed. */
+  timeRanOut: (): Notification =>
+    notification({
+      id: 'n3',
+      code: 'time_ran_out',
+      title: 'Time to answer ran out',
+      body: 'Thursday, January 14 stays booked. We’re looking for another pro.',
+    }),
+  /** To Dana, once the deadline passed: the visit left her list, so opening it answers 404. */
+  noAnswer: (): Notification =>
+    notification({
+      id: 'n4',
+      code: 'no_answer',
+      title: 'No answer from Morgan in time',
+      body: 'Thursday, January 14’s visit left your list, and the day is free again.',
+    }),
+  /** To Morgan, once Kai took the visit. */
+  proAssigned: (): Notification =>
+    notification({
+      id: 'n5',
+      code: 'pro_assigned',
+      title: 'Kai took your visit',
+      body: 'Thursday, January 14 stays the same.',
+    }),
+};

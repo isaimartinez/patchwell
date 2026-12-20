@@ -41,8 +41,9 @@ return [
         'pro_move' => (bool) env('PATCHWELL_PRO_MOVE', true),
         // Proposals past their deadline expire and halfway ones get a reminder (#18): the command
         // every minute and the check before each request. It acts for nobody in particular, so it
-        // has no Pennant flag. Off until the app has the new notices: turned on by #18 PR C.
-        'proposal_expiry' => (bool) env('PATCHWELL_PROPOSAL_EXPIRY', false),
+        // has no Pennant flag. On since the app has the new notices (#18 PR C). phpunit.xml pins it
+        // off; tests turn it on where they need it.
+        'proposal_expiry' => (bool) env('PATCHWELL_PROPOSAL_EXPIRY', true),
     ],
 
     // Requests per minute (section 11). Reads and changes are per user, login per email and IP.
