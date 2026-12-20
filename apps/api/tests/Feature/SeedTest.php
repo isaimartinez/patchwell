@@ -1,6 +1,7 @@
 <?php
 
 use App\Features\SchedulingAssistant;
+use App\Models\AnalyticsEvent;
 use App\Models\ProDay;
 use App\Models\RescheduleProposal;
 use App\Models\User;
@@ -29,8 +30,10 @@ it('seeds two customers and two pros for each brand', function () {
         ['name' => 'Sasha', 'email' => 'sasha@quillmoor.test', 'role' => 'customer', 'brand' => 'quillmoor'],
     ]);
 
+    // The second pro has only the past visit they took after a proposal expired (the history, #18).
     $spares = User::query()->whereIn('email', ['kai@patchwell.test', 'jules@quillmoor.test'])->pluck('id');
-    expect(Visit::query()->whereIn('pro_id', $spares)->count())->toBe(0);
+    expect(Visit::query()->whereIn('pro_id', $spares)->get()->map(fn (Visit $visit) => [$visit->status->value, $visit->scheduled_date->toDateString()])->all())
+        ->toBe([['completed', '2026-12-03'], ['completed', '2026-12-03']]);
 });
 
 // The app's sign-in buttons come from each brand folder's demoPeople. Every one of them must be a
@@ -53,9 +56,11 @@ it('seeds every sample person each app brand folder offers at sign-in', function
 it('pairs every seeded visit, proposal and held day within one brand', function () {
     $visits = Visit::query()->with(['customer', 'pro'])->get();
 
-    expect($visits)->toHaveCount(20)
-        ->and($visits->every(fn (Visit $visit) => $visit->customer->brand === $visit->brand && $visit->pro?->brand === $visit->brand))->toBeTrue()
-        ->and($visits->countBy('brand')->sortKeys()->all())->toBe(['patchwell' => 10, 'quillmoor' => 10]);
+    // A visit whose customer asked for another pro, and that nobody took, has no pro (the history).
+    expect($visits)->toHaveCount(38)
+        ->and($visits->every(fn (Visit $visit) => $visit->customer->brand === $visit->brand && ($visit->pro_id === null || $visit->pro?->brand === $visit->brand)))->toBeTrue()
+        ->and($visits->whereNull('pro_id')->count())->toBe(2)
+        ->and($visits->countBy('brand')->sortKeys()->all())->toBe(['patchwell' => 19, 'quillmoor' => 19]);
 
     $proposals = RescheduleProposal::query()->with(['visit', 'options.proDay'])->get();
     expect($proposals->every(fn (RescheduleProposal $proposal) => $proposal->pro_id === $proposal->visit->pro_id
@@ -122,7 +127,8 @@ it('seeds one open proposal from Dana, made by the propose Action, with its two 
     expect(ProDay::query()->where('pro_id', $dana->id)->where('booked', '>', 0)->orderBy('date')->pluck('booked', 'date')->mapWithKeys(fn ($booked, $date) => [substr($date, 0, 10) => $booked])->all())
         ->toBe(['2026-12-18' => 1, '2026-12-22' => 1, '2026-12-23' => 1, '2026-12-24' => 1, '2026-12-25' => 1, '2026-12-26' => 3, '2026-12-27' => 1]);
 
-    expect(DB::table('analytics_events')->where('name', 'Reschedule Proposed')->orderBy('brand')->pluck('brand')->all())
+    // Made today; the history's proposals are backdated.
+    expect(DB::table('analytics_events')->where('name', 'Reschedule Proposed')->where('occurred_at', now())->orderBy('brand')->pluck('brand')->all())
         ->toBe(['patchwell', 'quillmoor']);
 });
 
@@ -181,11 +187,80 @@ it('fills the pro\'s day in nine days with three visits of the second customer',
             && $visit->status->value === 'scheduled'
             && $visit->property->customer_id === $second->id
             && $visit->property->timezone === 'America/Mexico_City'))->toBeTrue()
-        // The second customer has only these visits so far.
-        ->and(Visit::query()->where('customer_id', $second->id)->count())->toBe(3);
+        // The second customer's other visits are all past: the metric's history.
+        ->and(Visit::query()->where('customer_id', $second->id)->where('status', 'scheduled')->count())->toBe(3);
 })->with([
     'Patchwell' => ['riley@patchwell.test', 'dana@patchwell.test'],
     'Quillmoor' => ['sasha@quillmoor.test', 'avery@quillmoor.test'],
+]);
+
+// #18 in each brand: the second customer's past visits and their backdated events, for the
+// metric and the guardrail (tests/Race/HandshakeMetricTest.php runs them on PostgreSQL).
+it('seeds the metric\'s history for the second customer', function (string $customer, string $brand, string $pro, string $spare) {
+    $second = User::query()->where('email', $customer)->sole();
+    [$worker, $other] = [User::query()->where('name', $pro)->sole(), User::query()->where('name', $spare)->sole()];
+    $past = Visit::query()->with('pro')->where('customer_id', $second->id)->where('status', '!=', 'scheduled')->orderBy('original_date')->get();
+    $events = AnalyticsEvent::query()->whereIn('properties->visit_id', $past->modelKeys())->orderBy('occurred_at')->orderBy('id')->get();
+
+    expect($past->map(fn (Visit $visit) => [
+        $visit->original_date->toDateString(),
+        $visit->scheduled_date->toDateString(),
+        $visit->status->value,
+        $visit->pro?->name,
+        $events->where('properties.visit_id', $visit->id)->pluck('name')->values()->all(),
+    ])->all())->toBe([
+        ['2026-11-17', '2026-11-17', 'completed', $pro, ['Reschedule Proposed', 'Reschedule Withdrawn', 'Visit Completed']],
+        ['2026-11-19', '2026-11-28', 'completed', $pro, ['Reschedule Proposed', 'Reschedule Accepted', 'Visit Moved', 'Visit Completed']],
+        ['2026-11-22', '2026-11-29', 'completed', $pro, ['Reschedule Proposed', 'Reschedule Accepted', 'Visit Moved', 'Visit Completed']],
+        ['2026-11-27', '2026-11-28', 'completed', $pro, ['Visit Moved', 'Visit Completed']],
+        ['2026-11-28', '2026-11-30', 'completed', $pro, ['Visit Moved', 'Reschedule Proposed', 'Reschedule Accepted', 'Visit Moved', 'Visit Completed']],
+        ['2026-12-03', '2026-12-03', 'completed', $spare, ['Reschedule Proposed', 'Reschedule Expired', 'Visit Assigned', 'Visit Completed']],
+        ['2026-12-05', '2026-12-05', 'cancelled', null, ['Reschedule Proposed', 'Reschedule Declined']],
+        ['2026-12-10', '2026-12-11', 'cancelled', $pro, ['Visit Moved']],
+        ['2026-12-14', '2026-12-15', 'completed', $pro, ['Visit Moved', 'Visit Completed']],
+    ]);
+
+    // Each event as section 12 of the design lists it, in the past, with the brand of the visit,
+    // by whoever acted: nobody for an expiry.
+    $properties = [
+        'Reschedule Proposed' => ['visit_id', 'original_date', 'reason', 'options_count', 'hours_to_visit'],
+        'Reschedule Accepted' => ['visit_id', 'new_date', 'minutes_to_answer', 'via'],
+        'Reschedule Declined' => ['visit_id', 'minutes_open'],
+        'Reschedule Expired' => ['visit_id', 'minutes_open'],
+        'Reschedule Withdrawn' => ['visit_id', 'minutes_open'],
+        'Visit Moved' => ['visit_id', 'original_date', 'from', 'to', 'initiated_by', 'inside_window', 'reason', 'via'],
+        'Visit Assigned' => ['visit_id', 'original_date'],
+        'Visit Completed' => ['visit_id', 'original_date', 'completed_date'],
+    ];
+    $actor = fn (AnalyticsEvent $event) => match (true) {
+        $event->name === 'Reschedule Expired' => null,
+        $event->name === 'Visit Assigned' => $other->id,
+        $event->name === 'Visit Completed' => $past->find($event->properties['visit_id'])?->pro_id, // who did it
+        in_array($event->name, ['Reschedule Proposed', 'Reschedule Withdrawn'], true)
+            || ($event->name === 'Visit Moved' && $event->properties['initiated_by'] === 'pro') => $worker->id,
+        default => $second->id,
+    };
+    expect($events)->toHaveCount(27)
+        ->and($events->every(fn ($event) => array_keys($event->properties) === $properties[$event->name]
+            && $event->brand === $brand
+            && $event->user_id === $actor($event)
+            && $event->occurred_at->isPast()))->toBeTrue()
+        // The pro moves inside the window; every date the customer picked was outside it.
+        ->and($events->where('name', 'Visit Moved')->every(fn ($event) => $event->properties['inside_window'] === ($event->properties['initiated_by'] === 'pro')))->toBeTrue()
+        ->and($events->firstWhere('name', 'Reschedule Expired')?->properties['minutes_open'])->toBe(1440);
+
+    // In the app, each past visit reads as completed or cancelled, with nothing left to do, to the
+    // customer and to the pro who took one.
+    foreach ([$second, $other] as $person) {
+        Sanctum::actingAs($person);
+        $listed = collect($this->getJson('/api/v1/visits')->assertOk()->json('data'))->whereIn('id', $past->modelKeys());
+        expect($listed)->toHaveCount($person->is($second) ? 9 : 1)
+            ->and($listed->every(fn (array $visit) => in_array($visit['notice']['code'], ['completed', 'cancelled'], true)
+                && $visit['allowed_actions'] === [] && $visit['blocked_actions'] === []))->toBeTrue();
+    }
+})->with([
+    'Patchwell' => ['riley@patchwell.test', 'patchwell', 'Dana', 'Kai'],
+    'Quillmoor' => ['sasha@quillmoor.test', 'quillmoor', 'Avery', 'Jules'],
 ]);
 
 it('seeds every booked counter to match its visits and held offers', function () {

@@ -8,6 +8,7 @@ use App\Enums\RescheduleReason;
 use App\Enums\Role;
 use App\Enums\VisitStatus;
 use App\Features\SchedulingAssistant;
+use App\Models\AnalyticsEvent;
 use App\Models\ProDay;
 use App\Models\Property;
 use App\Models\ProposalOption;
@@ -26,8 +27,9 @@ use Laravel\Pennant\Feature;
  * and Sasha (a second customer). Each first customer has visits with their brand's first pro in rows
  * 1, 2, 5, 11, 12 and 13 of docs/system-design.md, section 4. Dates are
  * counted from today in the property's zone, so the rows hold whatever day the demo runs. The
- * second pro has no visits. The second customer's three visits fill the first pro's day in nine
- * days (#18). A visit only ever pairs people of one brand.
+ * second pro has no upcoming visits. The second customer's three visits fill the first pro's day
+ * in nine days, and their past visits are the history the reschedule handshake's metric reads
+ * (#18). A visit only ever pairs people of one brand.
  * Morgan has the scheduling assistant, which still needs its switch, PATCHWELL_SCHEDULING_ASSISTANT,
  * turned on.
  */
@@ -116,6 +118,113 @@ class DemoSeeder extends Seeder
         );
 
         $this->usedBothProposals($usedUp, $pro);
+        $this->history($secondHome, $second, $pro, $spare, $today);
+    }
+
+    /**
+     * The metric's history (#18, design section 2): the second customer's past visits, each with
+     * the events it wrote, backdated. Written with the models, since the Actions stamp "now" and
+     * these belong to the past. Only the visits and their events: the seed publishes no past days,
+     * so their proposals and held days are not rebuilt, and no pro day counts them, since each
+     * ends completed or cancelled. A visit whose customer asked for another pro that nobody found
+     * ends cancelled, so no past visit still looks for a pro. `docs/metrics/reschedule-handshake.sql`
+     * reads these events, and tests/Race/HandshakeMetricTest.php checks its numbers.
+     *
+     * Each step is [what, day, hour, day]: the day and hour it happened, and the day it moved to, or
+     * the first of the two days offered. Days count from today; hours are in the property's zone.
+     */
+    private function history(Property $home, User $customer, User $pro, User $spare, CarbonImmutable $today): void
+    {
+        foreach ([
+            [-20, 3, [['moved', -22, 9, -19]], VisitStatus::Completed],                     // a move inside the window, in time
+            [-7, 2, [['moved', -9, 9, -6]], VisitStatus::Cancelled],                        // a move, then cancelled
+            [-25, 1, [['proposed', -27, 9, -18], ['accepted', -27, 12, -18]], VisitStatus::Completed], // accepted, on day 7
+            [-14, 1, [['proposed', -17, 10, -13], ['expired', -16, 10, 0], ['assigned', -16, 13, 0]], VisitStatus::Completed],
+            [-12, 1, [['proposed', -14, 9, -10], ['declined', -14, 11, 0]], VisitStatus::Cancelled], // never taken
+            [-30, 1, [['proposed', -32, 9, -29], ['withdrawn', -32, 10, 0]], VisitStatus::Completed], // the pro kept the date
+            [-19, 2, [['moved', -23, 9, -18], ['proposed', -21, 15, -17], ['accepted', -21, 16, -17]], VisitStatus::Completed],
+            [-28, 1, [['proposed', -30, 9, -19], ['accepted', -30, 14, -19]], VisitStatus::Completed], // accepted, on day 9: late
+            [-3, 2, [['moved', -5, 9, -2]], VisitStatus::Completed],                        // too recent for the metric
+        ] as [$day, $windowDays, $steps, $status]) {
+            $original = $today->addDays($day);
+            $visit = Visit::query()->create([
+                'customer_id' => $customer->id, 'pro_id' => $pro->id, 'brand' => $customer->brand,
+                'property_id' => $home->id, 'status' => VisitStatus::Scheduled, 'service' => 'Lawn mowing',
+                'original_date' => $original->toDateString(), 'scheduled_date' => $original->toDateString(),
+                'window_start' => $original->toDateString(), 'window_end' => $original->addDays($windowDays - 1)->toDateString(),
+            ]);
+            [$date, $holder, $offeredAt, $tried, $lastMove] = [$original, $pro, $today, null, null];
+            $base = ['visit_id' => $visit->id, 'original_date' => $original->toDateString()];
+            $event = fn (string $name, ?User $by, CarbonImmutable $at, array $properties) => $this->event($visit, $name, $by, $at, $properties);
+
+            foreach ($steps as [$step, $on, $hour, $to]) {
+                $at = $today->addDays($on)->setTime($hour, 0)->utc();
+                $target = $today->addDays($to);
+                $minutes = (int) $offeredAt->diffInMinutes($at);
+                if (in_array($step, ['moved', 'proposed'], true)) {
+                    $tried ??= $at;
+                }
+
+                if ($step === 'moved' || $step === 'accepted') {
+                    // As dates: the visit's are midnight in UTC, and these midnight in the property's zone.
+                    $inside = $target->toDateString() >= $visit->window_start->toDateString()
+                        && $target->toDateString() <= $visit->window_end->toDateString();
+                    [$by, $reason] = $step === 'moved' ? ['pro', 'weather'] : ['customer', 'equipment'];
+                    if ($step === 'accepted') {
+                        $event('Reschedule Accepted', $customer, $at, [
+                            'visit_id' => $visit->id, 'new_date' => $target->toDateString(), 'minutes_to_answer' => $minutes, 'via' => 'buttons',
+                        ]);
+                    }
+                    $event('Visit Moved', $by === 'pro' ? $pro : $customer, $at, $base + [
+                        'from' => $date->toDateString(), 'to' => $target->toDateString(), 'initiated_by' => $by,
+                        'inside_window' => $inside, 'reason' => $reason, 'via' => 'buttons',
+                    ]);
+                    $lastMove = [
+                        'from' => $date->toDateString(), 'to' => $target->toDateString(), 'by' => $by, 'reason' => $reason, 'note' => null,
+                        'inside_window' => $inside, 'picked_offer' => $by === 'customer', 'at' => $at->toIso8601ZuluString(),
+                    ];
+                    $date = $target;
+                } elseif ($step === 'proposed') {
+                    $offeredAt = $at;
+                    $startsAt = CarbonImmutable::parse($date->toDateString().' '.config()->string('patchwell.day_starts_at'), self::ZONE);
+                    $event('Reschedule Proposed', $pro, $at, $base + [
+                        'reason' => 'equipment', 'options_count' => 2, 'hours_to_visit' => (int) $at->diffInHours($startsAt),
+                    ]);
+                } elseif ($step === 'assigned') {
+                    $holder = $spare;
+                    $event('Visit Assigned', $spare, $at, $base);
+                } else { // Declined by the customer, expired by nobody, or withdrawn by the pro.
+                    $holder = $step === 'withdrawn' ? $pro : null;
+                    $by = ['declined' => $customer, 'expired' => null, 'withdrawn' => $pro][$step];
+                    $event('Reschedule '.ucfirst($step), $by, $at, ['visit_id' => $visit->id, 'minutes_open' => $minutes]);
+                }
+            }
+
+            $doneAt = $date->setTime(14, 0)->utc();
+            if ($status === VisitStatus::Completed && $holder !== null) {
+                $event('Visit Completed', $holder, $doneAt, $base + ['completed_date' => $date->toDateString()]);
+            }
+            Visit::query()->whereKey($visit->id)->update([
+                'status' => $status, 'pro_id' => $holder?->id, 'scheduled_date' => $date->toDateString(),
+                // Picking an offered day makes it the whole window, as accepting does.
+                ...(($lastMove['picked_offer'] ?? false) ? ['window_start' => $date->toDateString(), 'window_end' => $date->toDateString()] : []),
+                'last_move' => $lastMove === null ? null : json_encode($lastMove),
+                'pro_tried_at' => $tried, 'completed_at' => $status === VisitStatus::Completed ? $doneAt : null,
+            ]);
+        }
+    }
+
+    /**
+     * A backdated event of the visit, in the visit's brand, by whoever acted: nobody for an expiry.
+     *
+     * @param  array<string, mixed>  $properties
+     */
+    private function event(Visit $visit, string $name, ?User $user, CarbonImmutable $at, array $properties): void
+    {
+        AnalyticsEvent::query()->create([
+            'name' => $name, 'user_id' => $user?->id, 'brand' => $visit->brand,
+            'properties' => $properties, 'occurred_at' => $at,
+        ]);
     }
 
     /**
