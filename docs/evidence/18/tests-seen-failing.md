@@ -42,3 +42,35 @@ Each test was run before the code it covers existed, or with the code broken on 
 | AssignProTest: refuses while the expiry switch is off, and writes nothing | `vendor/bin/pest tests/Feature/Visits/AssignProTest.php`, before the command checked the switch | `Expected status code 1 but received 0.` |
 | AssignProTest: drops the released pro's last move, so neither side reads it as the new pro's | the same run, before the update cleared `last_move` | `Failed asserting that an array is null.` |
 | CheckBookedTest: counts only scheduled visits, a cancelled or completed one on the day took no place (2 cases) | `vendor/bin/pest tests/Feature/CheckBookedTest.php --filter="counts only scheduled"`, with `where('visits.status', …)` taken out of the command on purpose, then restored and compared with `cmp` | `Expected status code 0 but received 1.` (both cases). With the filter, both pass |
+
+## PR C, the app
+
+Commands run from `apps/mobile`. Some tests passed on their first run, because the app already drew `looking_for_pro` and any stored notice; each of those was seen failing with the code or the test data broken on purpose, then restored, or by the typecheck before the types knew the new codes.
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| visit-screen: row 8, the status, the kept date, the API's sentence and that there is nothing to do (reduced motion off and on) | `npx jest src/__tests__/visit-screen-test.tsx`, with `looking_for_pro` taken out of the sentence notices in `visit-row.tsx` on purpose, then restored | `Unable to find an element with text: Looking for a pro` |
+| visit-screen: row 10, the new pro and the API's sentence, with the window and the date kept (reduced motion off and on) | `npx jest src/__tests__/visit-screen-test.tsx`, before the code | `TypeError: Cannot read properties of undefined (reading 'color')` at `Tag`: no tone for `pro_assigned` |
+| visit-screen: row 8 arriving from a check replaces the open dates, with no haptic, and stops checking (reduced motion off and on) | the same command with the same break; and with a temporary `hapticPicked()` in the customer's details | `Unable to find an element with text: You don’t have to do anything. The new pro’s name will show up here.`; with the haptic, `expect(jest.fn()).not.toHaveBeenCalled()` on `selectionAsync` |
+| visit-screen: row 10 for the new pro is row 1, with no notice and no one else's dates | the same command, with the customer's notice given to Kai's test data on purpose, then restored | `expect(received).toBeNull() Received: <Text …>Kai took your visit. The date is the same.</Text>` |
+| visit-list: the customer's reminder above the visit that waits for an answer | `npm run typecheck`, before the types | `fake-api.ts(534,7): error TS2322: Type '"answer_reminder"' is not assignable to type …` |
+| visit-list: row 8, the customer told time ran out, over a row that looks for a pro | `npm run typecheck`, before the types | `Type '"time_ran_out"' is not assignable …` |
+| visit-list: row 10, the customer's row tagged with its status and the new pro, under the notice | `npx jest src/__tests__/visit-list-test.tsx`, before the code; and `npm run typecheck` | `TypeError: Cannot read properties of undefined (reading 'color')`; `Type '"pro_assigned"' is not assignable …` (visit notice and stored notice) |
+| visit-list: row 8 for the pro, the no-answer notice at the top and the visit no longer listed | `npm run typecheck`, before the types | `Type '"no_answer"' is not assignable …` |
+| visit-list: row 8 for the pro, the visit leaves the list and its notice shows on the way back from it | `npx jest src/__tests__/visit-list-test.tsx`, before the code | `Unable to find an element with role: heading, name: No answer from Morgan in time` |
+
+## PR C, the API and the metric
+
+Commands run from `apps/api`. The PostgreSQL runs use `DB_CONNECTION=pgsql … PATCHWELL_REQUIRE_RACE_TESTS=1` on a local PostgreSQL 15.12.
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| HandshakeMetricTest (4 tests): the metric's halves and total, the guardrail, the 7-day cut, and the period | `vendor/bin/pest tests/Race/HandshakeMetricTest.php` on PostgreSQL, before the SQL file | `file_get_contents(…/docs/metrics/reschedule-handshake.sql): Failed to open stream: No such file or directory` |
+| HandshakeMetricTest, with the SQL but no history | the same command | all 4: `Failed asserting that two arrays are identical` (empty metric rows; the guardrail gave one unresolved proposal) |
+| HandshakeMetricTest, the seeder's first version | the same command | 3 of 4: `moves_inside_window` gave 1 instead of 3. A real bug: the seeder compared a date in the property's zone with the visit's UTC dates, so a move to the window's last day was marked outside it. Fixed by comparing date strings |
+| HandshakeMetricTest, the 7-day boundary | the same command, with the SQL's `<=` changed to `<` on purpose, then restored | 2 of 4 failed |
+| SeedTest: two customers and two pros per brand, with the spare pros' past visit | `vendor/bin/pest tests/Feature/SeedTest.php`, before the history | `Failed asserting that two arrays are identical` |
+| SeedTest: every seeded visit, proposal and held day within one brand | the same command | `Failed asserting that actual size 20 matches expected size 38` |
+| SeedTest: the metric's history for the second customer (Patchwell and Quillmoor) | the same command | `Failed asserting that two arrays are identical`; its `inside_window` assertion also with the zone bug put back on purpose: `Failed asserting that false is true` |
+
+Not seen failing on its own: the `GET /visits` assertion inside the history test (past visits read as completed or cancelled with no actions), added after the seeder already passed. The test it belongs to was seen failing.
