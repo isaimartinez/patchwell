@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\ExpireLateProposal;
+use App\Http\Middleware\Idempotency;
 use App\Http\Middleware\UseViewerAddress;
 use App\Http\Problem;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,6 +28,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Behind CloudFront, the visitor's address is in a header (docs/deploy.md).
         $middleware->prepend(UseViewerAddress::class);
+
+        // Laravel sorts route middleware by this list, whatever order a route names them in. A late
+        // proposal is expired after the route bindings and before the policy, so the policy sees
+        // the fresh visit, and before Idempotency, so its transaction cannot roll the expiry back
+        // (#18, design section 6).
+        $middleware->prependToPriorityList(Authorize::class, ExpireLateProposal::class);
+        $middleware->appendToPriorityList(Authorize::class, Idempotency::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

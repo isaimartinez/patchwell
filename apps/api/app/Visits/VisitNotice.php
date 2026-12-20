@@ -45,6 +45,11 @@ final class VisitNotice
                 NoticeCode::LookingForPro,
                 "You asked for another pro. {$day} stays booked while we look for one.",
             ],
+            // Row 8 (#18): nobody answered in time. Only the customer can still read the visit.
+            $visit->status === VisitStatus::NeedsPro && $visit->proposal?->status === ProposalStatus::Expired => [
+                NoticeCode::LookingForPro,
+                "Time to answer ran out, so we’re looking for another pro. {$day} stays booked.",
+            ],
             default => [null, null],
         };
 

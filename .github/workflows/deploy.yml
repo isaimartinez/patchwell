@@ -63,7 +63,7 @@ jobs:
         run: |
           scripts/deploy-smoke.sh http://127.0.0.1:8080 morgan@patchwell.test patchwell
           scripts/deploy-smoke.sh http://127.0.0.1:8080 rowan@quillmoor.test quillmoor
-      - name: The scheduler role knows the nightly reset
+      - name: The scheduler role knows the nightly reset and the proposal deadlines
         run: |
           docker run --rm --network host \
             -e APP_KEY=0123456789abcdefghijklmnopqrstuv \
@@ -72,6 +72,7 @@ jobs:
             -e PATCHWELL_DEMO_RESET=true \
             patchwell-api php artisan schedule:list | tee schedule.txt
           grep -q 'patchwell:demo-reset' schedule.txt
+          grep -q 'patchwell:proposal-deadlines' schedule.txt
       - name: Debug mode is off
         run: |
           body=$(curl -sS http://127.0.0.1:8080/api/v1/nothing-here)

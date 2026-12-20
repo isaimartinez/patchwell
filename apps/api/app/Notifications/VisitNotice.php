@@ -82,6 +82,37 @@ final class VisitNotice extends Notification implements ShouldQueue
         );
     }
 
+    /**
+     * To the customer, once, halfway to the deadline: the dates still wait for an answer (#18).
+     *
+     * @param  list<CarbonImmutable>  $offered  in date order
+     * @param  CarbonImmutable  $deadline  in the property's zone
+     */
+    public static function answerReminder(Visit $visit, User $pro, array $offered, CarbonImmutable $deadline): self
+    {
+        $days = array_map(fn (CarbonImmutable $day) => DateLabels::day($day), $offered);
+        $last = array_pop($days);
+        $dates = $days === [] ? (string) $last : implode(', ', $days)." or {$last}";
+
+        return new self(
+            NotificationCode::AnswerReminder,
+            "{$pro->firstName()} is waiting for your answer",
+            "Pick {$dates} by ".DateLabels::day($deadline).', '.DateLabels::time($deadline).'.',
+            $visit->id,
+        );
+    }
+
+    /** To the customer: the deadline passed with no answer, so the pro left and the date stays (row 8). */
+    public static function timeRanOut(Visit $visit, CarbonImmutable $kept): self
+    {
+        return new self(
+            NotificationCode::TimeRanOut,
+            'Time to answer ran out',
+            DateLabels::day($kept).' stays booked. We’re looking for another pro.',
+            $visit->id,
+        );
+    }
+
     /** To the pro: the customer picked one of the offered dates (row 6). */
     public static function customerPicked(Visit $visit, User $customer, CarbonImmutable $picked, CarbonImmutable $missed): self
     {
@@ -99,6 +130,17 @@ final class VisitNotice extends Notification implements ShouldQueue
         return new self(
             NotificationCode::CustomerDeclined,
             "{$customer->firstName()} chose another pro",
+            DateLabels::day($day).'’s visit left your list, and the day is free again.',
+            $visit->id,
+        );
+    }
+
+    /** To the released pro, who can no longer read the visit: the customer did not answer in time (row 8). */
+    public static function noAnswer(Visit $visit, User $customer, CarbonImmutable $day): self
+    {
+        return new self(
+            NotificationCode::NoAnswer,
+            "No answer from {$customer->firstName()} in time",
             DateLabels::day($day).'’s visit left your list, and the day is free again.',
             $visit->id,
         );

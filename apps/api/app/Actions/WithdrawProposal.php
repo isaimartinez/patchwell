@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * The pro can make the date after all (row 9). In one transaction: the proposal closes if it is
  * still pending and in time, the visit keeps its date and its pro, its version goes up, the held
- * days are released, and the customer is told after the commit. A late proposal waits for #18's
- * expiry, so the pro cannot keep a visit the customer has already lost. Rows are taken in the
+ * days are released, and the customer is told after the commit. A late proposal waits for its
+ * expiry (#18), so the pro cannot keep a visit the customer has already lost. Rows are taken in the
  * order accept and decline take them (the proposal, the visit, then the days in id order), and
  * it is tried again on a deadlock up to `transaction_attempts` times, as DeclineProposal is.
  * `pro-move` is the policy's, so it is not checked here.
