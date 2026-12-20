@@ -322,3 +322,14 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
   - The lead session again copied a file with `cp`, to the scratchpad, as a backup before breaking a guard on purpose.
 - **How it was caught:** the `last_move` by two of the three reviewers, the switch by the architecture reviewer, the filter by the correctness reviewer. The `cp` by the lead session, writing this entry.
 - **What changed:** the assignment clears `last_move` and the command refuses while the switch is off, each with a test seen failing first. The filter has a test seen failing with it taken out. Lesson: when a change hides one field from a new viewer, list every field of the response that names who acted.
+
+## 2026-12-20: #18 PR C, a fix for one side only, and a message that would go stale
+
+- **What went wrong:**
+  - The app asked for the list and the notices again when a visit answered 404, which is the pro's side of an expiry. The customer, who reaches row 8 through a check or a 409 while the visit is open, went back to a list that still said "Waiting for you", with no "Time to answer ran out" notice.
+  - On the customer's side, row 8 arriving from a check swapped the status tag with no fade. The pro's side already faded it, and `identity.md` asks for it.
+  - The `assign-pro` refusal from PR B said "the app does not show row 10 yet", which this PR makes false.
+  - No test held the switch's new default of on: every test pins it in `phpunit.xml`.
+  - The browser evidence came from fresh page loads, which could not show either app problem.
+- **How it was caught:** the refresh by two of the three reviewers, the fade by the architecture reviewer, the message by two, the default by the correctness reviewer.
+- **What changed:** the visit screen asks for the list and the notices whenever the visit's status or notice changes on screen, and the customer's tag fades like the pro's. The message names the switch. A test reads the config with the variable unset. Each fix has a test seen failing first. Lesson: when a fix is written for one side of a two-sided event, walk the other side's way to the same state before calling it done.

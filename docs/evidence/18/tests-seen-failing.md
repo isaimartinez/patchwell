@@ -74,3 +74,13 @@ Commands run from `apps/api`. The PostgreSQL runs use `DB_CONNECTION=pgsql … P
 | SeedTest: the metric's history for the second customer (Patchwell and Quillmoor) | the same command | `Failed asserting that two arrays are identical`; its `inside_window` assertion also with the zone bug put back on purpose: `Failed asserting that false is true` |
 
 Not seen failing on its own: the `GET /visits` assertion inside the history test (past visits read as completed or cancelled with no actions), added after the seeder already passed. The test it belongs to was seen failing.
+
+## PR C, review fixes
+
+| Test | Command | Failure seen |
+| --- | --- | --- |
+| visit-list: row 8 for the customer on the way back from the visit, after a check brought row 8, the list has the notice and the new status | `npx jest src/__tests__/visit-list-test.tsx -t "on the way back from the visit"` (from `apps/mobile`), before the code | `Unable to find an element with role: heading, name: Time to answer ran out` |
+| visit-list: the same, after a late answer got 409 with row 8 | the same command | `Unable to find an element with role: heading, name: Time to answer ran out` |
+| visit-screen: the customer's tag is still on open, and its new label starts a fade when the check brings row 8 (reduced motion off and on) | `npx jest src/__tests__/visit-screen-test.tsx -t "starts a fade"`, before the code; then with row 8's tag set to `fade={false}` on purpose, confirmed in `git diff`, then restored | `Unable to find an element with testID: visit-tag`; then `- opacity: 0; + opacity: 1;`. The fade's timing is not checked through the router; `motion-test.tsx` times the same `VisitTag` path |
+| ProposalDeadlinesTest: the switch is on by default when the environment sets no value | `vendor/bin/pest tests/Feature/Proposals/ProposalDeadlinesTest.php --filter="on by default"` (from `apps/api`), with the default in `config/patchwell.php` set to `false` on purpose, confirmed in `git diff`, then restored | `Failed asserting that false is true.` |
+| AssignProTest: refuses while the expiry switch is off, with the switch as the reason | `vendor/bin/pest tests/Feature/Visits/AssignProTest.php --filter="refuses while the expiry switch is off"`, before the message changed | `Output "The proposal expiry switch is off (PATCHWELL_PROPOSAL_EXPIRY), so no pro is assigned: row 10 and its notice are off with it." was not printed.` |
