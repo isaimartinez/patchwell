@@ -222,9 +222,14 @@ const notices = (data: Notification[]) => ({
   status: 200,
   body: { data, meta: { next_cursor: null } },
 });
-/** Every text on screen, in the order it is drawn. */
+/**
+ * Every text on screen, in the order it is drawn. Spaces are normalized as the testing library's
+ * own text matchers do, so a no-break space in a date (#62) reads as a space.
+ */
 const drawn = () =>
-  screen.getAllByText(/./).map((node) => [node.props.children as unknown].flat().join(''));
+  screen
+    .getAllByText(/./)
+    .map((node) => [node.props.children as unknown].flat().join('').replace(/\s+/g, ' '));
 
 const movedTitle = 'Dana moved your visit to Friday, January 15';
 const movedBody = 'It’s still inside your window. Bad weather.';

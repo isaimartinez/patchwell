@@ -86,8 +86,8 @@ export function tileOf(iso: string) {
 }
 
 /**
- * The API's date label for a large heading: the day number keeps to its month with a no-break
- * space, so "Tuesday, December 22" wraps after the weekday and never strands the "22".
+ * The API's date label, for a heading or a narrow line: the day number keeps to its month with a
+ * no-break space, so "Tuesday, December 22" wraps after the weekday and never strands the "22".
  */
 export function headingDate(label: string) {
   return label.replace(/ (\d+)$/, '\u00A0$1');
@@ -124,7 +124,7 @@ export function VisitRow({
       <DateTile iso={visit.scheduled_date.date} />
       <View style={styles.text}>
         <Text style={styles.service}>{visit.service}</Text>
-        <Text style={styles.who}>{visit.scheduled_date.label}</Text>
+        <Text style={styles.who}>{headingDate(visit.scheduled_date.label)}</Text>
         <Text style={styles.who}>{otherPerson(visit, role)}</Text>
         <VisitTag visit={visit} />
       </View>
