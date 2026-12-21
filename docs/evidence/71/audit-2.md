@@ -44,7 +44,7 @@ A mock with sample data, built on the current identity: [`docs/design/web-direct
 | E | Assistant: reply in the customer's last language, plain text, the customer's window, and the drafts in its context | Findings 5 to 9. Each becomes an eval case first | M | Medium: the model's input changes, so both the old and the new evals must pass | Yes |
 | F | Keep the person signed in after a refresh, and add tab titles and an icon | Findings 3 and 4 | S | Low | No |
 
-Suggested order: D, A, B, C, then E, then F. Each is its own pull request, so work can stop after any of them. A, B, C, E and F are not approved yet.
+Suggested order: D, A, B, C, then E, then F. Each is its own pull request, so work can stop after any of them. The owner chose this direction on 2026-12-21; the plan is `docs/plans/71-plan-web.md`.
 
 ## Not verified
 
@@ -52,3 +52,38 @@ Suggested order: D, A, B, C, then E, then F. Each is its own pull request, so wo
 - A needs the two apps in frames on one page. CloudFront's managed security headers policy is documented to allow frames from the same site. This was not tried on the live demo.
 - An open visit is checked again every 15 seconds, and only while a proposal waits. A needs a shorter check on that page, or the two sides will lag.
 - The pro's screens at 1440 px got a look at the list only in this pass. Quillmoor, iOS and Android were not walked again.
+
+## Acceptance criteria
+
+The owner chose this direction on 2026-12-21. Criteria 1 to 8 are in [`audit.md`](audit.md).
+
+PR 4, both sides, live:
+
+9. On web, `/both` shows the pro's app and the customer's app side by side, each signed in as its own person from the brand's `demoPeople`, with no tap. The person picker links to it from 1024 px up. On a narrower window, and on iOS and Android, it goes to the picker.
+10. When either side changes a visit, the other side shows it within one second with no refresh. This works between two apps open in the same browser, and the page says so.
+11. A pro's offer and the customer's pick can be done from start to end on that page, on both brands.
+
+PR 5, the desktop layout:
+
+12. On web from 1024 px up, the visits stay on the left and the open visit is on the right. The list is grouped as "Needs your answer" (customer only), "Coming up" and "Earlier", from what the API sends, and the open visit is marked. With no visit open, the first one is opened.
+13. Under 1024 px, and on iOS and Android, every screen looks and works as before.
+14. Every screen that opens from a visit (new date, offer days, assistant) opens on the right with the list still there. Loading, empty, error and offline still show.
+
+PR 6, the large date and the strip of days:
+
+15. From 1024 px up, a visit opens with its date set very large on the brand's `primary`, with its status and the API's sentence. After a move, the old date is joined to the new one by the stitch, with the timings of criterion 6.
+16. From 1024 px up, the days to pick are a strip in date order: booked, open, picked and taken days each say so in a word, and days the API does not list are drawn closed. The customer's window is marked when it has more than one day. It is one radio group, or toggles for the pro's offer, and works with the keyboard.
+
+PR 7, the assistant:
+
+17. It answers in the language of the customer's last message, in plain text with no Markdown.
+18. It knows the draft waiting now, the last one turned down, and why a visit cannot move, and never says the opposite of the card.
+19. It calls the window the customer's, never the pro's, and uses "they" for the pro.
+20. The 20 conversations still meet the bar of design section 10 on a real run, and new ones for 17 to 19 pass, each seen failing on today's instructions first.
+
+PR 8, the browser basics:
+
+21. On web, a refresh keeps the person signed in for that tab, and signing out clears it. A frame of `/both` never shares its session with the other.
+22. Each screen has its own tab title, and each brand has its own tab icon.
+
+For all: criterion 8 (values from `src/theme` and the brand folders, both brands at 375 and 1440 px, reduced motion, `scripts/gate.sh` green).

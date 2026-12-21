@@ -1,6 +1,6 @@
 # Plan for #71: The demo's next level, the three changes for tonight
 
-Status: waiting for approval
+Status: approved by the owner on 2026-12-21 (PRs 1 to 3)
 
 ## Summary
 Three small mobile-only pull requests from the audit in #71, each able to ship alone, in this order: the list's tray asks about a visit that can move (change 1), the glass blurs again on web (change 2), and the confirmed moment is drawn as `screens.html` approved it (change 3). No API change, no new package, no flag. Everything else in the ranked list waits until after the call.
