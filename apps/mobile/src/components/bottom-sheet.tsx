@@ -8,6 +8,7 @@ import { duration, easing, reducedFade } from '@/theme/motion';
 import { useReducedMotion } from '@/theme/reduced-motion';
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { paneColumn } from '@/theme/use-wide';
 
 /**
  * A sheet that asks before anything is sent. It covers the screen it was opened from. While a
@@ -93,7 +94,7 @@ export function BottomSheet({
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   veil: { ...StyleSheet.absoluteFill },
-  sheet: { borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
+  sheet: { ...paneColumn, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
   content: { gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.xl },
 });
 

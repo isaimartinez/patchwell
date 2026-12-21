@@ -49,10 +49,12 @@ export function Enter({
     if (!still) progress.set(withTiming(1, reduced ? reducedFade : timing[kind]));
   }, [progress, reduced, kind, still]);
 
-  const animated = useAnimatedStyle(() => ({
-    opacity: progress.get(),
-    transform: [{ translateY: (1 - progress.get()) * offset }],
-  }));
+  // Arrived, it leaves no transform, not even one that moves nothing: in Chrome, a transform on a
+  // parent stops `backdrop-filter` from blurring what is behind the glass inside it (#71).
+  const animated = useAnimatedStyle(() => {
+    const left = (1 - progress.get()) * offset;
+    return { opacity: progress.get(), transform: left === 0 ? [] : [{ translateY: left }] };
+  });
 
   return (
     <Animated.View

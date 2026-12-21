@@ -181,6 +181,16 @@ it('refuses a font file that is not in the folder, and a missing license', () =>
   ]);
 });
 
+it('needs an icon for the browser tab, a .png in the folder (#71)', () => {
+  const { icon, ...without } = sample();
+  expect(check(without)).toEqual([expect.stringMatching(/^icon must be/)]);
+  for (const other of ['icon.svg', 'fonts/icon.png', '../icon.png', '', 5])
+    expect(check({ ...sample(), icon: other })).toEqual([expect.stringMatching(/^icon must be/)]);
+  expect(validateBrand('sample', sample(), (path) => path !== icon)).toEqual([
+    `icon "${icon}" does not exist`,
+  ]);
+});
+
 it.each(['Not A Brand', '9lawn', 'lawn-', 'la--wn', 'a'.repeat(41)])(
   'refuses the folder name "%s", which the generator, the app ids or the API would not accept',
   (id) => {

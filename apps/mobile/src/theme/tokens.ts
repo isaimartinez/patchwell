@@ -62,6 +62,22 @@ function washOf(palette: Palette, strength: number) {
 
 export const washes = { light: washOf(light, 1), dark: washOf(dark, 0.6) } as const;
 
+/** How strong the two lights are: from the top right, and from the bottom left. */
+export const heroLights = { far: 0.3, near: 0.4 } as const;
+
+/**
+ * The panel a visit opens with on a wide web window (#71): two soft lights over `primary`, from the
+ * brand's own palette, dim enough that `onPrimary` text reads on all of it.
+ */
+function heroOf(palette: Palette) {
+  return [
+    `radial-gradient(90% 140% at 100% 0%, ${rgba(palette.stitchOnPrimary, heroLights.far)}, transparent 62%)`,
+    `radial-gradient(60% 90% at 0% 110%, ${rgba(palette.focus, heroLights.near)}, transparent 70%)`,
+  ].join(', ');
+}
+
+export const heroes = { light: heroOf(light), dark: heroOf(dark) } as const;
+
 /**
  * The fade under the floating top bar, so content does not collide with the back capsule. Web only;
  * natively the bar sits on a solid `background`.
@@ -73,9 +89,10 @@ export const fades = {
 
 /**
  * On a wide web window the app is one centered column this wide: the widest phone in use, so every
- * screen keeps the shape it was designed in. Narrower windows and native use their full width.
+ * screen keeps the shape it was designed in. Narrower windows and native use their full width. From
+ * `wide` up there is room for two of them (#71). There a visit keeps to `pane`, and the page to `page`.
  */
-export const layout = { column: 440 } as const;
+export const layout = { column: 440, wide: 1024, pane: 880, roomy: 1280, page: 1440 } as const;
 
 /** Font family names, as the brand's files are loaded in the root layout. */
 export const fonts = {
@@ -95,6 +112,11 @@ export const type = {
   dateHero: { fontFamily: fonts.bold, fontSize: 76, lineHeight: 72, letterSpacing: -3.8 },
   /** The day number in a visit row's date tile (screens.html, `.vis .num`): 30 / 32, -0.04em. */
   dateTile: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 32, letterSpacing: -1.2 },
+  /** A day in the strip on a wide web window (#71): one that can be picked, and one that cannot. */
+  dateStrip: { fontFamily: fonts.bold, fontSize: 38, lineHeight: 40, letterSpacing: -1.7 },
+  dateStripQuiet: { fontFamily: fonts.regular, fontSize: 38, lineHeight: 40, letterSpacing: -1.7 },
+  /** The date of the open visit on a wide web window (#71). Under `roomy` it is `dateHero`. */
+  dateGiant: { fontFamily: fonts.bold, fontSize: 190, lineHeight: 164, letterSpacing: -12.3 },
   /** The letter in a mark: the assistant's, or a person's initials (#64). */
   mark: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 18 },
   body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26 },
@@ -125,9 +147,13 @@ export const radius = {
   newDate: 28, // the new date after a visit moved
   picked: 32, // a picked date chip
   sheet: 32, // the top corners of a sheet
+  phone: 44, // a side of /both
 } as const;
 
 export const border = { hairline: 1, control: 1.5, strong: 2 } as const;
+
+/** The running stitch between two dates (identity.md, Motion): dashes, gaps, thickness and its end dots. */
+export const stitch = { dash: 8, gap: 6, thick: 3, dot: 8 } as const;
 
 /**
  * `mark` is the small brand patch beside the assistant's messages and on its buttons, `avatar` a
@@ -139,10 +165,16 @@ export const size = {
   control: 56,
   dateChip: 132,
   dateTile: 72,
+  /** A day in the strip on a wide web window (#71). */
+  dayCell: 112,
   mark: 32,
   avatar: 44,
   icon: 20,
   iconSmall: 16,
+  /** The list beside the open visit, on a wide web window (#71). */
+  side: 392,
+  /** A side of /both (#71): the frame at its largest, its edge, and the story between the two. */
+  phone: { width: 408, height: 860, edge: 9, story: 248 },
 } as const;
 
 /**

@@ -171,8 +171,8 @@ it('moves the visit with one key, then joins both dates with the stitch and a ha
 
   expect(await screen.findByText(done)).toBeOnTheScreen();
   expect(screen.getByLabelText(stitch)).toBeOnTheScreen();
-  expect(screen.getByText('Thursday, January 14')).toBeOnTheScreen();
-  expect(screen.getByText('Saturday, January 16')).toBeOnTheScreen();
+  expect(within(screen.getByTestId('stitch-old')).getByText('14')).toBeOnTheScreen();
+  expect(within(screen.getByTestId('stitch-new')).getByText('16')).toBeOnTheScreen();
   expect(screen.getByText('Confirmed')).toBeOnTheScreen();
   expect(screen.queryByText('Waiting for you')).toBeNull();
   const [post] = posts(calls);

@@ -10,7 +10,7 @@ import { Button } from '@/components/action-button';
 import { DayBlocks } from '@/components/blocks';
 import { Enter } from '@/components/enter';
 import { OfflineBanner } from '@/components/offline-banner';
-import { ProposalOptions } from '@/components/proposal-options';
+import { DayStrip } from '@/components/day-strip';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { hapticPicked } from '@/haptics';
@@ -18,6 +18,7 @@ import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useReducedMotion } from '@/theme/reduced-motion';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { paneColumn } from '@/theme/use-wide';
 import { markJustMoved } from '@/visits/just-moved';
 import { noAnswer, stillStands, takenSentence, useChange } from '@/visits/use-change';
 
@@ -180,7 +181,9 @@ export default function MoveScreen() {
           {`These are the days ${pro} has open. ${now.scheduled_date.label} stays booked until you move it.`}
         </Text>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
-        <ProposalOptions
+        <DayStrip
+          booked={now.scheduled_date}
+          window={{ ...now.window, name: 'Your window' }}
           label="Open days"
           options={options.data}
           picked={pickedOption?.id ?? null}
@@ -256,7 +259,7 @@ export default function MoveScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
+  scroll: { ...paneColumn, gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   column: { gap: space.lg },
   title: { ...type.title },
   body: { ...type.body },

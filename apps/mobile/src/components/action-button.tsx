@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   link: { justifyContent: 'space-between', paddingHorizontal: 0, borderRadius: 0 },
   disabled: { backgroundColor: colors.disabled, borderColor: colors.disabled, boxShadow: 'none' },
   linkDisabled: {},
-  label: { ...type.button, color: colors.primary },
+  label: { ...type.button, color: colors.primary, textAlign: 'center' },
   mainLabel: { color: colors.onPrimary },
   disabledLabel: { color: colors.textMuted },
   reason: { ...type.small, color: colors.textMuted },

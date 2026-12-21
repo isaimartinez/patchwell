@@ -172,6 +172,22 @@ Solid cards are separated by tone and a soft shadow, not by an outline. By day t
 
 Natively, shadows map to `shadowColor` `#2B2A66` by day and `#000000` by night, with opacity 0.25 to 0.6 on iOS, and to elevation 2 to 6 on Android.
 
+## Wide web
+
+On a web window of 1024 px or more (#71). Phones, narrow windows and native never see it.
+
+| Piece | Rule |
+|---|---|
+| Layout | The visits on the left, 392 wide, over the wash. The open one on the right, in a column of 880 at most. The page stops at 1440 |
+| The open row | Its date tile takes `primary`. No outline: that is for a proposed date |
+| The panel | A visit opens with a panel in `primary`, radius 32, with two soft lights from the brand's palette: `stitchOnPrimary` at 30% from the top right and `focus` at 40% from the bottom left. All its text is `onPrimary`, and a test holds it at 4.5 to 1 where each light is strongest |
+| The date | The day in `dateGiant`, 190/164, from 1280 px. Under that it is `dateHero`. The heading beside it says the full date, so the number is hidden from screen readers |
+| The stitch | On the panel its line is `stitchOnPrimary` and the new date is `onPrimary` with `primary` text. Same timings, same reduced motion |
+| The strip | Days in weeks of seven, from the booked date or the first option, whichever comes first. Each day that means something says so in a word: Booked, Open, Picked, Taken, Offered. A day the API did not list has a thin number, no word and no reason: the app does not know why |
+| The month | "Dec" over the first day drawn and over the first of each month |
+| The keys | Space picks the day in focus. The arrows pick the next or the one before, past the days that are off |
+| The window | A line in `stitchOnPrimary` under the customer's days, with its label from the API below. Only when it is longer than a day |
+
 ## Motion
 
 Motion shows what changed. It starts from a tap or from new data, never blocks input, and never plays on a loop.

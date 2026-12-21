@@ -22,7 +22,12 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'light',
   ios: { bundleIdentifier: appId(id) },
   android: { package: appId(id), predictiveBackGestureEnabled: false },
-  web: { bundler: 'metro', output: 'single', name: brand.name },
+  web: {
+    bundler: 'metro',
+    output: 'single',
+    name: brand.name,
+    favicon: `./brands/${id}/${brand.icon}`,
+  },
   plugins: [
     'expo-router',
     ['expo-splash-screen', { backgroundColor: brand.colors.light.background }],

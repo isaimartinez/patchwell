@@ -11,11 +11,11 @@ npm run typecheck
 npm run build:web  # static build in dist/
 ```
 
-The app calls the API at `EXPO_PUBLIC_API_URL`, `http://localhost:8000/api/v1` by default. The token is kept in memory only.
+The app calls the API at `EXPO_PUBLIC_API_URL`, `http://localhost:8000/api/v1` by default. The token is kept in memory. On web the tab keeps it too, in `sessionStorage`, so a refresh does not sign the person out; a frame, such as a side of `/both`, keeps it in memory only.
 
 ## Brands
 
-The code holds no brand (#14). Each brand is a folder in `brands/<id>/`: `brand.json` (name, wordmark, every color role by day and by night, font families, the brand strings and the sample people to sign in as), its font files and their license. `EXPO_PUBLIC_BRAND` picks one when the app is built; without it, the build uses the folder whose `brand.json` says `"default": true`. Sign-in sends the brand, and the API only finds people of that brand.
+The code holds no brand (#14). Each brand is a folder in `brands/<id>/`: `brand.json` (name, wordmark, every color role by day and by night, font families, the brand strings and the sample people to sign in as), its font files and their license, and `icon.png` for the browser tab. `EXPO_PUBLIC_BRAND` picks one when the app is built; without it, the build uses the folder whose `brand.json` says `"default": true`. Sign-in sends the brand, and the API only finds people of that brand.
 
 ```bash
 EXPO_PUBLIC_BRAND=patchwell npm run web

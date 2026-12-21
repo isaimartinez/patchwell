@@ -19,7 +19,7 @@ import { Button } from '@/components/action-button';
 import { DayBlocks } from '@/components/blocks';
 import { Enter } from '@/components/enter';
 import { OfflineBanner } from '@/components/offline-banner';
-import { ProposalOptions } from '@/components/proposal-options';
+import { DayStrip } from '@/components/day-strip';
 import { ReasonOptions } from '@/components/reason-options';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
@@ -28,6 +28,7 @@ import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { reschedule } from '@/theme/requests';
 import { border, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { paneColumn } from '@/theme/use-wide';
 import { markJustMoved } from '@/visits/just-moved';
 import { noAnswer, stillStandsForPro, takenSentence, useChange } from '@/visits/use-change';
 
@@ -300,6 +301,7 @@ export default function RescheduleScreen() {
     );
   } else if (now && options.data) {
     const windowLabel = `Inside ${name}’s window`;
+    const customerWindow = { ...now.window, name: `${name}’s window` };
     body = (
       <Enter kind="fade" style={styles.column}>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
@@ -309,8 +311,12 @@ export default function RescheduleScreen() {
             <Text style={[styles.small, muted]}>
               {`${name} already agreed to these days, so it moves right away.`}
             </Text>
-            <ProposalOptions
+            <DayStrip
               label={windowLabel}
+              booked={now.scheduled_date}
+              // The strip below marks it when there is one.
+              window={outside.length === 0 ? customerWindow : undefined}
+              elsewhere={{ options: outside, word: 'Below' }}
               options={inside}
               picked={offering ? null : (first?.id ?? null)}
               taken={taken}
@@ -323,9 +329,12 @@ export default function RescheduleScreen() {
           <View style={styles.section}>
             <Text style={[styles.label, text]}>Other days</Text>
             <Text style={[styles.small, muted]}>{options.data.offer.hint}</Text>
-            <ProposalOptions
+            <DayStrip
               multiple
               label="Other days"
+              booked={now.scheduled_date}
+              window={customerWindow}
+              elsewhere={{ options: inside, word: 'Above' }}
               options={outside}
               picked={outsidePicked}
               full={outsidePicked.length >= offerMax}
@@ -389,22 +398,24 @@ export default function RescheduleScreen() {
           },
         ]}
       >
-        {said ? <Note tone="bad">{said}</Note> : null}
-        {missing ? null : (
-          <Enter kind="status" key={offering ? 'offer' : 'move'}>
-            <Text style={[styles.small, text]}>
-              {offering
-                ? `Nothing moves yet. ${now.scheduled_date.label} is still yours until ${name} answers.`
-                : `This moves right away. ${name} will see your reason.`}
-            </Text>
-          </Enter>
-        )}
-        <Button
-          label={action}
-          variant="main"
-          disabled={missing !== null || busy || !online || reloading}
-          onPress={onSend}
-        />
+        <View style={styles.barColumn}>
+          {said ? <Note tone="bad">{said}</Note> : null}
+          {missing ? null : (
+            <Enter kind="status" key={offering ? 'offer' : 'move'}>
+              <Text style={[styles.small, text]}>
+                {offering
+                  ? `Nothing moves yet. ${now.scheduled_date.label} is still yours until ${name} answers.`
+                  : `This moves right away. ${name} will see your reason.`}
+              </Text>
+            </Enter>
+          )}
+          <Button
+            label={action}
+            variant="main"
+            disabled={missing !== null || busy || !online || reloading}
+            onPress={onSend}
+          />
+        </View>
       </View>
     );
   } else if (waitsForSignal(options, online) || waitsForSignal(visit, online)) {
@@ -481,7 +492,7 @@ function FieldError({ children }: { children: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
+  scroll: { ...paneColumn, gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   column: { gap: space.xl },
   section: { gap: space.sm },
   title: { ...type.title },
@@ -497,10 +508,9 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   bar: {
-    gap: space.sm,
-    paddingHorizontal: space.xl,
     paddingTop: space.md,
     paddingBottom: space.lg,
     borderTopWidth: border.hairline,
   },
+  barColumn: { ...paneColumn, gap: space.sm, paddingHorizontal: space.xl },
 });

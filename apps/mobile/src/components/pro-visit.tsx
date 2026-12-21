@@ -1,15 +1,15 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentProps, Fragment, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { LastMove, Proposal, Visit, VisitActionName } from '@/api/types';
 import { Button } from '@/components/action-button';
-import { MovedStitch } from '@/components/moved-stitch';
-import { ProposalOptions } from '@/components/proposal-options';
+import { DayStrip } from '@/components/day-strip';
 import { Note } from '@/components/screen-state';
-import { headingDate, noticeSentence, tagOf, VisitTag } from '@/components/visit-row';
+import { noticeSentence, tagOf } from '@/components/visit-row';
 import { VisitFacts } from '@/components/visit-facts';
+import { VisitHead } from '@/components/visit-head';
 import { queryClient } from '@/query';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -117,14 +117,11 @@ export function ProVisit({
     const label = offer.withdraw_label ?? `I can make ${visit.scheduled_date.label} after all`;
     return (
       <>
-        <VisitTag visit={visit} fade={tagChanged} />
-        <Text style={[styles.title, text]} role="heading">
-          {offer.title}
-        </Text>
+        <VisitHead visit={visit} fadeTag={tagChanged} tagFirst title={offer.title} />
         {notes}
         <View style={styles.dates}>
           <Text style={[styles.label, text]}>You offered</Text>
-          <ProposalOptions options={offer.options} picked={null} disabled />
+          <DayStrip booked={visit.scheduled_date} options={offer.options} picked={null} disabled />
         </View>
         <Text style={[styles.small, { color: colors.textMuted }]}>
           {`${offer.expires_label} ${offer.no_answer_label}`}
@@ -146,65 +143,37 @@ export function ProVisit({
     );
   }
 
-  let head;
+  let head: Omit<ComponentProps<typeof VisitHead>, 'visit' | 'fadeTag'>;
   if (sentence) {
-    head = (
-      <>
-        <VisitTag visit={visit} fade={tagChanged} />
-        <Text style={[styles.date, text]} role="heading">
-          {headingDate(visit.scheduled_date.label)}
-        </Text>
-        <Text style={[styles.body, text]}>{sentence}</Text>
-      </>
-    );
+    head = { tagFirst: true, body: [sentence] };
   } else if (last?.by === 'pro') {
     // Row 3: the pro's own move. Right after it, the stitch plays and says it is done, once.
-    head = (
-      <>
-        <MovedStitch key={last.at} from={last.from} to={last.to} play={justMoved} />
-        <Text style={[styles.title, text]} role="heading">
-          {justMoved
-            ? `Done. You moved it to ${visit.scheduled_date.label}.`
-            : `You moved it to ${last.to.label}`}
-        </Text>
-        {justMoved && (
-          <Text style={[styles.body, text]}>{`${customer?.first_name ?? ''} was told why.`}</Text>
-        )}
-        <VisitTag visit={visit} fade={tagChanged} />
-      </>
-    );
+    head = {
+      move: { ...last, play: justMoved },
+      title: justMoved
+        ? `Done. You moved it to ${visit.scheduled_date.label}.`
+        : `You moved it to ${last.to.label}`,
+      body: justMoved ? [`${customer?.first_name ?? ''} was told why.`] : [],
+    };
   } else if (last?.by === 'customer') {
     // Row 6 when the API says the customer picked one of the pro's dates, row 4 for any move of
     // their own, even with the accepted offer still the latest. Drawn still: the pro did not move it.
     const verb = last.picked_offer ? 'picked' : 'moved it to';
-    head = (
-      <>
-        <MovedStitch from={last.from} to={last.to} play={false} />
-        <Text style={[styles.title, text]} role="heading">
-          {`${customer?.first_name ?? ''} ${verb} ${last.to.label}`}
-        </Text>
-        <Text style={[styles.body, text]}>{`${last.from.label} is off your list.`}</Text>
-        <VisitTag visit={visit} fade={tagChanged} />
-      </>
-    );
+    head = {
+      move: { ...last, play: false },
+      title: `${customer?.first_name ?? ''} ${verb} ${last.to.label}`,
+      body: [`${last.from.label} is off your list.`],
+    };
   } else {
     // With nothing else to say, an offer that no longer waits says what it was, in the API's words:
     // one past its deadline reads "You offered other days for …".
-    head = (
-      <>
-        <Text style={[styles.date, text]} role="heading">
-          {headingDate(visit.scheduled_date.label)}
-        </Text>
-        {visit.proposal ? <Text style={[styles.body, text]}>{visit.proposal.title}</Text> : null}
-        <VisitTag visit={visit} fade={tagChanged} />
-      </>
-    );
+    head = { body: visit.proposal ? [visit.proposal.title] : [] };
   }
 
   return (
     <>
       {notes}
-      {head}
+      <VisitHead visit={visit} fadeTag={tagChanged} {...head} />
       {facts}
       <CantMake visit={visit} online={online} moving={moving} />
     </>
@@ -251,28 +220,24 @@ export function MovedByProHead({
   move: LastMove;
   fadeTag?: boolean;
 }) {
-  const { colors } = useTheme();
-  const text = { color: colors.text };
   return (
-    <>
-      <MovedStitch from={move.from} to={move.to} play={false} />
-      <Text style={[styles.title, text]} role="heading">
-        {`${visit.pro?.first_name ?? ''} moved it to ${move.to.label}`}
-      </Text>
-      <Text style={[styles.body, text]}>
-        {move.inside_window ? `${move.to.label} is still inside your window. ` : null}
-        {move.reason ? <Text style={styles.strong}>{`${move.reason.label}.`}</Text> : null}
-        {move.note ? ` “${move.note}”` : null}
-      </Text>
-      <VisitTag visit={visit} fade={fadeTag} />
-    </>
+    <VisitHead
+      visit={visit}
+      fadeTag={fadeTag}
+      move={{ ...move, play: false }}
+      title={`${visit.pro?.first_name ?? ''} moved it to ${move.to.label}`}
+      body={[
+        <Fragment key="why">
+          {move.inside_window ? `${move.to.label} is still inside your window. ` : null}
+          {move.reason ? <Text style={styles.strong}>{`${move.reason.label}.`}</Text> : null}
+          {move.note ? ` “${move.note}”` : null}
+        </Fragment>,
+      ]}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  date: { ...type.display },
-  title: { ...type.title },
-  body: { ...type.body },
   strong: { ...type.bodyStrong },
   label: { ...type.label },
   small: { ...type.small },

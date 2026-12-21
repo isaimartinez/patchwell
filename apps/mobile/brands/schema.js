@@ -157,6 +157,7 @@ function validateBrand(id, config, fileExists) {
     'wordmark',
     'fonts',
     'fontLicense',
+    'icon',
     'colors',
     'strings',
     'demoPeople',
@@ -215,6 +216,12 @@ function validateBrand(id, config, fileExists) {
     );
   } else if (fileExists && !fileExists(config.fontLicense)) {
     fail('fontLicense', `"${config.fontLicense}" does not exist`);
+  }
+
+  if (typeof config.icon !== 'string' || !/^[A-Za-z0-9_-]+\.png$/.test(config.icon)) {
+    fail('icon', 'must be a square .png file in the brand’s folder, like "icon.png"');
+  } else if (fileExists && !fileExists(config.icon)) {
+    fail('icon', `"${config.icon}" does not exist`);
   }
 
   const wordmark = config.wordmark;

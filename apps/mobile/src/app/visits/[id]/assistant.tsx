@@ -29,6 +29,7 @@ import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useReducedMotion } from '@/theme/reduced-motion';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { paneColumn } from '@/theme/use-wide';
 import { noAnswer, stillStands, useChange } from '@/visits/use-change';
 
 /** One thing in the chat, in the order it happened. */
@@ -540,9 +541,9 @@ export default function AssistantScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
+  scroll: { ...paneColumn, gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   column: { gap: space.lg },
-  footer: { paddingHorizontal: space.lg, paddingBottom: space.md },
+  footer: { ...paneColumn, paddingHorizontal: space.lg, paddingBottom: space.md },
   title: { ...type.title },
   small: { ...type.small },
 });

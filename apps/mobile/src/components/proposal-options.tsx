@@ -11,10 +11,15 @@ import Animated, {
 import type { ProposalOption } from '@/api/types';
 import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-card';
+import { radioKeys } from '@/components/radio-keys';
 import { duration, easing, pickCheckFrom, reducedFade, spring } from '@/theme/motion';
 import { useReducedMotion } from '@/theme/reduced-motion';
 import { border, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+
+/** One id picked, or one of several. */
+export const isPicked = (picked: string | readonly string[] | null, id: string) =>
+  typeof picked === 'string' ? id === picked : (picked?.includes(id) ?? false);
 
 /** Two chips to a row, as the screens draw them. */
 const perRow = 2;
@@ -52,25 +57,24 @@ export function ProposalOptions({
     if (index % perRow === 0) rows.push([]);
     rows[rows.length - 1]?.push(option);
   });
-  const isPicked = (id: string) =>
-    typeof picked === 'string' ? id === picked : (picked?.includes(id) ?? false);
 
   return (
     <View
       style={styles.rows}
       role={onPick ? (multiple ? 'group' : 'radiogroup') : undefined}
       aria-label={onPick ? label : undefined}
+      {...(onPick && !multiple ? radioKeys() : {})}
     >
       {rows.map((row) => (
         <View key={row[0]?.id} style={styles.row}>
           {row.map((option) => (
             <View key={option.id} style={styles.cell}>
               {onPick ? (
-                <Chip
+                <DateChip
                   option={option}
-                  picked={isPicked(option.id)}
+                  picked={isPicked(picked, option.id)}
                   taken={taken.includes(option.id)}
-                  disabled={disabled || (full && !isPicked(option.id))}
+                  disabled={disabled || (full && !isPicked(picked, option.id))}
                   toggle={multiple}
                   onPress={() => onPick(option.id)}
                 />
@@ -101,12 +105,14 @@ function StillChip({ option }: { option: ProposalOption }) {
   );
 }
 
-function Chip({
+/** A day that can be picked. In a `strip` it is smaller, centered, and says "Open" (#71). */
+export function DateChip({
   option,
   picked,
   taken,
   disabled: off,
   toggle,
+  strip = false,
   onPress,
 }: {
   option: ProposalOption;
@@ -115,6 +121,7 @@ function Chip({
   disabled: boolean;
   /** One of several days that can be picked: a toggle, not a radio. */
   toggle: boolean;
+  strip?: boolean;
   onPress: () => void;
 }) {
   const disabled = off || taken;
@@ -162,6 +169,7 @@ function Chip({
       onPress={onPress}
       style={() => [
         styles.chip,
+        strip && styles.strip,
         greyed
           ? { backgroundColor: colors.disabled, borderColor: colors.disabled }
           : { backgroundColor: colors.surface, borderColor: colors.border },
@@ -173,7 +181,9 @@ function Chip({
         style={[styles.fill, { backgroundColor: colors.primary }, fillStyle]}
       />
       <Animated.Text style={[styles.weekday, mutedText]}>{option.parts.weekday}</Animated.Text>
-      <Animated.Text style={[styles.day, strongText]}>{option.parts.day}</Animated.Text>
+      <Animated.Text style={[strip ? styles.stripDay : styles.day, strongText]}>
+        {option.parts.day}
+      </Animated.Text>
       {taken ? (
         <Enter kind="status" testID={`taken-${option.id}`}>
           <Animated.Text style={[styles.small, mutedText]}>Taken</Animated.Text>
@@ -181,7 +191,9 @@ function Chip({
       ) : picked ? (
         <PickedMark textStyle={mutedText} />
       ) : (
-        <Animated.Text style={[styles.small, mutedText]}>{option.parts.month}</Animated.Text>
+        <Animated.Text style={[styles.small, mutedText]}>
+          {strip ? 'Open' : option.parts.month}
+        </Animated.Text>
       )}
     </PressableScale>
   );
@@ -220,9 +232,18 @@ const styles = StyleSheet.create({
     borderWidth: border.control,
     overflow: 'hidden',
   },
+  strip: {
+    minHeight: size.dayCell,
+    paddingHorizontal: 0,
+    paddingTop: 0,
+    paddingBottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   fill: { ...StyleSheet.absoluteFill },
   weekday: { ...type.monoLabel },
   day: { ...type.dateNumber },
+  stripDay: { ...type.dateStrip },
   small: { ...type.small },
   mark: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
 });

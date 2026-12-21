@@ -1,5 +1,8 @@
+import patchwell from '../../brands/patchwell/brand.json';
+import quillmoor from '../../brands/quillmoor/brand.json';
+
 import { brand } from '@/brand';
-import { fonts, glass, palettes, type } from '@/theme/tokens';
+import { fonts, glass, heroLights, palettes, type } from '@/theme/tokens';
 import { themeFor } from '@/theme/use-theme';
 
 // #14: the theme keeps its token names and takes every color and font from the build's brand.
@@ -80,4 +83,33 @@ it("the chat's still blocks take their widths from the theme", () => {
   const source = readFileSync(join(__dirname, '..', 'components/blocks.tsx'), 'utf8');
   const chatBlocks = source.slice(source.indexOf('export function ChatBlocks'));
   expect(chatBlocks.slice(0, chatBlocks.indexOf('\n}\n')).match(/['"]\d+%['"]/g)).toBeNull();
+});
+
+// The panel of a wide window (#71) lights `primary` with two brand colors. Where a light is at its
+// strongest, the text on it still reads: 4.5 to 1, for every brand by day and by night.
+describe.each([
+  ['patchwell', patchwell],
+  ['quillmoor', quillmoor],
+] as const)('text on the panel, %s', (_, config) => {
+  const parts = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const mix = (top: string, under: string, alpha: number) =>
+    parts(top).map((part, index) => part * alpha + (parts(under)[index] ?? 0) * (1 - alpha));
+  const light = (rgb: number[]) => {
+    const [r = 0, g = 0, b = 0] = rgb.map((part) => {
+      const c = part / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: number[], b: number[]) => {
+    const [high = 0, low = 0] = [light(a), light(b)].sort((x, y) => y - x);
+    return (high + 0.05) / (low + 0.05);
+  };
+
+  it.each(['light', 'dark'] as const)('reads at both lights, %s', (scheme) => {
+    const { primary, onPrimary, stitchOnPrimary, focus } = config.colors[scheme];
+    const text = parts(onPrimary);
+    expect(contrast(text, mix(stitchOnPrimary, primary, heroLights.far))).toBeGreaterThan(4.5);
+    expect(contrast(text, mix(focus, primary, heroLights.near))).toBeGreaterThan(4.5);
+  });
 });
