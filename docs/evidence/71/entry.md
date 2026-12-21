@@ -39,6 +39,7 @@ The sizes other than 2327 were set in the desktop app's browser, which is also C
 - The screen painted its own background, so the page's wash did not show behind the people. Every test passed. There is a test for it now.
 - The day numbers sat to the right of the middle of their tiles, because the space between letters is negative.
 - At 1440 x 789, a common laptop window, the page scrolled 21 px.
+- A review by a separate agent found that the line would stop short of the new date on a window about 3,800 px wide, and that `identity.md` allowed the stitch only after a real move. The dashes now follow the window's width, checked at 3840, and `identity.md` names the entry as the one exception.
 
 ## Seen failing
 

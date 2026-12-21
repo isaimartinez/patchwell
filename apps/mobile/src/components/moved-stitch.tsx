@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, type TextStyle, View } from 'react-native';
+import { StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -16,9 +16,7 @@ import { border, radius, size, space, stitch, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 /** More dashes than the widest gap between the dates can show. What does not fit is clipped. */
-const dashes = Array.from({ length: 40 }, (_, index) => index);
-/** The same for the entry's panel, which has no widest size (#71): 2,240 px. */
-const manyDashes = Array.from({ length: 160 }, (_, index) => index);
+const enough = 40;
 
 /**
  * The running stitch: a small old date joined to a large new one, and nothing else. With `play`, right after the
@@ -62,6 +60,11 @@ export function MovedStitch({
     );
   }, [play, reduced, thread, fill, shown]);
 
+  // The entry's panel has no widest size, so there the dashes could cross the whole window (#71).
+  const { width } = useWindowDimensions();
+  const count = days ? Math.ceil(width / (stitch.dash + stitch.gap)) : enough;
+  const dashes = Array.from({ length: count }, (_, index) => index);
+
   const { colors } = useTheme();
   const line = onPanel ? colors.stitchOnPrimary : colors.primary;
   const filled = onPanel ? colors.onPrimary : colors.primary;
@@ -101,7 +104,7 @@ export function MovedStitch({
         <View testID="stitch-dot" style={[styles.dot, ink]} />
         <View style={styles.track}>
           <Animated.View testID="stitch-thread" style={[styles.thread, threadStyle]}>
-            {(days ? manyDashes : dashes).map((index) => (
+            {dashes.map((index) => (
               <View key={index} testID="stitch-dash" style={[styles.dash, ink]} />
             ))}
           </Animated.View>

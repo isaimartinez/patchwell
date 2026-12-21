@@ -9,7 +9,7 @@ This file covers the identity only. The product screens are in [`screens.html`](
 A calm, cool page under a faint blue-violet wash. The date that matters is set big, in deep ink.
 
 - **A floating glass layer.** Only controls and navigation float: the back capsule, the links group and the message composer. They are frosted, and content scrolls beneath them. Content itself is solid. Never put glass in the content layer.
-- **One signature: the running stitch.** It joins the old date to the new one, and only after the visit moved. It also edges the name patch. Never use it as a border, a divider or decoration. A draft from the assistant shows "to" between the dates, with no stitch.
+- **One signature: the running stitch.** It joins the old date to the new one, and only after the visit moved. It also edges the name patch. Never use it as a border, a divider or decoration. One exception, approved on 2026-12-21 (#71): the entry of a wide web window draws it once between two sample dates, to say what the product does before anyone signs in. A draft from the assistant shows "to" between the dates, with no stitch.
 - **Calm by default.** One brand color, ink indigo. Everything else is a cool neutral, or is a status.
 - **Built for outdoors.** High contrast in both themes, large type, large targets.
 
@@ -248,7 +248,7 @@ The boards are plain HTML. identity.html samples the `motion.ts` springs into a 
 | Loading | Still placeholder blocks in `divider`, radius 8, no pulse. Content fades in over `quick` | Same, with `reducedFade` |
 | Glass layers | They stay in place while content scrolls beneath. Their blur never animates | Same |
 
-- **The stitch plays only after the API returns the moved visit.** It is the visual form of "a success message needs proof".
+- **The stitch plays only after the API returns the moved visit.** It is the visual form of "a success message needs proof". The entry's sample dates (Wide web) are the one exception: they are no one's visit.
 - **The stitch:** 8 px dashes with 6 px gaps, 3 px thick, in `primary`, held between two solid 8 px dots, one at each end.
 - **Haptics** (iOS and Android): selection when picking a date, success with the stitch, error when a change fails.
 
