@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 
 import type { User, Visit } from '@/api/types';
 import { getSession, setSession } from '@/session';
@@ -22,6 +23,7 @@ import {
   withAssistant,
 } from '@/testing/fake-api';
 import { poll } from '@/theme/requests';
+import { border } from '@/theme/tokens';
 import { brand } from '@/brand';
 
 let mockReducedMotion = false;
@@ -121,13 +123,33 @@ it('floats the links as one pane of glass, and keeps the change button out of it
   );
 
   const links = within(await screen.findByTestId('links-group'));
+  // Since #64 the assistant is a button of its own, out of the links.
   expect(links.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual([
-    'Write to the assistant',
     'Ask for a person',
   ]);
   expect(links.queryByRole('button', { name: 'Change the date' })).toBeNull();
   // The way back is the glass capsule.
   expect(screen.getByTestId('back-capsule')).toHaveAccessibleName('Visits');
+});
+
+it('makes "Write to the assistant" a button with the brand’s mark, out of the links (#64)', async () => {
+  await openVisit(
+    morgan,
+    ok(visit({ allowed_actions: ['change_date', 'message_assistant', 'request_person'] })),
+  );
+
+  const button = await screen.findByRole('button', { name: 'Write to the assistant' });
+  expect(
+    within(button).getByTestId('assistant-mark', { includeHiddenElements: true }),
+  ).toBeTruthy();
+  expect(
+    within(screen.getByTestId('links-group')).queryByRole('button', {
+      name: 'Write to the assistant',
+    }),
+  ).toBeNull();
+  // A secondary button: a surface with the control edge, not a link.
+  const look = StyleSheet.flatten(within(button).getByTestId('press-scale').props.style);
+  expect(look.borderWidth).toBe(border.control);
 });
 
 it('keeps "Ask for a person" as the main button, out of the links, when nobody came (#62)', async () => {

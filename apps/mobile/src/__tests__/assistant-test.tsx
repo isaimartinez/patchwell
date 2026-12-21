@@ -142,6 +142,51 @@ it('starts an empty chat with one question, says what it can do, and offers an e
   expect(sendButton()).toBeEnabled();
 });
 
+it('offers two suggestions under the greeting, and a tap writes one in without sending it (#64)', async () => {
+  const { calls } = await openChat();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Another day' }));
+
+  expect(input()).toHaveProp('value', 'Move it to another day');
+  expect(screen.getByRole('button', { name: 'The weekend' })).toBeOnTheScreen();
+  expect(posts(calls)).toEqual([]);
+});
+
+it('takes a suggestion from the list into the composer, and sends nothing (#64)', async () => {
+  const api = serve({});
+  await renderRouter('./src/app', {
+    initialUrl: '/visits/v1/assistant?ask=The%20weekend%20works%20better',
+  });
+  await screen.findByText(/^About your visit on/);
+
+  expect(input()).toHaveProp('value', 'The weekend works better');
+  expect(posts(api.calls)).toEqual([]);
+});
+
+it('draws the brand’s mark beside each of the assistant’s messages, and none beside the customer’s (#64)', async () => {
+  await openChat({
+    chat: ok(
+      conversation({
+        messages: [
+          chatMessage(1, 'customer', want),
+          chatMessage(2, 'assistant', 'Which weekend?'),
+          chatMessage(3, 'customer', 'This one.'),
+          chatMessage(4, 'assistant', ready),
+        ],
+      }),
+    ),
+  });
+
+  // Each of the assistant's messages is a row: the mark, then the bubble.
+  const rows = screen.getAllByTestId('assistant-says');
+  expect(rows).toHaveLength(2);
+  expect(within(rows[1]!).getByText(ready)).toBeOnTheScreen();
+  for (const row of rows) {
+    expect(within(row).getByTestId('assistant-mark', { includeHiddenElements: true })).toBeTruthy();
+  }
+  expect(screen.getAllByTestId('assistant-mark', { includeHiddenElements: true })).toHaveLength(2);
+});
+
 it('shows the chat so far, oldest first, and the draft still waiting', async () => {
   await openChat({ chat: ok(withDraft()) });
 

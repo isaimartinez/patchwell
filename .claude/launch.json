@@ -18,6 +18,15 @@
       "runtimeExecutable": "composer",
       "runtimeArgs": ["--working-dir=apps/api", "dev"],
       "port": 8000
+    },
+    {
+      "name": "api-assistant",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd apps/api/public && PATCHWELL_SCHEDULING_ASSISTANT=true exec php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
+      ],
+      "port": 8000
     }
   ]
 }
