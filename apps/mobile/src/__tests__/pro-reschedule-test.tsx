@@ -1060,6 +1060,40 @@ it('after a failure, the next send clears the sentence, whatever its answer says
   expect(screen.queryByText(takenFriday)).toBeNull();
 });
 
+it('the bar never gets shorter, so nothing it drops moves the days', async () => {
+  // A send, an unpick or a shorter status line takes a line out of the bar. At the end of the
+  // scroll the browser then pulls the days down under the next tap (review of #60).
+  await openPicker();
+  await screen.findByText(hint);
+  const bar = screen.getByTestId('reschedule-bar');
+
+  const layout = (height: number) => ({
+    nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
+  });
+  await fireEvent(bar, 'layout', layout(220));
+  await fireEvent(bar, 'layout', layout(160));
+
+  expect(StyleSheet.flatten(screen.getByTestId('reschedule-bar').props.style)).toMatchObject({
+    minHeight: 220,
+  });
+});
+
+it('after one of several days filled up, waits for the days to load again before another send', async () => {
+  const { calls } = await openPicker({
+    options: [days(), 'never'],
+    offer: conflict('option_unavailable', 'That day is not available.', proVisit()),
+  });
+  await screen.findByText(otherHint);
+  await offerTwo();
+  await fireEvent.press(send());
+  await screen.findByText('That day is not available.');
+
+  // Until the API lists the days again, the gone day is still among the picks.
+  expect(send()).toBeDisabled();
+  await fireEvent.press(send());
+  expect(offers(calls)).toHaveLength(1);
+});
+
 describe('on the web', () => {
   afterEach(() => jest.restoreAllMocks());
 

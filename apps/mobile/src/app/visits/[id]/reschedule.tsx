@@ -93,6 +93,11 @@ export default function RescheduleScreen() {
   const sending = useRef<Intent | null>(null);
   // The same intent, for drawing: after no answer it is the one to send again.
   const [sent, setSent] = useState<Intent | null>(null);
+  // After one of several days was gone, until the days are listed again.
+  const [reloading, setReloading] = useState(false);
+  // The bar only grows. A send, an unpick or a shorter status line would take a line out of it,
+  // and at the end of the scroll the browser would pull the days down under the next tap (#60).
+  const [barHeight, setBarHeight] = useState(0);
 
   const navigation = useNavigation();
   const visit = useQuery({ queryKey: ['visit', id], queryFn: () => api.getVisit(id) });
@@ -123,11 +128,12 @@ export default function RescheduleScreen() {
       const intent = sending.current;
       // With several days sent, the API does not say which one is gone. The picks stay, and the
       // days asked for again below drop the one no longer listed (#60). Any other 409 clears them.
-      const several = error.code === 'option_unavailable' && (intent?.days.length ?? 0) > 1;
-      if (!several) setPicked([]);
       const allowed = (action: VisitActionName) =>
         error.visit?.allowed_actions.includes(action) ?? false;
       const way: VisitActionName = intent?.inside ? 'move_inside_window' : 'propose_dates';
+      const several =
+        error.code === 'option_unavailable' && (intent?.days.length ?? 0) > 1 && allowed(way);
+      if (!several) setPicked([]);
       const [only] = intent?.days.length === 1 ? intent.days : [];
       if (error.code === 'option_unavailable' && only && allowed(way)) {
         // The one day sent is not open. The API says so for a full day, one out of range or a bad
@@ -142,7 +148,12 @@ export default function RescheduleScreen() {
         // The days or the window moved on, or offers ran out: say why, and ask for the days again.
         const blocked = error.visit?.blocked_actions.find((entry) => entry.action === way);
         setClosed({ kind: 'other', title: blocked?.label ?? title });
-        void options.refetch();
+        const reload = options.refetch();
+        if (several) {
+          // The gone day is among the picks until the days come back: nothing is sent meanwhile.
+          setReloading(true);
+          void reload.finally(() => setReloading(false));
+        }
       }
     },
   });
@@ -194,8 +205,7 @@ export default function RescheduleScreen() {
     else if (invalid && (reasonError || noteError)) failure = null;
     else if (change.mutation.isError) failure = stillStandsForPro(now);
   }
-  // Each of these stays true after a new pick, so the sentence stays until the next send. The bar
-  // never shrinks on a pick, and the days above never move, even scrolled to the end (#60).
+  // Each of these stays true after a new pick, so the sentence stays until the next send (#60).
   const [lastFailure, setLastFailure] = useState<string | null>(null);
   if (failure !== null && failure !== lastFailure) setLastFailure(failure);
   const said = busy ? null : (failure ?? lastFailure);
@@ -361,12 +371,23 @@ export default function RescheduleScreen() {
         </View>
       </Enter>
     );
-    // Why the last try did not go through sits with the button, under the scroll: when a new pick
-    // clears it, the days above do not move, so the next tap lands where the pro aims (#60).
+    // Why the last try did not go through sits with the button, under the scroll, not above the
+    // days, so the next tap lands where the pro aims (#60).
     bar = (
       <View
         testID="reschedule-bar"
-        style={[styles.bar, { backgroundColor: colors.background, borderColor: colors.divider }]}
+        onLayout={(event) => {
+          const { height } = event.nativeEvent.layout;
+          if (height > barHeight) setBarHeight(height);
+        }}
+        style={[
+          styles.bar,
+          {
+            minHeight: barHeight,
+            backgroundColor: colors.background,
+            borderColor: colors.divider,
+          },
+        ]}
       >
         {said ? <Note tone="bad">{said}</Note> : null}
         {missing ? null : (
@@ -381,7 +402,7 @@ export default function RescheduleScreen() {
         <Button
           label={action}
           variant="main"
-          disabled={missing !== null || busy || !online}
+          disabled={missing !== null || busy || !online || reloading}
           onPress={onSend}
         />
       </View>
