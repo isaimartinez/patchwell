@@ -1,5 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
-import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
+import { type FetchStatus, focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 
@@ -37,6 +37,18 @@ const isOnline = () => onlineManager.isOnline();
 
 export function useOnline() {
   return useSyncExternalStore(onlineManager.subscribe, isOnline, isOnline);
+}
+
+/**
+ * Nothing loaded yet, and the request waits for signal. React Query also pauses a retry while a web
+ * page is in the background, which is not offline: that screen keeps its loading blocks, and the
+ * retry runs once the page is in front again (#60).
+ */
+export function waitsForSignal(
+  query: { isPending: boolean; fetchStatus: FetchStatus },
+  online: boolean,
+) {
+  return !online && query.isPending && query.fetchStatus === 'paused';
 }
 
 /** "2:40 pm": when the data on screen was loaded. It is a clock time, not a visit date. */

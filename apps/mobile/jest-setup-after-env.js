@@ -1,5 +1,5 @@
 /* global afterEach */
-const { onlineManager } = require('@tanstack/react-query');
+const { focusManager, onlineManager } = require('@tanstack/react-query');
 const { cleanup } = require('@testing-library/react-native');
 const { queryClient } = require('@/query');
 const { clearSession } = require('@/session');
@@ -11,11 +11,12 @@ queryClient.setDefaultOptions({
   queries: { ...defaults.queries, gcTime: Infinity, retryDelay: 0 },
   mutations: { ...defaults.mutations, retryDelay: 0 },
 });
-// Each test also starts signed out and online. The screen is unmounted first, so signing out
-// does not update a screen that is going away.
+// Each test also starts signed out, online and in front. The screen is unmounted first, so signing
+// out does not update a screen that is going away.
 afterEach(async () => {
   await cleanup();
   clearSession();
   queryClient.clear();
   onlineManager.setOnline(true);
+  focusManager.setFocused(undefined);
 });
