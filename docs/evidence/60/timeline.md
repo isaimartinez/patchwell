@@ -10,3 +10,4 @@ Times were read with `date -u` or are commit and file times, as the Result colum
 | verify-ui, first run | 2026-12-21T14:26:56Z | 2026-12-21T14:32:24Z | 5 | stopped: the days moved at the end of the scroll; owner asked |
 | owner choice | 2026-12-21T14:32:24Z | 2026-12-21T14:32:24Z | 0 | done: keep the sentence until the next send (the answer came back in the same minute; its exact time was not read) |
 | fix and second run | 2026-12-21T14:32:24Z | 2026-12-21T14:39:12Z | 6 | done: `f1b8e87`, `4c7ac55`, gate green (end is the gate's file time) |
+| review | 2026-12-21T14:39:12Z | 2026-12-21T14:48:45Z | 9 | done: three reviewers, four low findings fixed in `ad59259` and `f27dff8`, gate green, browser recheck |

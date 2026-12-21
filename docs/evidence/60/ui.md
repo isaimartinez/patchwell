@@ -16,9 +16,19 @@ The Expo web app (`npm --prefix apps/mobile run web`, port 8081) against the API
 
 Reduced motion: Jest `pro-reschedule-test.tsx` "with reduced motion, the sentence in the bar only fades in" passes (`opacity: 0`, `translateY: 0` on its first frame). Browser: unverified (it needs macOS "Reduce motion" turned on by the owner).
 
+## Recheck after the review
+
+`f27dff8` (the bar only grows; a several-day 409 waits for the days; the list asks again when it opens anew), on a fresh `migrate:fresh --seed` at 14:47Z, Chrome, one 390 × 844 frame as Dana, the December 27 picker scrolled to its end (`scrollTop` 943, `overflow-anchor` read `none`). Days measured: Saturday 2, Sunday 3 and Monday 4.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| The bar's shorter line ("This moves right away") after an inside pick, then an outside pick again, then the only pick cleared | **pass.** The bar stayed 137 px tall and the days stayed at y 54, 54, 199 through all four states, `scrollTop` 943 | text above |
+| A send that fails, scrolled to the end | **pass for the picks after it.** With Saturday 2 and Sunday 3 picked and the 2nd filled in the database, "Offer 2 dates": while "Sending…" the bar stayed 137 px and the days did not move. The 409 brought "That day is not available.", the bar grew to 195 px, and the reload took Saturday 2 off the list, so the grid reflowed and `scrollTop` went to 856: that move comes from the answer, not from a tap. Sunday 3 and Bad weather stayed picked. Picking Monday 4 and clearing it again then left the bar at 195 px and the days at y −5, 140, 140, `scrollTop` 856 | ![](ui/r-at-end-after-409.png) |
+| The button waits for the days after a several-day 409, and "Back to your visits" after a list opened anew | not seen in the browser: the local reload answers too fast to catch, and the 404 path needs a visit that leaves the list while the picker opens. Jest covers both (`tests-seen-failing.md`) | |
+
 ## Not covered
 
 - The customer's picker, the chat and the pro's picker in a background tab were not walked in the browser: the same helper serves all five screens, and `offline-test.tsx` covers each one.
-- Scrolled to the end, picking the only picked day off again removes the "Nothing moves yet" line, the bar shrinks, and the browser can still pull the days down. That is a tap to clear a pick, not the reported flow, and was not measured.
+- When an answer changes the list of days (a day gone after a 409), the grid reflows and the days can move once. Only a tap after that was measured.
 - The live demo on AWS: nothing here ran against it. Native builds, Android and haptics: unverified.
 - The days filled by hand were left full in the local database, which is not used anywhere else.

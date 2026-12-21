@@ -5,6 +5,8 @@ Status: approved by the project owner in chat on 2026-12-21. Step 1 changed on t
 ## Change after approval
 In the browser, from the top of the list a pick after a failure no longer moved the days. Scrolled to the very end, it still did: the sentence leaving the bar made the scroll area taller, and the browser pulled the days down 84 px. The owner chose to keep the sentence until the next send, since each one is still true after a new pick, so the bar never shrinks on a pick. With that, the first pick still adds the "Nothing moves yet" line, and Chrome's scroll anchoring moved the days up 52 px at the end of the scroll. The picker now sets `overflow-anchor: none` on the web, which React Native does not have. Both changes have a test seen failing first.
 
+The review then found the bar could still shrink: on a send, on clearing the only pick, and when the status line swaps for a shorter one. Within the owner's choice that the days never move, the bar now keeps the tallest height it had on the screen (`docs/evidence/60/review.md`).
+
 ## Summary
 Four app-only changes in `apps/mobile`, no API change. The pro's picker shows its failure sentence in the bar with the button, as #46 did for the customer's picker, so clearing it no longer moves the days. The visit list asks for its visits and notices again each time the person comes back to it. The five screens that read a paused request as offline say "You're offline" only when the device is offline, and show their loading blocks while a background tab holds a retry. If it stays small, a several-day `option_unavailable` keeps the picks that are still listed.
 
