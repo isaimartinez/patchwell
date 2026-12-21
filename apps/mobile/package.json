@@ -67,5 +67,8 @@
       "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
     },
     "resolver": "react-native-reanimated/jest/resolver"
+  },
+  "overrides": {
+    "plist": "5.0.1"
   }
 }
