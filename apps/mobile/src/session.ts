@@ -61,6 +61,11 @@ export function setSession(session: Session) {
   emit();
 }
 
+/** Forgets the tab’s copy only: signing out does it first, so a refresh meanwhile does not undo it. */
+export function forgetInTab() {
+  keep(null);
+}
+
 /** Forgets the token and everything loaded with it, so the next person sees none of it. */
 export function clearSession() {
   if (current === null) return;

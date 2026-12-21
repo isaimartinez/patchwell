@@ -59,6 +59,10 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   No GIF for any of the three. Reduced motion in the browser is unverified for #60, #62 and #64 (Jest covers it). The Deploy workflow passed on `2a5bc55`, after #66.
 
+- #71 "The next level of the demo", from the two plans the owner approved on 2026-12-21 (`docs/plans/71-plan.md`, `docs/plans/71-plan-web.md`), as #72 to #79 and the pull request that adds this line, with evidence in `docs/evidence/71/`: the assistant's tray says which visit it is about (#72), glass that really blurs on web (#74), the confirmed moment stitches the new date (#75), `/both` shows the pro and the customer at once (#76), the list and the visit side by side from 1024 px (#77), the date in large with the days in a strip (#78), an assistant that knows what is waiting and what was turned down (#79, 24 eval conversations), and a session, titles and icons for the browser's tabs. #73 fixes the `plist` advisory that failed "Mobile checks".
+
+  Unverified: the live demo after these merges, native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. No GIF of `/both` in the README. The owner has not read the replies of the last eval run.
+
 ## Pending
 - Glass follow-ups, still open after #62 and #64:
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.

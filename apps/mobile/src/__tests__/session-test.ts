@@ -90,3 +90,11 @@ it('works in memory when the browser refuses its storage', () => {
   session.clearSession();
   expect(session.getSession()).toBeNull();
 });
+
+it('forgets the tab’s copy before the API answers a sign-out, so a refresh does not sign back in', () => {
+  const session = open();
+  session.setSession(morgan);
+  session.forgetInTab();
+  expect(session.getSession()).toEqual(morgan);
+  expect(open().getSession()).toBeNull();
+});

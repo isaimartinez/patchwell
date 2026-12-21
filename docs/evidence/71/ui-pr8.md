@@ -24,3 +24,10 @@ Broken on purpose, each failed its test: a frame reading the tab's session, sign
 ## Not checked
 
 - Quillmoor's tab in the browser, other browsers, and a duplicated tab. By the standard, a duplicated tab copies the session.
+
+## Review
+
+One reviewer (correctness): nothing of high or medium weight, two low.
+
+- Fixed: a refresh while the API was still answering "Sign out" signed the person back in. The tab's copy is removed first now. Seen failing in Jest; not checked in the browser.
+- Left: on `/both`, "Demo" goes to the picker, and with someone signed in the picker goes on to their visits. From the picker nobody is signed in, so the demo's path is the same as before.

@@ -18,7 +18,7 @@ import type {
   Visit,
 } from '@/api/types';
 import { brand } from '@/brand';
-import { clearSession, getSession, setSession } from '@/session';
+import { clearSession, forgetInTab, getSession, setSession } from '@/session';
 
 export { ApiError, isNetworkError } from '@/api/errors';
 
@@ -72,6 +72,7 @@ export const api = {
   },
 
   async signOut(): Promise<void> {
+    forgetInTab();
     try {
       await request<void>('DELETE', '/auth/token');
     } finally {

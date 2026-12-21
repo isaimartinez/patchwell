@@ -1,6 +1,7 @@
 import { api, ApiError, newIdempotencyKey } from '@/api/client';
 import { brand } from '@/brand';
 import { getSession, setSession } from '@/session';
+import * as sessionModule from '@/session';
 import {
   changeDraft,
   chatMessage,
@@ -121,6 +122,20 @@ it('signs out with DELETE and forgets the token', async () => {
 
   expect(calls[0]?.method).toBe('DELETE');
   expect(getSession()).toBeNull();
+});
+
+it('forgets the tab’s copy of the session before it asks the API to sign out (#71)', async () => {
+  setSession({ token: 'tok-1', user: morgan });
+  const { calls } = fakeApi({ 'DELETE /auth/token': { status: 204 } });
+  let callsThen = -1;
+  const forget = jest.spyOn(sessionModule, 'forgetInTab').mockImplementation(() => {
+    callsThen = calls.length;
+  });
+
+  await api.signOut();
+
+  expect(callsThen).toBe(0);
+  forget.mockRestore();
 });
 
 it('asks for the days a visit can move to, as the API sends them', async () => {
