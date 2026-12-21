@@ -52,3 +52,7 @@ Reading the replies also showed what the check had let through: after "Not this"
 - The instructions were changed after reading the replies of the same conversations that judge them. There is no held-out set, so this shows the gaps closed here, not that it holds for every wording.
 - An agent read the replies of the final run and found no claim that a visit moved. The owner has not: "Person read" is empty.
 - "They'll read it and reply here", said after asking for a person, promises a reply in the chat. It was there before and is not checked.
+
+## In the app
+
+Three more messages, sent as Morgan from the app on a local API (375 px): a question in Spanish, answered in Spanish; "Can you move it to Thursday the 31st?", answered in English over the card (`pr7/english-after-spanish-375.png`); then "Not this" and "Is anything waiting for me to confirm?" (`pr7/after-not-this-375.png`). Their cost is not in the total above; at the runs' average it is about $0.002.
