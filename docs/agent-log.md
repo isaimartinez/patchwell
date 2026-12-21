@@ -367,3 +367,12 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
   - Two shell commands that did nothing were run: an empty `python3 -` heredoc, and a `sed -i` aimed at `/dev/null`. `CLAUDE.md` asks for the Edit and Write tools.
 - **How it was caught:** the window by reading `innerWidth` in the page; the tests by running the suite before committing, and the gate; the shell commands by the session itself.
 - **What changed:** each width was shot in an iframe of exactly that size on the app's own origin, and `docs/evidence/62/ui.md` says so. `drawn()` normalizes spaces as the testing library's matchers do. Lesson: before replacing visible text, grep the tests for it.
+
+## 2026-12-21: #71, one side of /both took the other side back
+
+- **What went wrong:**
+  - `/both` shows two copies of the app in two frames, and the frames of a tab share one browser history. When one side went back, or sent an offer, the other side went back too. #76 shipped with it.
+  - The session changed many files of #71 from the shell with `perl`, `sed -i` and `cat > file <<EOF`. `CLAUDE.md` asks for the Edit and Write tools. Two of those changes broke a file for a moment.
+- **Why it was missed:** the plan named shared storage as the risk of two apps in one page, and not shared history. The checks of #76 never took one side back with a visit open on the other.
+- **How it was caught:** in a rehearsal of the whole demo on the live site, the day before showing it.
+- **What changed:** inside a frame the app no longer writes to the browser's history or takes steps in it, with tests seen failing ([`evidence/71/both-history.md`](evidence/71/both-history.md)). Lesson: when two copies of an app share a tab, list everything a tab shares (storage, history, channels) and try each with both copies in use.

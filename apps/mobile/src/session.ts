@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import type { Session } from '@/api/types';
 import { brand } from '@/brand';
+import { inFrame } from '@/frame';
 import { queryClient } from '@/query';
 import { forgetJustMoved } from '@/visits/just-moved';
 
@@ -16,7 +17,7 @@ const key = `${brand.id}-session`;
  * one tab and would share it, so a frame keeps its person in memory only.
  */
 function tabStorage() {
-  if (Platform.OS !== 'web' || window.self !== window.top) return null;
+  if (Platform.OS !== 'web' || inFrame()) return null;
   try {
     return window.sessionStorage;
   } catch {
