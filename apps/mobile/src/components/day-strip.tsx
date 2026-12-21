@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { DateLabel, ProposalOption, Visit } from '@/api/types';
 import { DateChip, isPicked, ProposalOptions } from '@/components/proposal-options';
+import { radioKeys } from '@/components/radio-keys';
 import { tileOf } from '@/components/visit-row';
 import { radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -28,6 +29,9 @@ export function stripDays(options: readonly DateLabel[], booked: string) {
     return day.toISOString().slice(0, 10);
   });
 }
+
+/** "Dec", as the API writes a window. The long name does not fit over a day at 1024 px. */
+const shortMonth = (day: string) => tileOf(day).month?.slice(0, 3);
 
 type Props = ComponentProps<typeof ProposalOptions> & {
   booked: DateLabel;
@@ -55,6 +59,9 @@ export function DayStrip({ booked, window, elsewhere, ...props }: Props) {
     days.slice(week * perWeek, (week + 1) * perWeek),
   );
 
+  // The month goes over the first day drawn and over the first of each month.
+  const startsMonth = (day: string) => day === days[0] || day.endsWith('-01');
+
   const draw = (day: string) => {
     const option = options.find((entry) => entry.date === day);
     // An option on the booked day can still be picked.
@@ -63,7 +70,10 @@ export function DayStrip({ booked, window, elsewhere, ...props }: Props) {
     }
     if (option && !onPick) return <StillDay day={day} said={option} word="Offered" offered />;
     const other = elsewhere?.options.find((entry) => entry.date === day);
-    if (other) return <StillDay day={day} said={other} word={elsewhere?.word} />;
+    if (other) {
+      const word = taken.includes(other.id) ? 'Taken' : elsewhere?.word;
+      return <StillDay day={day} said={other} word={word} />;
+    }
     if (!option || !onPick) return <StillDay day={day} />;
     const chosen = isPicked(picked, option.id);
     return (
@@ -85,11 +95,17 @@ export function DayStrip({ booked, window, elsewhere, ...props }: Props) {
         style={styles.strip}
         role={onPick ? (multiple ? 'group' : 'radiogroup') : undefined}
         aria-label={onPick ? label : undefined}
+        {...(onPick && !multiple ? radioKeys() : {})}
       >
         {weeks.map((week) => (
           <View key={week[0]} style={styles.week}>
             {week.map((day) => (
               <View key={day} testID={`day-${day}`} style={styles.cell}>
+                {week.some(startsMonth) && (
+                  <Text style={[styles.weekday, { color: colors.textMuted }]} aria-hidden>
+                    {startsMonth(day) ? shortMonth(day) : ' '}
+                  </Text>
+                )}
                 {draw(day)}
                 <View
                   testID={inWindow(day) ? 'in-window' : undefined}
@@ -137,6 +153,7 @@ function StillDay({
   const strong = { color: now ? colors.primary : offered ? colors.text : colors.textMuted };
   return (
     <View
+      role={said && 'img'} // so that its name is read
       accessible={said !== undefined}
       accessibilityLabel={said && `${said.label}, ${word.toLowerCase()}`}
       aria-hidden={said === undefined}

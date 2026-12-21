@@ -113,6 +113,32 @@ describe('the strip of days on a wide web window (#71)', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(2);
   });
 
+  it('says Taken in both strips when a day filled up', async () => {
+    const [saturday, ...rest] = openDays();
+    await render(
+      <DayStrip
+        booked={booked}
+        options={rest}
+        elsewhere={{ options: saturday ? [saturday] : [], word: 'Above' }}
+        picked={null}
+        taken={['pd_16']}
+        disabled={false}
+        onPick={jest.fn()}
+      />,
+    );
+    expect(cell('2027-01-16').getByText('Taken')).toBeTruthy();
+    expect(cell('2027-01-16').queryByText('Above')).toBeNull();
+  });
+
+  it('names the month over the first day drawn and over the first of a month', async () => {
+    const late = openDays().map((day, index) => ({ ...day, date: `2027-02-0${index + 1}` }));
+    const day = { date: '2027-01-28', label: 'Thursday, January 28' };
+    await render(<DayStrip booked={day} options={late} picked={null} disabled />);
+    expect(cell('2027-01-28').getByText('Jan', hidden)).toBeTruthy();
+    expect(cell('2027-02-01').getByText('Feb', hidden)).toBeTruthy();
+    expect(screen.getAllByText(/^(Jan|Feb)$/, hidden)).toHaveLength(2);
+  });
+
   it('keeps the large chips when the days are too far apart for a strip', async () => {
     const far = openDays().map((day, index) => ({ ...day, date: `2027-0${index + 3}-01` }));
     await render(

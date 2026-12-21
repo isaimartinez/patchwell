@@ -184,6 +184,8 @@ On a web window of 1024 px or more (#71). Phones, narrow windows and native neve
 | The date | The day in `dateGiant`, 190/164, from 1280 px. Under that it is `dateHero`. The heading beside it says the full date, so the number is hidden from screen readers |
 | The stitch | On the panel its line is `stitchOnPrimary` and the new date is `onPrimary` with `primary` text. Same timings, same reduced motion |
 | The strip | Days in weeks of seven, from the booked date or the first option, whichever comes first. Each day that means something says so in a word: Booked, Open, Picked, Taken, Offered. A day the API did not list has a thin number, no word and no reason: the app does not know why |
+| The month | "Dec" over the first day drawn and over the first of each month |
+| The keys | Space picks the day in focus. The arrows pick the next or the one before, past the days that are off |
 | The window | A line in `stitchOnPrimary` under the customer's days, with its label from the API below. Only when it is longer than a day |
 
 ## Motion

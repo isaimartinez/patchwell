@@ -301,6 +301,7 @@ export default function RescheduleScreen() {
     );
   } else if (now && options.data) {
     const windowLabel = `Inside ${name}’s window`;
+    const customerWindow = { ...now.window, name: `${name}’s window` };
     body = (
       <Enter kind="fade" style={styles.column}>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
@@ -313,6 +314,8 @@ export default function RescheduleScreen() {
             <DayStrip
               label={windowLabel}
               booked={now.scheduled_date}
+              // The strip below marks it when there is one.
+              window={outside.length === 0 ? customerWindow : undefined}
               elsewhere={{ options: outside, word: 'Below' }}
               options={inside}
               picked={offering ? null : (first?.id ?? null)}
@@ -330,7 +333,7 @@ export default function RescheduleScreen() {
               multiple
               label="Other days"
               booked={now.scheduled_date}
-              window={{ ...now.window, name: `${name}’s window` }}
+              window={customerWindow}
               elsewhere={{ options: inside, word: 'Above' }}
               options={outside}
               picked={outsidePicked}

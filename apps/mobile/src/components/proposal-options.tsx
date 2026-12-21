@@ -11,6 +11,7 @@ import Animated, {
 import type { ProposalOption } from '@/api/types';
 import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-card';
+import { radioKeys } from '@/components/radio-keys';
 import { duration, easing, pickCheckFrom, reducedFade, spring } from '@/theme/motion';
 import { useReducedMotion } from '@/theme/reduced-motion';
 import { border, radius, size, space, type } from '@/theme/tokens';
@@ -62,6 +63,7 @@ export function ProposalOptions({
       style={styles.rows}
       role={onPick ? (multiple ? 'group' : 'radiogroup') : undefined}
       aria-label={onPick ? label : undefined}
+      {...(onPick && !multiple ? radioKeys() : {})}
     >
       {rows.map((row) => (
         <View key={row[0]?.id} style={styles.row}>
