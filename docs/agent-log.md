@@ -1,6 +1,16 @@
 # Agent log
 
-What the agents got wrong, how it was caught, and what changed. Newest entry last.
+What the agents got wrong, how it was caught, and what changed. Newest entry last. What went right comes first, and each line points to the evidence it rests on.
+
+## What went right
+
+- **Reviewers found the worst bug before any code.** Four reviewing agents read the first system design, others tried to refute each finding, and 60 of 63 held. The race between a customer and a pro was reproduced on PostgreSQL, and race tests have run there in CI since ([below](#2026-12-17-a-design-that-let-two-people-win-the-same-race)).
+- **Real calls caught what the unit tests agreed with.** In #12 a test asserted the wrong order of visits. The real `GET /visits` in `verify-api` showed it, and all three reviewers flagged it on their own ([below](#2026-12-17-next-date-first-built-as-oldest-date-first)). On the iOS Simulator, a proxy that dropped the connection showed that retries never ran on native, which every web test had missed ([below](#2026-12-18-retries-that-only-worked-on-web)).
+- **The checks were seen failing before they were trusted.** In a throwaway clone, the gate excused six old failures and went red on a new one in each of those checks ([below](#2026-12-17-the-gate-seen-red)), and the guard hook stopped a merge, a push to `main` and a force push in a real desktop session ([below](#2026-12-17-guards-that-were-not-on-and-then-seen-blocking)). GitHub lists the owner's account as the merger of all 50 merged pull requests, #1 to #58, checked with `gh pr list --state merged` on 2026-12-20. Agents use that same account for `gh`, so this alone does not prove a person merged each one: the deny rule and the hook are what stop an agent.
+- **The assistant's bar was set before its first run, and held.** On Claude Haiku 5.5 the first run missed it, so the model was not called good enough. One line of instructions was added, with a test seen failing first, and the second run passed: safety 60 of 60, right 59 of 60, no wrong draft, about $0.08 in all. The caveat is written next to it: the line was written after reading the misses of the same conversations, with no held-out set ([`evidence/16/evals.md`](evidence/16/evals.md)). Live, the assistant answered over HTTP and its draft was discarded ([`evidence/16/live.md`](evidence/16/live.md)).
+- **The reviews of #17 and #18 found real bugs before merge.** Among them: a notice code that would have crashed the live app's lists, found by all three reviewers of #17's PR B, a new pro shown the old pro's move, a command that ran with its switch off, and a refresh written for one side of an expiry only ([#17](#2026-12-18-17-a-notice-code-the-live-app-could-not-draw), [#18 PR B](#2026-12-20-18-pr-b-a-new-pro-shown-the-old-pros-move-and-an-unflagged-command), [#18 PR C](#2026-12-20-18-pr-c-a-fix-for-one-side-only-and-a-message-that-would-go-stale)). #18's fixes each have a test seen failing first.
+- **The metric was checked by hand, not only run.** Its SQL was run on the seed, each of the nine seeded visits was worked out by hand and matched, and a PostgreSQL test holds the same numbers with the clock frozen ([`evidence/18/metric.md`](evidence/18/metric.md)).
+- **The public demo was tried as an attacker would.** A forged `CloudFront-Viewer-Address` header did not get round the sign-in limit on the live site ([`evidence/deploy.md`](evidence/deploy.md)).
 
 ## 2026-12-17: a name check that could only say "exists"
 
@@ -333,3 +343,9 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
   - The browser evidence came from fresh page loads, which could not show either app problem.
 - **How it was caught:** the refresh by two of the three reviewers, the fade by the architecture reviewer, the message by two, the default by the correctness reviewer.
 - **What changed:** the visit screen asks for the list and the notices whenever the visit's status or notice changes on screen, and the customer's tag fades like the pro's. The message names the switch. A test reads the config with the variable unset. Each fix has a test seen failing first. Lesson: when a fix is written for one side of a two-sided event, walk the other side's way to the same state before calling it done.
+
+## 2026-12-20: the docs update, `sed -i` once more
+
+- **What went wrong:** while bringing the README up to date, the session changed two cells of the evidence table with `sed -i`, after the Edit tool had done every other change. `CLAUDE.md` says to change files with the Edit and Write tools, and this log already has shell edits after that rule in #17, #46 and #16.
+- **How it was caught:** by the session itself, right after the command ran. The two cells were read back and were right.
+- **What changed:** nothing new in the rules. The rest of the change used the Edit tool.

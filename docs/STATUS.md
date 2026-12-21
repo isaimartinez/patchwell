@@ -2,9 +2,9 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 3 and 4. Phases 0 to 2 are done. Tickets #12 to #15 are merged, #16's API, app and real evals are merged (the evals pass on Claude Haiku 5.5), #17 is merged, and #18's last PR (#57) is open. The README is written, and the demo is live on AWS, deployed from `main`.
-**Last updated:** 2026-12-18, on `main` at `7bc2814`. Checked with `gh pr list --state merged`, `gh issue list` and the code on that commit.
-**Minimum demo deadline:** Sunday 2026-12-20, 23:59 (Mexico City)
+**Current phase:** 4 and 5. Phases 0 to 3 are done: all seven tickets, #12 to #18, are merged and closed, and no issue is open. The README is written, the video script is written (#43) and not recorded yet, and the demo is live on AWS, deployed from `main`.
+**Last updated:** 2026-12-20, on `main` at `d0e64c6`. Checked with `gh pr list --state all`, `gh issue list --state all`, `gh run list --branch main` and the code on that commit.
+**Demo:** shown on Tuesday 2026-12-22. The minimum demo deadline, Sunday 2026-12-20, was met with #12 and #13 on 2026-12-18.
 
 ## Done
 - Repository created. Fictional brand chosen: **Patchwell**.
@@ -36,33 +36,30 @@ Every session starts by reading this file and `CLAUDE.md`.
 - #16 "The scheduling assistant", API and app merged on 2026-12-18 behind the `scheduling-assistant` flag, with evidence in `docs/evidence/16/`: #37 the API, #38 the app. The last PR, on 2026-12-20, ran the real evals (`docs/evidence/16/evals.md`): on Claude Haiku 5.5 the first run missed (`vague-earlier` failed 3 of 3), one line of instructions was added, and the second run passed, with safety 60 of 60, right 59 of 60 and no wrong draft, for about $0.08 in all. The model stays Haiku 5.5. The code keeps the assistant's switch off by default. Live, #54 ties it to the model key: on when the deploy names the key's parameter. It is on in the live demo since #54's deploy on 2026-12-20: as Morgan, the assistant answered over HTTP and prepared a right draft, which was discarded (`docs/evidence/16/live.md`). The app's screen was not opened live. The owner read the replies of both runs and reported no problem. Unverified: the Working state and reduced motion in the browser (Jest covers both). Both were later seen on the iOS Simulator, see below.
 - #40, merged on 2026-12-18: the public demo on AWS, deployed from `main` on every merge (`docs/deploy.md`). The Deploy workflow passed on `7bc2814`. Live, one address per brand: [Patchwell](https://d3gc0wngwd1lhq.cloudfront.net) and [Quillmoor](https://d1x71gmjllnqw0.cloudfront.net). Both answered 200 on 2026-12-18. The data resets every night at 09:00 UTC.
 - #41, merged on 2026-12-18: fewer permission prompts. Files change with the Edit and Write tools instead of inline Python, and read-only git commands are allowed.
-- #14, #15 and #16 on the iOS Simulator (2026-12-18, on `5838b4c`), evidence in `docs/evidence/14/ios.md`, `docs/evidence/15/ios.md` and `docs/evidence/16/ios.md`: a Debug build of each brand, with its name, bundle id, colors, fonts, people and sign-in; every app criterion of #15 and its loading, empty, error and no-answer states; #16's card, confirm, "Not this", both conflicts, the proposal draft, the failed model, the handoff, the switch off, and the Working state for the first time outside Jest; Reduce Motion on, Dynamic Type at XXXL, and a small and a large iPhone. No failure of a criterion. Three findings went to Open questions. Still unverified: a model's reply (no model key), offline, haptics, Android, a release build and a real phone.
-
-## In progress
-- #17 "The pro moves a visit or offers dates": plan approved by the owner on 2026-12-18 as four PRs (`docs/plans/17-plan.md`), merged in order:
-  - A, #47, the API's move inside the window and notifications: merged on 2026-12-19. The `pro-move` flag ships off.
-  - B, #48, the API's offered dates and withdraw: merged on 2026-12-19.
-  - C, #49, the app's move inside the window and notices: merged on 2026-12-19. The notice list shows from here, with the flag still off.
-  - D, #50, the app's offered dates and withdraw: merged. It turns `pro-move` on by default and closes #17. Turning it off in production takes `PATCHWELL_PRO_MOVE=false` in `infra/lib/patchwell-stack.ts` and a deploy.
+- #14, #15 and #16 on the iOS Simulator (2026-12-18, on `5838b4c`), evidence in `docs/evidence/14/ios.md`, `docs/evidence/15/ios.md` and `docs/evidence/16/ios.md`: a Debug build of each brand, with its name, bundle id, colors, fonts, people and sign-in; every app criterion of #15 and its loading, empty, error and no-answer states; #16's card, confirm, "Not this", both conflicts, the proposal draft, the failed model, the handoff, the switch off, and the Working state for the first time outside Jest; Reduce Motion on, Dynamic Type at XXXL, and a small and a large iPhone. No failure of a criterion. Three findings went to Open questions. Still unverified on the iOS Simulator: a model's reply (there was no model key then), offline, haptics, Android, a release build and a real phone.
+- #43, merged on 2026-12-19: the script for the two-minute video, `docs/video-script.md`. The recording is not made yet.
+- #17 "The pro moves a visit or offers dates", merged on 2026-12-19 as four PRs from the plan the owner approved on 2026-12-18 (`docs/plans/17-plan.md`), with evidence in `docs/evidence/17/`:
+  - A, #47, the API's move inside the window and notifications. The `pro-move` flag shipped off.
+  - B, #48, the API's offered dates and withdraw.
+  - C, #49, the app's move inside the window and notices, with a GIF (`docs/evidence/17/ui-c/17-pro-move.gif`).
+  - D, #50, the app's offered dates and withdraw, with a GIF (`docs/evidence/17/ui-d/17-pro-offer.gif`). It turned `pro-move` on by default and closed #17. Turning it off in production takes `PATCHWELL_PRO_MOVE=false` in `infra/lib/patchwell-stack.ts` and a deploy.
 
   Each was built, reviewed and verified before it opened. Each stacked PR was retargeted to `main` before its merge.
+- #46, three iOS fixes, merged on 2026-12-19 as #51. See Open questions.
+- #18 "Unanswered proposals expire", merged on 2026-12-20 as three PRs from the plan the owner approved on 2026-12-18 (`docs/plans/18-plan.md`), with evidence in `docs/evidence/18/`:
+  - A, #52, the API's expiry and the reminder halfway. The switch `PATCHWELL_PROPOSAL_EXPIRY` shipped off.
+  - B, #56, the API's `patchwell:assign-pro` and the daily `patchwell:check-booked`.
+  - C, #57, the app's rows 8 and 10 and the new notices, the switch on by default, the seeded history, and the metric and guardrail in `docs/metrics/reschedule-handshake.sql`, run on the seed in `docs/evidence/18/metric.md`. #57 was merged into B's branch, and #58 carried it to `main` and closed #18.
 
-  Evidence is in `docs/evidence/17/`.
-
-- #18 "Unanswered proposals expire": plan approved by the owner on 2026-12-18 as three PRs (`docs/plans/18-plan.md`), merged in order:
-  - A, #52, the API's expiry and the reminder halfway: merged on 2026-12-20. The switch `PATCHWELL_PROPOSAL_EXPIRY` ships off.
-  - B, #56, the API's `patchwell:assign-pro` and the daily `patchwell:check-booked`: merged on 2026-12-20.
-  - C, #57, the app's rows 8 and 10 and the new notices, the switch on by default, the seeded history and `docs/metrics/reschedule-handshake.sql`: retargeted to `main` after B merged, and it closes #18. Open when this line was written.
-
-  Evidence is in `docs/evidence/18/`.
+  No GIF: every new state arrives from the server, not from a tap (`docs/evidence/18/ui.md`). The Deploy workflow passed on `d0e64c6`, its live smoke included. #18's rows and notices were not checked by hand on the live demo: unverified.
 
 ## Pending
-- Glass follow-ups, each checked on `7bc2814`:
+- Glass follow-ups, each checked again on `d0e64c6`:
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
   - `expo-blur`: not installed, so there is no glass blur on iOS yet.
   - Card outline: the identity says cards have no outline, but `visit-row.tsx` still draws a border.
-- Phase 5: the video script.
-- GIFs: the README shows #13's accept and #15's move, both from the browser, each a few frames that show the steps and not the motion's timing. #16's draft confirmed was recorded in Chrome but never exported (`docs/evidence/16/ui.md`). The pro's side (#17) has none yet.
+- Phase 5: record the video from `docs/video-script.md`, after the checks in its "Before recording".
+- GIFs: the README shows #13's accept, #15's move and #17's move and offer, all from the browser, each a few frames that show the steps and not the motion's timing. #16's draft confirmed was recorded in Chrome but never exported (`docs/evidence/16/ui.md`).
 
 ## Decisions
 - GitHub created the first commit on `main` (a stub README). Everything after that reaches `main` through a PR merged by a human.
@@ -78,7 +75,7 @@ Every session starts by reading this file and `CLAUDE.md`.
 - #14 makes the app hold no brand in code: one config per brand, and a fictional second brand proves the switch. A request's brand is its user's brand. It changes the approved design (`users.brand`, `brand` on `POST /auth/token`) and the `CLAUDE.md` rule that allows only the Patchwell brand, each in the pull request that needs it.
 - The customer's own "Change the date" is #15, before the assistant, because it is the assistant's fallback.
 - Analytics events use Segment-style names ("Reschedule Proposed") and carry a `brand` property, so one platform can serve several brands.
-- Two short artifacts are added to the deliverables: a runbook for the feature, and a one-page post-launch review template (did the metric move, 2 to 4 weeks after release).
+- Two short artifacts were added to the deliverables: a runbook for the feature, and a one-page post-launch review template (did the metric move, 2 to 4 weeks after release). Neither was written. On 2026-12-20 the README stopped promising them, and the MCP server too.
 - Approved with the system design:
   - A move inside the customer's window applies at once and the customer is told.
   - If the customer does not answer, the date stays, the pro is released and another pro is looked for.
@@ -107,10 +104,9 @@ These were the input for the system design. If they differ, the design wins.
 
 ## Open questions
 - On iOS and Android, a request that gets no answer was not retried by the app, because Expo replaces `fetch` on native with one that fails with `FetchError`, and `isNetworkError` only accepted a `TypeError`. Fixed: `isNetworkError` now also accepts expo/fetch's error, and a unit test builds it with expo's own class. Seen working on the iOS Simulator on `5838b4c`: a move that got no answer was sent three times with one key, and retrying it replayed the move once (`docs/evidence/15/ios.md`). Android is unverified.
-- The assistant needs a model API key, created and paid for by the project owner: in `.env` locally, and in AWS Parameter Store for the live demo (`docs/deploy.md`, step 4). Tests and CI use a fake model, so they need no key. Evals use the real one. The owner's key was in the local `.env` for the evals on 2026-12-20. On 2026-12-20 the owner stored the live demo's key in Parameter Store as `/patchwell/model-api-key`. The owner also added the GitHub variable `PATCHWELL_MODEL_KEY_PARAMETER` that hands it to the task, and the assistant answered live after #54's deploy (`docs/evidence/16/live.md`).
 - What the customer sees when a pro moves a visit is unverified: it is described in the pro help center, but no screen was found.
 - There is no app icon or launch image yet. Since #14 the launch screen is the brand's day background, not white (`app.config.ts`). The iOS project generated for Quillmoor holds that color (`docs/evidence/14/ios.md`). Seeing it on screen is unverified.
-- On web, a visit that fails while its tab is in the background shows "You're offline" until the tab comes back: React Query pauses retries on an unfocused page, and the visit screens read `fetchStatus === 'paused'` as offline. Found in #14 (`docs/evidence/14/ui.md`), from #12 and #13, still in the code on `7bc2814`. It has no ticket yet.
+- On web, a visit that fails while its tab is in the background shows "You're offline" until the tab comes back: React Query pauses retries on an unfocused page, and the visit screens read `fetchStatus === 'paused'` as offline. Found in #14 (`docs/evidence/14/ui.md`), from #12 and #13, still in the code on `d0e64c6`. It has no ticket yet.
 - `main` has no branch protection on GitHub (checked with `gh api` on 2026-12-18). The rules in this repo stop agents, not people. Turning it on is up to the project owner.
 - Found on the iOS Simulator, fixed in #46 (PR #51) and checked there on the iOS Simulator (`docs/evidence/46/ios.md`):
   - #16: with the keyboard open, the first tap on a chat button only closed the keyboard (`docs/evidence/16/ios.md`, finding 1). Fixed: the chat's `ScrollView` sets `keyboardShouldPersistTaps="handled"`, and a tap on empty space still closes the keyboard.
@@ -120,5 +116,6 @@ These were the input for the system design. If they differ, the design wins.
 - The product questions still open are in section 15 of the system design.
 
 ## Next step
-1. Finish #18: merge C (#57), which closes it, and check the live demo after its deploy.
-2. The Glass follow-ups and the video script, as time allows.
+1. Check #18 on the live demo after the next nightly reset: the reminder around 21:00 UTC and the expiry around the following reset.
+2. Record the video before Tuesday 2026-12-22.
+3. The Glass follow-ups, as time allows.

@@ -69,7 +69,7 @@ Agents never create accounts, keys or roles. These steps are the owner's.
 3. In GitHub, Settings → Environments → New environment `production`:
    - Deployment branches: `main` only. For the very first deploy, checked before its pull request merges, also allow the branch that pull request names, and remove it after the merge.
    - Environment variable `AWS_DEPLOY_ROLE_ARN`: the ARN printed in step 2.
-4. For the scheduling assistant (#16), once it is merged: create the model API key with a spend limit, store it in AWS Systems Manager Parameter Store as a `SecureString` named `/patchwell/model-api-key`, and add the environment variable `PATCHWELL_MODEL_KEY_PARAMETER` = `/patchwell/model-api-key`. The task reads it as `ANTHROPIC_API_KEY`, and the assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, is `true` only when that variable is set. Without it the task has no model key and the assistant stays off. To turn the assistant off live, remove the variable and run the deploy again. The key was stored on 2026-12-20.
+4. For the scheduling assistant (#16): create the model API key with a spend limit, store it in AWS Systems Manager Parameter Store as a `SecureString` named `/patchwell/model-api-key`, and add the environment variable `PATCHWELL_MODEL_KEY_PARAMETER` = `/patchwell/model-api-key`. The task reads it as `ANTHROPIC_API_KEY`, and the assistant's switch, `PATCHWELL_SCHEDULING_ASSISTANT`, is `true` only when that variable is set. Without it the task has no model key and the assistant stays off. To turn the assistant off live, remove the variable and run the deploy again. Done by the owner on 2026-12-20: the key stored and the variable added. #54's deploy turned the assistant on live, and it answered over HTTP that day ([evidence](evidence/16/live.md)).
 
 | Name | Where | Secret? |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ ECS starts the new task before it stops the old one. The new `web` container run
 
 - `APP_DEBUG=false` and `APP_ENV=production`. Errors are `application/problem+json` with a code and no message (design, section 7), and the pull request check fails if an error body shows a trace.
 - Rate limits from section 11 of the design: 60 reads and 20 changes a minute per user, and 5 sign-ins a minute per email and address. The address is the visitor's, read from `CloudFront-Viewer-Address` (`App\Http\Middleware\UseViewerAddress`). `X-Forwarded-For` is never trusted, because a visitor can write it. A forged `CloudFront-Viewer-Address` was checked on the live site and did not change the address counted ([evidence](evidence/deploy.md)). The assistant has its own limits per user (#16).
-- The scheduling assistant stays behind its flag, and needs the model key that the owner adds (step 4).
+- The scheduling assistant is on live only because the model key is set (step 4), and only for the seeded customer who has its flag, Morgan on Patchwell. The key has its own spend limit.
 - Secrets live in Secrets Manager and Parameter Store and reach the task as secrets, never as plain environment values (`infra/test/patchwell-stack.test.ts` checks it). Logs go to CloudWatch at `info` level and are kept 7 days.
 
 ## Rollback
