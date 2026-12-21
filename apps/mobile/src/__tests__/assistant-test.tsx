@@ -145,10 +145,10 @@ it('starts an empty chat with one question, says what it can do, and offers an e
 it('offers two suggestions under the greeting, and a tap writes one in without sending it (#64)', async () => {
   const { calls } = await openChat();
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Move it to another day' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Another day' }));
 
   expect(input()).toHaveProp('value', 'Move it to another day');
-  expect(screen.getByRole('button', { name: 'The weekend works better' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'The weekend' })).toBeOnTheScreen();
   expect(posts(calls)).toEqual([]);
 });
 

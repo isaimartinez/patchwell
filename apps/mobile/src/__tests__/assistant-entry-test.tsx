@@ -48,12 +48,12 @@ const chatRoutes = {
 it('floats the assistant at the bottom of the customer’s list, about the first visit that allows it', async () => {
   await openList(morgan, [visit(), next, later]);
 
-  expect(tray().getByText('About your visit on Saturday, January 16')).toBeOnTheScreen();
+  expect(tray().getByText('About Saturday, January 16')).toBeOnTheScreen();
   expect(tray().getByRole('button', { name: 'Write to the assistant' })).toHaveTextContent(
     'Tell me what you need…',
   );
-  expect(tray().getByRole('button', { name: 'Move it to another day' })).toBeOnTheScreen();
-  expect(tray().getByRole('button', { name: 'The weekend works better' })).toBeOnTheScreen();
+  expect(tray().getByRole('button', { name: 'Another day' })).toBeOnTheScreen();
+  expect(tray().getByRole('button', { name: 'The weekend' })).toBeOnTheScreen();
 });
 
 it('offers no assistant when no visit allows it, and never to a pro', async () => {
@@ -67,7 +67,7 @@ it('offers no assistant when no visit allows it, and never to a pro', async () =
 it('opens that visit’s chat with the suggestion written in, and sends nothing', async () => {
   const api = await openList(morgan, [visit(), next, later], chatRoutes);
 
-  await fireEvent.press(tray().getByRole('button', { name: 'The weekend works better' }));
+  await fireEvent.press(tray().getByRole('button', { name: 'The weekend' }));
 
   expect(await screen.findByRole('heading', { name: 'Assistant' })).toBeOnTheScreen();
   expect(screen).toHavePathname('/visits/v2/assistant');

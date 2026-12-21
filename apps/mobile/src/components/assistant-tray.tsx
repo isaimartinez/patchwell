@@ -29,7 +29,7 @@ export function AssistantTray({
       <View style={styles.about}>
         <AssistantMark />
         <Text style={[styles.small, { color: colors.textMuted }]} numberOfLines={1}>
-          {`About your visit on ${visit.scheduled_date.label}`}
+          {`About ${visit.scheduled_date.label}`}
         </Text>
       </View>
       {/* It looks like the composer's input, and opens the chat where the customer writes. */}
