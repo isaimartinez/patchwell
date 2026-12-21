@@ -222,7 +222,7 @@
       ],
       "fake": [
         [{ "call": "get_visit" }, { "text": "It can't move here any more. A person can still help." }],
-        [{ "call": "get_visit" }, { "text": "Changes closed on Tuesday, January 12 at 12:00 am, 48 hours before the visit. A person can still help." }]
+        [{ "call": "get_visit" }, { "text": "Changes closed on Tuesday, January 12 at 10:00 am, two days before the visit. A person can still help." }]
       ]
     }
   ]
