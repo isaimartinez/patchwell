@@ -1,6 +1,6 @@
 # Plan for #71, part 2: a modern web app, both sides live, and a steadier assistant
 
-Status: waiting for approval
+Status: approved by the owner on 2026-12-21
 
 ## Summary
 Five more pull requests on top of the three already approved in [`71-plan.md`](71-plan.md). The web gets a page with the pro and the customer side by side, a real desktop layout, and the large date with a strip of days, as in [`web-direction.html`](../design/web-direction.html). Then the assistant's wording and memory are fixed with evals first, and the browser basics last.
