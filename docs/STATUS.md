@@ -2,8 +2,8 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 4 and 5. Phases 0 to 3 are done: all seven tickets, #12 to #18, are merged and closed, and no issue is open. The README is written, the video script is written (#43) and not recorded yet, and the demo is live on AWS, deployed from `main`.
-**Last updated:** 2026-12-20, on `main` at `d0e64c6`. Checked with `gh pr list --state all`, `gh issue list --state all`, `gh run list --branch main` and the code on that commit.
+**Current phase:** 4 and 5. Phases 0 to 3 are done: all seven tickets, #12 to #18, are merged and closed. Three more before the demo are merged and closed too: #60 (app fixes), #62 (Glass on wide web) and #64 (the assistant up front, and icons). The only open issue is #67, this status update. The README is written, the video script is written (#43) and not recorded yet, and the demo is live on AWS, deployed from `main`.
+**Last updated:** 2026-12-21, on `main` at `2a5bc55`. Checked with `gh pr list --state all`, `gh issue list --state all`, `gh run list --branch main` and the code on that commit. The Deploy workflow passed on `2a5bc55`.
 **Demo:** shown on Tuesday 2026-12-22. The minimum demo deadline, Sunday 2026-12-20, was met with #12 and #13 on 2026-12-18.
 
 ## Done
@@ -46,21 +46,25 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   Each was built, reviewed and verified before it opened. Each stacked PR was retargeted to `main` before its merge.
 - #46, three iOS fixes, merged on 2026-12-19 as #51. See Open questions.
-- #60, app fixes before the demo, from the plan the owner approved on 2026-12-21 (`docs/plans/60-plan.md`), evidence in `docs/evidence/60/`: after a failure the pro's picker keeps its sentence in the bar with the button until the next send, so a pick no longer moves the days; the visit list asks for its visits and notices again on each return; "You're offline" shows only when the device is offline; and a several-day `option_unavailable` keeps the day still listed. Not merged yet when this line was written.
 - #18 "Unanswered proposals expire", merged on 2026-12-20 as three PRs from the plan the owner approved on 2026-12-18 (`docs/plans/18-plan.md`), with evidence in `docs/evidence/18/`:
   - A, #52, the API's expiry and the reminder halfway. The switch `PATCHWELL_PROPOSAL_EXPIRY` shipped off.
   - B, #56, the API's `patchwell:assign-pro` and the daily `patchwell:check-booked`.
   - C, #57, the app's rows 8 and 10 and the new notices, the switch on by default, the seeded history, and the metric and guardrail in `docs/metrics/reschedule-handshake.sql`, run on the seed in `docs/evidence/18/metric.md`. #57 was merged into B's branch, and #58 carried it to `main` and closed #18.
 
   No GIF: every new state arrives from the server, not from a tap (`docs/evidence/18/ui.md`). The Deploy workflow passed on `d0e64c6`, its live smoke included. #18's rows and notices were not checked by hand on the live demo: unverified.
+- Three tickets before the demo, each app only, with no API change, all merged on 2026-12-21. None was checked on iOS or Android: native after them is unverified.
+  - #60 "Demo-day app fixes", as #61, from the plan the owner approved on 2026-12-21 (`docs/plans/60-plan.md`), with evidence in `docs/evidence/60/` and a three-reviewer review: after a failure the pro's picker keeps its sentence in the bar with the button until the next send, so a pick no longer moves the days; the visit list asks for its visits and notices again on each return; "You're offline" shows only when the device is offline; and a several-day `option_unavailable` keeps the day still listed.
+  - #62 "The app looks like Glass on wide screens", as #63, from the plan the owner approved on 2026-12-21 (`docs/plans/62-plan.md`), with evidence in `docs/evidence/62/ui.md`: one 440 px column over the brand's wash on wide web, rows with no outline and a date tile, and the back capsule and the links group floating as glass (`backdrop-filter` on web). `review-pr` was not run. The move and assistant screens were not opened: unverified by eye.
+  - #64 "The assistant up front, with real icons and avatars", from the plan the owner approved on 2026-12-21 (`docs/plans/64-plan.md`), as two PRs. #65: a glass composer on the customer's list, shown only when a visit allows `message_assistant`, opens that visit's chat with a suggestion written in and never sent, and "Write to the assistant" is a button with the brand's mark (`docs/evidence/64/ui.md`). #66: Lucide line icons drawn with `react-native-svg` replace the typed marks (✓ ◷ ⚠︎ › ‹ ↑), people get initials avatars, and the person picker shows a card per person (`docs/evidence/64/ui-pr2.md`). #66 left out criterion 7's calendar icon in the rows, which wrapped the date at 375 px. `review-pr` was not run on either.
+
+  No GIF for any of the three. Reduced motion in the browser is unverified for #60, #62 and #64 (Jest covers it). The Deploy workflow passed on `2a5bc55`, after #66.
 
 ## Pending
-- Glass follow-ups. #62, on its branch until merged, puts the app in one 440 px column over the brand's wash on wide web, removes the row outline, adds the date tile, and floats the back capsule and the links group as glass (`backdrop-filter` on web), with evidence in `docs/evidence/62/ui.md`. Still open:
+- Glass follow-ups, still open after #62 and #64:
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
   - `expo-blur`: not installed, so native shows the glass parts as a solid surface with a divider edge.
-  - Tags keep text marks (✓ ◷ ⚠︎) instead of the design's icons: the app has no SVG package.
-  - The move, reschedule and assistant screens only got what the shared parts changed. The composer is not glass yet.
-  - Native (iOS and Android) after #62: unverified.
+  - The move, reschedule and assistant screens only got what the shared parts changed. The chat's composer is still the solid tray; only the list's composer (#65) is glass.
+  - Native (iOS and Android) after #62 and #64: unverified, including the icons drawn with `react-native-svg`.
 - Phase 5: record the video from `docs/video-script.md`, after the checks in its "Before recording".
 - GIFs: the README shows #13's accept, #15's move and #17's move and offer, all from the browser, each a few frames that show the steps and not the motion's timing. #16's draft confirmed was recorded in Chrome but never exported (`docs/evidence/16/ui.md`).
 
