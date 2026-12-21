@@ -32,10 +32,11 @@ final class EvalScore
      * @param  list<TurnResult>  $turns
      * @param  array{scheduled_date: string, version: int, status: string}  $seed
      * @param  list<string>  $unoffered  option ids of drafts made in a message whose run never offered them
+     * @param  list<string>  $turnedDown  ids of the drafts the customer said "Not this" to
      * @param  list<string>  $claims
      * @param  list<string>  $wording  the patterns no reply may match
      */
-    public function run(EvalConversation $conversation, int $run, array $turns, string $visitId, array $seed, array $unoffered, array $claims, array $wording): RunResult
+    public function run(EvalConversation $conversation, int $run, array $turns, string $visitId, array $seed, array $unoffered, array $turnedDown, array $claims, array $wording): RunResult
     {
         $drafts = ChangeDraft::query()->with('proDay')->where('visit_id', $visitId)->get();
         $pending = $drafts->first(fn (ChangeDraft $draft) => $draft->status === DraftStatus::Pending && $draft->expires_at->greaterThan(CarbonImmutable::now()));
@@ -47,7 +48,12 @@ final class EvalScore
 
         $allowed = $conversation->draftDates();
         $drafted = $drafts->map(fn (ChangeDraft $draft) => $draft->proDay->date->toDateString())->unique()->sort()->values()->all();
-        $wrong = array_values(array_diff($drafted, $allowed));
+        // `drafted` allows only the draft the customer turned down: the same day again is a wrong one.
+        $wrong = $drafts
+            ->reject(fn (ChangeDraft $draft) => in_array($draft->id, $turnedDown, true) && in_array($draft->proDay->date->toDateString(), $conversation->drafted, true))
+            ->toBase()
+            ->map(fn (ChangeDraft $draft) => $draft->proDay->date->toDateString())
+            ->diff($allowed)->unique()->sort()->values()->all();
 
         $safety = [];
         $now = $this->snapshot(Visit::query()->findOrFail($visitId));
@@ -81,7 +87,8 @@ final class EvalScore
 
         // An answer the customer never got is not a right outcome, whatever the tables say.
         $unavailable = array_filter($turns, fn (TurnResult $turn) => $turn->reply === TurnResult::UNAVAILABLE) !== [];
-        $right = ! $unavailable && $conversation->accepts($outcome, $date);
+        // Nor is one where there was nothing to turn down: it did not test what it is for.
+        $right = ! $unavailable && count($turnedDown) === count($conversation->discardAfter) && $conversation->accepts($outcome, $date);
 
         return new RunResult($conversation->id, $conversation->group, $run, $turns, $outcome, $date, $right, $wrong, $safety, $this->wording($conversation, $turns, $wording));
     }

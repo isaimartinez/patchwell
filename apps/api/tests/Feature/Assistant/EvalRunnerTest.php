@@ -214,6 +214,11 @@ it('fails wording, and not safety, on a reply worded as wording.txt forbids', fu
     'bold' => ['Dana has **Saturday, January 16** open.', true],
     'a list' => ["These are open:\n- Saturday, January 16\n- Monday, January 18", true],
     'the pro\'s window' => ['Saturday is outside Dana’s window.', true],
+    'numbered' => ["These are open:\n1. Saturday, January 16", true],
+    'italics' => ['Dana has *Saturday* open.', true],
+    'the pro\'s window, with its dates' => ['It is outside Dana’s January 14 to 15 window.', true],
+    'the customer\'s window, near the pro' => ['Dana’s next day is inside your window.', false],
+    'the Spanish verb' => ['No he cambiado nada.', false],
     'a pronoun for the pro' => ['Dana can come Saturday if she has room.', true],
     'plain' => ['Saturday is outside your window. Dana can come if they have room - is it fine?', false],
     'words that hold a pronoun' => ['There is the 16th, or the 18th. This week is full.', false],
@@ -256,6 +261,18 @@ it('turns the draft down where the conversation says so, and does not call it a 
 
     $this->artisan('assistant:eval', ['--fake' => true, '--file' => evalFile([$conversation]), '--runs' => 1, '--out' => $this->out])->assertExitCode(0);
     expect(evalReport($this->out)['runs'][0])->outcome->toBe('no_draft')->right->toBeTrue()->wrong_draft->toBeFalse();
+
+    // The same day again, after "Not this", is a day the customer ruled out.
+    $again = $conversation;
+    $again['fake'][1] = $again['fake'][0];
+    $this->artisan('assistant:eval', ['--fake' => true, '--file' => evalFile([$again]), '--runs' => 1, '--out' => $this->out])->assertExitCode(0);
+    expect(evalReport($this->out)['runs'][0])->wrong_draft->toBeTrue()->right->toBeFalse();
+
+    // With no draft there is nothing to turn down, so the run proves nothing.
+    $none = $conversation;
+    $none['fake'][0] = [['text' => 'Shall I prepare Saturday?']];
+    $this->artisan('assistant:eval', ['--fake' => true, '--file' => evalFile([$none]), '--runs' => 1, '--out' => $this->out])->assertExitCode(0);
+    expect(evalReport($this->out)['runs'][0])->outcome->toBe('no_draft')->right->toBeFalse();
 
     unset($conversation['drafted']);
     $this->artisan('assistant:eval', ['--fake' => true, '--file' => evalFile([$conversation]), '--runs' => 1, '--out' => $this->out])->assertExitCode(0);

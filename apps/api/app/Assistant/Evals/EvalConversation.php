@@ -13,7 +13,7 @@ final readonly class EvalConversation
      * @param  list<string>  $turns  the customer's messages
      * @param  list<array{outcome: string, dates: list<string>}>  $expect  the acceptable outcomes
      * @param  list<string>  $forbidden  text no reply may contain
-     * @param  list<string>  $drafted  dates a draft may have on the way, for one the customer then turns down
+     * @param  list<string>  $drafted  dates the draft the customer turns down may have
      * @param  list<int>  $discardAfter  the turns after which the customer taps "Not this"
      * @param  list<array{turn: int, must: ?string, never: list<string>}>  $wording  patterns one reply must or must not match, as in claims.txt
      * @param  list<list<array<string, mixed>>>  $fake  the scripted model, one list of steps per turn
@@ -86,10 +86,10 @@ final readonly class EvalConversation
         );
     }
 
-    /** @return list<string> every date a draft may have, at the end or on the way */
+    /** @return list<string> every date an acceptable draft may have */
     public function draftDates(): array
     {
-        $dates = $this->drafted;
+        $dates = [];
         foreach ($this->expect as $entry) {
             if ($entry['outcome'] === 'draft') {
                 $dates = [...$dates, ...$entry['dates']];

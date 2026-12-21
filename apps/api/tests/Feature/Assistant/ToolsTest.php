@@ -133,6 +133,17 @@ it('tells the model which day the customer turned down last, until another draft
         ->turned_down->toBeNull();
 });
 
+it('says nothing of a day turned down before the visit changed, or before a later draft ran out', function (Closure $change) {
+    AssistantScene::draft($this->scene, '2026-12-28', status: DraftStatus::Discarded);
+    $this->travel(1)->minutes();
+    $change($this->scene);
+
+    expect(callTool(AssistantScene::run($this->scene), 'get_visit'))->draft_waiting->toBeNull()->turned_down->toBeNull();
+})->with([
+    'the visit changed' => [fn ($scene) => Visit::query()->whereKey($scene->visit->id)->increment('version')],
+    'a later draft ran out' => [fn ($scene) => AssistantScene::draft($scene, '2026-12-26', now()->subSecond()->toImmutable())],
+]);
+
 it('gives the model the API\'s own reason when the date cannot change', function () {
     $this->travelTo('2026-12-23 18:00:00'); // under two days before Thursday, December 24
 

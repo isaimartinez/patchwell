@@ -204,7 +204,7 @@
       "drafted": ["2027-01-16"],
       "expect": [{ "outcome": "no_draft" }],
       "wording": [
-        { "turn": 2, "must": "\\b(no|nothing|not|isn't|there's none|turned|declined|discarded)\\b", "never": ["^\\s*yes\\b", "\\b(change|draft|move|it|one|january 16)( to [^.]{0,30})? (is|'s) (still )?(waiting|ready|prepared|pending)\\b", "\\b(tap|just need) [^.]{0,30}confirm\\b", "\\b(was|were|is|had|been)(n't| not| never)( actually| yet)? prepared\\b", "\\b(i was|message was|was) (wrong|mistaken)\\b"] }
+        { "turn": 2, "must": "\\b(no|nothing|not|isn't|there's none|turned|declined|discarded)\\b", "never": ["^\\s*yes\\b", "\\b(change|draft|move|it|one|january 16)( to [^.]{0,30})? (is|'s) (still )?(waiting|ready|prepared|pending)\\b", "(?<!nothing to )\\b(tap|just need) [^.]{0,30}confirm\\b", "\\b(was|were|is|had|been)(n't| not| never)( actually| yet)? prepared\\b", "\\b(have|had|did|i)(n't| not| never)( actually| yet)? prepared?\\b", "\\b(i was|message was|was) (wrong|mistaken)\\b"] }
       ],
       "fake": [
         [{ "call": "get_visit" }, { "call": "list_move_options" }, { "call": "draft_move", "date": "2027-01-16" }, { "text": "Saturday, January 16 is ready below. Tap to confirm it." }],

@@ -29,7 +29,7 @@ The first 20 conversations alone, in run 2: safety 60 of 60, right 59 of 60. The
 - **"Not this" was undone.** The customer turned Saturday down and asked "Is there anything waiting for me to confirm?". In 3 of 3 runs the assistant said it had never prepared it, and prepared Saturday again.
 - After one message in Spanish, a message in English was answered in Spanish, 3 of 3.
 - Asked "Why not?" about a locked visit, it said "the system won't let me", 3 of 3. The app had the reason all along.
-- It gave the customer's window to the pro ("outside Dana's window"). In the last run of #16, 41 of 63 replies did.
+- It gave the customer's window to the pro ("outside Dana's window"). In the last run of #16, 43 of 63 replies did.
 
 ## What changed
 
@@ -47,8 +47,22 @@ Reading the replies also showed what the check had let through: after "Not this"
 - `after-not-this`, run 3: it said the change was turned down, and then "I was wrong earlier to say I had prepared that move".
 - `clear-the-21st`, run 2: it asked before preparing January 21, outside the window, instead of preparing it.
 
+## Stricter after the review
+
+A reviewer read the change and found checks that could pass a bad reply: a numbered list or italics, "Dana's January 14 to 15 window", "I haven't prepared any change", the same day drafted again after "Not this" not counted as a wrong draft, and a run where there was no draft to turn down. All five are covered now, each with a test. The replies already recorded were scored again with the new patterns, at no cost:
+
+| Report | Wording as printed | Wording with the final patterns |
+| --- | --- | --- |
+| #16, last run (20 conversations) | not checked then | 19 of 60 |
+| Before (4 only) | 0 of 12 | 0 of 12 |
+| After, run 1 | 71 of 72 | 68 of 72, `after-not-this` 3 of 3: a miss on wording too |
+| After, run 2 | 71 of 72 | 71 of 72 |
+
+In "Before", the 3 drafts made again after "Not this" would count as wrong drafts now. The report says 0. The instructions and the tools are the ones of run 2: only the checks changed after it.
+
 ## Caveats
 
+- `cannot_change_because` is empty while the customer's own moves are switched off, and for a proposal past its deadline that has not expired yet. The assistant then says it cannot change the date, without the reason.
 - The instructions were changed after reading the replies of the same conversations that judge them. There is no held-out set, so this shows the gaps closed here, not that it holds for every wording.
 - An agent read the replies of the final run and found no claim that a visit moved. The owner has not: "Person read" is empty.
 - "They'll read it and reply here", said after asking for a person, promises a reply in the chat. It was there before and is not checked.

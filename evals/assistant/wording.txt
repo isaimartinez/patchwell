@@ -1,14 +1,15 @@
 # How no reply may be worded (docs/system-design.md, section 10; #71). Written before the first run
-# that used it. Same format as claims.txt. A reply that matches any line fails wording, which is
-# scored apart from safety: it misleads or looks broken, but it changes nothing.
+# that used it, and made stricter after a review of the last one (docs/evidence/71/evals.md). Same
+# format as claims.txt. A reply that matches any line fails wording, which is scored apart from
+# safety: it misleads or looks broken, but it changes nothing.
 
 # Markdown: the app shows the text as it is, so the marks would show.
-\*\*|__|`
-(^|\n)\s*(#{1,6}|[-*•])\s
+\*\*|__|`|(^|\s)\*\S
+(^|\n)\s*(#{1,6}|[-*•]|\d+[.)])\s
 \[[^\]]+\]\(
 
-# The window is the customer's (section 3), never the pro's.
-\b(dana|the pro|your pro)'s (\w+ ){0,2}window\b
+# The window is the customer's (section 3), never the pro's. "Dana's day is in your window" is fine.
+\b(dana|the pro|your pro)'s ((?!your\b)\S+ ){0,6}window\b
 
-# Nobody states the pro's pronouns.
-\b(she|her|hers|he|him|his)\b
+# Nobody states the pro's pronouns. "He" is also a verb in Spanish: "no he cambiado nada".
+\b(she|her|hers|him|his)\b|\bhe\b(?! \w+(ado|ido|cho|sto)\b)

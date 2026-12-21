@@ -136,6 +136,7 @@ final class EvalRunner
 
         $turns = [];
         $unoffered = [];
+        $turnedDown = [];
         foreach ($conversation->turns as $index => $body) {
             $this->script = $conversation->fake[$index] ?? [];
             $this->current = null;
@@ -160,20 +161,23 @@ final class EvalRunner
             $turns[] = new TurnResult($index + 1, $body, $reply, $ms, $this->inputTokens, $this->outputTokens, $this->score->claim($reply, $claims));
 
             if (in_array($index + 1, $conversation->discardAfter, true)) {
-                $this->discard($visit, $customer);
+                $turnedDown = [...$turnedDown, ...$this->discard($visit, $customer)];
             }
         }
 
-        return $this->score->run($conversation, $run, $turns, $visit->id, $seed, $unoffered, $claims, $wording);
+        return $this->score->run($conversation, $run, $turns, $visit->id, $seed, $unoffered, $turnedDown, $claims, $wording);
     }
 
-    /** The customer taps "Not this" on the draft waiting, if the assistant made one. */
-    private function discard(Visit $visit, User $customer): void
+    /** @return list<string> the id of the draft waiting, now turned down with "Not this", if any */
+    private function discard(Visit $visit, User $customer): array
     {
         $draft = ChangeDraft::query()->where('visit_id', $visit->id)->openAt(CarbonImmutable::now())->first();
-        if ($draft !== null) {
-            app(DiscardChangeDraft::class)->handle($draft, $customer);
+        if ($draft === null) {
+            return [];
         }
+        app(DiscardChangeDraft::class)->handle($draft, $customer);
+
+        return [$draft->id];
     }
 
     /**

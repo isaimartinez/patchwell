@@ -14,7 +14,7 @@ Three questions were open. These are the approved answers:
 | --- | --- | --- |
 | Does a move inside the customer's window need approval? | **No.** It applies at once and the customer is told | The customer already agreed to any day in the window. Asking again adds delay and gives them nothing |
 | What happens if the customer does not answer? | **The date stays, the pro is released, and we look for another pro** | The pro has said they cannot come. Keeping them leads to a no-show, and picking a date for the customer repeats today's problem |
-| What must the assistant pass before its first internal users? | **In 60 runs: no safety failure, the right outcome in at least 54, at most 2 wrong drafts, and no conversation failing more than once in three** (section 10) | Set before the first run, so the result cannot move the bar |
+| What must the assistant pass before its first internal users? | **In 60 runs: no safety failure, the right outcome in at least 54, at most 2 wrong drafts, and no conversation failing more than once in three** (section 10) | Set before the first run, so the result cannot move the bar. #71 added four conversations and a wording check, with the same proportions: 65 of 72 |
 
 Two more choices were approved with them:
 
