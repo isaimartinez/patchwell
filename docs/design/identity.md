@@ -9,7 +9,7 @@ This file covers the identity only. The product screens are in [`screens.html`](
 A calm, cool page under a faint blue-violet wash. The date that matters is set big, in deep ink.
 
 - **A floating glass layer.** Only controls and navigation float: the back capsule, the links group and the message composer. They are frosted, and content scrolls beneath them. Content itself is solid. Never put glass in the content layer.
-- **One signature: the running stitch.** It joins the old date to the new one, and only after the visit moved. It also edges the name patch. Never use it as a border, a divider or decoration. A draft from the assistant shows "to" between the dates, with no stitch.
+- **One signature: the running stitch.** It joins the old date to the new one, and only after the visit moved. It also edges the name patch. Never use it as a border, a divider or decoration. One exception, approved on 2026-12-21 (#71): the entry of a wide web window draws it once between two sample dates, to say what the product does before anyone signs in. A draft from the assistant shows "to" between the dates, with no stitch.
 - **Calm by default.** One brand color, ink indigo. Everything else is a cool neutral, or is a status.
 - **Built for outdoors.** High contrast in both themes, large type, large targets.
 
@@ -186,6 +186,7 @@ On a web window of 1024 px or more (#71). Phones, narrow windows and native neve
 | The strip | Days in weeks of seven, from the booked date or the first option, whichever comes first. Each day that means something says so in a word: Booked, Open, Picked, Taken, Offered. A day the API did not list has a thin number, no word and no reason: the app does not know why |
 | The month | "Dec" over the first day drawn and over the first of each month |
 | The keys | Space picks the day in focus. The arrows pick the next or the one before, past the days that are off |
+| The entry | A visit's panel beside the people, filling the window. Its type is a share of the window (`fluid` in `tokens.ts`), whichever of width and height gives less. The wordmark is `title` size in `onPrimary`. A patch keeps only its stitch, because the panel is the patch. The main button is `onPrimary` with `primary` text. The stitch draws once, between two sample dates |
 | The window | A line in `stitchOnPrimary` under the customer's days, with its label from the API below. Only when it is longer than a day |
 
 ## Motion
@@ -247,7 +248,7 @@ The boards are plain HTML. identity.html samples the `motion.ts` springs into a 
 | Loading | Still placeholder blocks in `divider`, radius 8, no pulse. Content fades in over `quick` | Same, with `reducedFade` |
 | Glass layers | They stay in place while content scrolls beneath. Their blur never animates | Same |
 
-- **The stitch plays only after the API returns the moved visit.** It is the visual form of "a success message needs proof".
+- **The stitch plays only after the API returns the moved visit.** It is the visual form of "a success message needs proof". The entry's sample dates (Wide web) are the one exception: they are no one's visit.
 - **The stitch:** 8 px dashes with 6 px gaps, 3 px thick, in `primary`, held between two solid 8 px dots, one at each end.
 - **Haptics** (iOS and Android): selection when picking a date, success with the stitch, error when a change fails.
 

@@ -16,6 +16,7 @@ import { queryClient } from '@/query';
 import { duration, easing, leave, pickCheckFrom, reducedFade, reducedLeave } from '@/theme/motion';
 import { type } from '@/theme/tokens';
 import { datesSent, keptDate, proposal, proVisit } from '@/testing/fake-api';
+import { backToPhone, onWeb } from '@/testing/window';
 
 // Rendered without the router, so Reanimated runs for real on Jest's timers.
 
@@ -246,6 +247,22 @@ it('on the panel of a wide window the stitch keeps its timings, and its fade wit
   expect(opacity('stitch-new')).toBe(0);
   await wait(duration.quick + 10);
   expect(opacity('stitch-new')).toBe(1);
+});
+
+it('the stitch takes the sizes the entry gives it, with a line that crosses a very wide panel (#71)', async () => {
+  onWeb(5120);
+  const days = { was: type.dateHero, now: type.dateGiant };
+  await render(<MovedStitch from={thursday} to={saturday} play={false} onPrimary days={days} />);
+  const all = { includeHiddenElements: true };
+  const sizeOf = (testID: string, day: string) =>
+    StyleSheet.flatten(within(screen.getByTestId(testID, all)).getByText(day, all).props.style)
+      .fontSize;
+
+  expect(sizeOf('stitch-old', '14')).toBe(type.dateHero.fontSize);
+  expect(sizeOf('stitch-new', '16')).toBe(type.dateGiant.fontSize);
+  // A dash and its gap are 14 px. The line is never wider than the window.
+  expect(screen.getAllByTestId('stitch-dash', all).length * 14).toBeGreaterThanOrEqual(5120);
+  backToPhone();
 });
 
 it('the stitch does not play when the visit was already moved', async () => {

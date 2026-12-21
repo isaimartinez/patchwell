@@ -61,7 +61,9 @@ Every session starts by reading this file and `CLAUDE.md`.
 
 - #71 "The next level of the demo", from the two plans the owner approved on 2026-12-21 (`docs/plans/71-plan.md`, `docs/plans/71-plan-web.md`), as #72 to #80, all merged on 2026-12-21, with evidence in `docs/evidence/71/`: the assistant's tray says which visit it is about (#72), glass that really blurs on web (#74), the confirmed moment stitches the new date (#75), `/both` shows the pro and the customer at once (#76), the list and the visit side by side from 1024 px (#77), the date in large with the days in a strip (#78), an assistant that knows what is waiting and what was turned down (#79, 24 eval conversations), and a session, titles and icons for the browser's tabs (#80). #73 fixes the `plist` advisory that failed "Mobile checks".
 
-  The Deploy workflow passed on `79beb39`. A rehearsal on the live demo that evening went through an offer and its answer, a pro's move and the assistant. It found that one side of `/both` took the other side back; the pull request that adds this line fixes it (`docs/evidence/71/both-history.md`).
+  The Deploy workflow passed on `79beb39`. A rehearsal on the live demo that evening went through an offer and its answer, a pro's move and the assistant. It found that one side of `/both` took the other side back, fixed in #81 (`docs/evidence/71/both-history.md`) and seen fixed on the live demo in both brands after its deploy, on `3689bf7`.
+
+  The entry on a wide web window was still one phone-wide column. The pull request that adds this line gives it a panel that says what the demo is, with the people beside it, from a design the owner approved on 2026-12-21 (`docs/evidence/71/entry.md`).
 
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. No GIF of `/both` in the README. The owner has not read the replies of the last eval run.
 

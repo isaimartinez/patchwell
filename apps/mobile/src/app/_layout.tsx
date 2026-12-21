@@ -61,7 +61,13 @@ export default function RootLayout() {
               name="both"
               options={{ contentStyle: { backgroundColor: 'transparent' } }}
             />
-            {/* So do the list and the visit, on a wide window. */}
+            {/* So do the entry, and the list and the visit, on a wide window. */}
+            <Stack.Screen
+              name="index"
+              options={{
+                contentStyle: { backgroundColor: wide ? 'transparent' : colors.background },
+              }}
+            />
             <Stack.Screen
               name="visits"
               options={{
