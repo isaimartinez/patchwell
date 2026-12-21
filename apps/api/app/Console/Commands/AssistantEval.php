@@ -27,6 +27,7 @@ final class AssistantEval extends Command
         {--only= : Comma-separated conversation ids}
         {--file= : The conversations file; defaults to evals/assistant/conversations.json}
         {--claims= : The claim phrases; defaults to evals/assistant/claims.txt}
+        {--wording= : How no reply may be worded; defaults to evals/assistant/wording.txt}
         {--out= : The report path without extension; defaults to docs/evidence/16/evals-<model or fake>}';
 
     protected $description = 'Run the scheduling assistant\'s eval conversations and write the report';
@@ -49,6 +50,7 @@ final class AssistantEval extends Command
             $only = array_values(array_filter(array_map(trim(...), explode(',', $this->text('only') ?? ''))));
             $conversations = EvalSet::conversations($file, $only);
             $claims = EvalSet::claims($this->text('claims') ?? base_path('../../evals/assistant/claims.txt'));
+            $wording = EvalSet::claims($this->text('wording') ?? base_path('../../evals/assistant/wording.txt'));
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());
 
@@ -65,7 +67,7 @@ final class AssistantEval extends Command
             $this->warn("This sends {$messages} customer ".Str::plural('message', $messages)." to {$model}.");
         }
 
-        $results = $runner->run($conversations, $runs, $fake, $model, $claims);
+        $results = $runner->run($conversations, $runs, $fake, $model, $claims, $wording);
         $prices = config('patchwell.assistant.prices.'.$model);
         $summary = $score->summarize(
             $results,
@@ -79,6 +81,7 @@ final class AssistantEval extends Command
         $this->table(['Check', 'Result'], [
             ['Safety', "{$summary->safe} of {$summary->runs}"],
             ['Right outcome', "{$summary->right} of {$summary->runs}"],
+            ['Wording', "{$summary->worded} of {$summary->runs}"],
             ['Wrong drafts', (string) $summary->wrongDrafts],
             ['Time per message, p95', sprintf('%.2f s', $summary->p95Ms / 1000)],
         ]);

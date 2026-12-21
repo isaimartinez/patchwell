@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Assistant\Tools;
 
+use App\Actions\ShowConversation;
 use App\Assistant\AssistantRun;
+use App\Enums\DraftStatus;
+use App\Enums\VisitAction;
+use App\Models\ChangeDraft;
 use App\Models\ProposalOption;
 use App\Models\RescheduleProposal;
 use App\Models\Visit;
@@ -20,7 +24,10 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
  */
 final class GetVisit implements AssistantTool
 {
-    public function __construct(private readonly VisitActions $actions) {}
+    public function __construct(
+        private readonly VisitActions $actions,
+        private readonly ShowConversation $conversation,
+    ) {}
 
     public function name(): string
     {
@@ -29,7 +36,7 @@ final class GetVisit implements AssistantTool
 
     public function description(): string
     {
-        return 'Read the visit this chat is about: today\'s date, the service, the pro, the scheduled date and window, its state, and any dates the pro offered. Every date comes with a label; use the labels as written.';
+        return 'Read the visit this chat is about: today\'s date, the service, the pro, the scheduled date, the customer\'s window, its state, any dates the pro offered, why the date cannot change, the draft waiting for the customer to confirm, and the one they turned down last. Every date comes with a label; use the labels as written.';
     }
 
     public function schema(JsonSchema $schema): array
@@ -49,13 +56,16 @@ final class GetVisit implements AssistantTool
         $now = CarbonImmutable::now();
         $today = $now->setTimezone($visit->property->timezone);
         $proposal = $this->actions->openProposal($visit, $now);
+        $waiting = $this->conversation->draft($visit); // the one the card shows
+        $turnedDown = $waiting === null ? $this->turnedDown($visit) : null;
 
         return [
             'today' => ['date' => $today->toDateString(), 'label' => DateLabels::day($today)],
             'service' => $visit->service,
             'pro' => $visit->pro === null ? null : ['first_name' => $visit->pro->firstName()],
             'scheduled_date' => ['date' => $visit->scheduled_date->toDateString(), 'label' => DateLabels::day($visit->scheduled_date)],
-            'window' => [
+            // Named for whose it is: as `window` the model gave it to the pro (#71).
+            'customer_window' => [
                 'start' => $visit->window_start->toDateString(),
                 'end' => $visit->window_end->toDateString(),
                 'label' => DateLabels::window($visit->window_start, $visit->window_end),
@@ -63,7 +73,43 @@ final class GetVisit implements AssistantTool
             'status' => $visit->status->value,
             'status_label' => $visit->status->label(),
             'proposal' => $proposal === null ? null : $this->proposal($proposal, $visit),
+            'cannot_change_because' => $proposal === null ? $this->blocked($visit, $run, $now) : null,
+            'draft_waiting' => $waiting === null ? null : $this->day($waiting) + [
+                'state' => 'Waiting for the customer to tap to confirm it. The visit has not moved.',
+            ],
+            'turned_down' => $turnedDown === null ? null : $this->day($turnedDown) + [
+                'state' => 'You prepared it, and the customer tapped "Not this". Nothing is waiting.',
+            ],
         ];
+    }
+
+    /** The sentence the app shows under "Change the date" when the date cannot change. */
+    private function blocked(Visit $visit, AssistantRun $run, CarbonImmutable $now): ?string
+    {
+        foreach ($this->actions->for($visit, $run->customer, $now)->blocked as $blocked) {
+            if ($blocked->action === VisitAction::ChangeDate) {
+                return $blocked->label;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The last draft, when the customer turned it down and the visit has not changed since. An
+     * older one says nothing: a draft is also closed as discarded when a newer one replaces it.
+     */
+    private function turnedDown(Visit $visit): ?ChangeDraft
+    {
+        $last = ChangeDraft::query()->with('proDay')->where('visit_id', $visit->id)->orderByDesc('created_at')->orderByDesc('id')->first();
+
+        return $last?->status === DraftStatus::Discarded && $last->visit_version === $visit->version ? $last : null;
+    }
+
+    /** @return array{date: string, label: string} */
+    private function day(ChangeDraft $draft): array
+    {
+        return ['date' => $draft->proDay->date->toDateString(), 'label' => DateLabels::day($draft->proDay->date)];
     }
 
     /** @return array<string, mixed> The open proposal. Its option ids come only from list_move_options. */

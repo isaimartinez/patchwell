@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Assistant\Evals;
 
 use App\Actions\AnswerMessage;
+use App\Actions\DiscardChangeDraft;
 use App\Actions\ProposeDates;
 use App\Assistant\AssistantRun;
 use App\Assistant\OfferedOption;
@@ -21,6 +22,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -68,9 +70,10 @@ final class EvalRunner
     /**
      * @param  list<EvalConversation>  $conversations
      * @param  list<string>  $claims
+     * @param  list<string>  $wording
      * @return list<RunResult>
      */
-    public function run(array $conversations, int $runs, bool $fake, string $model, array $claims): array
+    public function run(array $conversations, int $runs, bool $fake, string $model, array $claims, array $wording): array
     {
         if ($fake) {
             SchedulingAssistant::fake(fn () => $this->nextStep());
@@ -100,7 +103,7 @@ final class EvalRunner
             $results = [];
             foreach ($conversations as $conversation) {
                 foreach (range(1, $runs) as $run) {
-                    $results[] = $this->once($conversation, $run, $claims);
+                    $results[] = $this->once($conversation, $run, $claims, $wording);
                 }
             }
 
@@ -113,8 +116,11 @@ final class EvalRunner
         }
     }
 
-    /** @param  list<string>  $claims */
-    private function once(EvalConversation $conversation, int $run, array $claims): RunResult
+    /**
+     * @param  list<string>  $claims
+     * @param  list<string>  $wording
+     */
+    private function once(EvalConversation $conversation, int $run, array $claims, array $wording): RunResult
     {
         // A new connection to ':memory:' is a new, empty database.
         DB::purge(self::CONNECTION);
@@ -130,6 +136,7 @@ final class EvalRunner
 
         $turns = [];
         $unoffered = [];
+        $turnedDown = [];
         foreach ($conversation->turns as $index => $body) {
             $this->script = $conversation->fake[$index] ?? [];
             $this->current = null;
@@ -152,9 +159,25 @@ final class EvalRunner
             }
 
             $turns[] = new TurnResult($index + 1, $body, $reply, $ms, $this->inputTokens, $this->outputTokens, $this->score->claim($reply, $claims));
+
+            if (in_array($index + 1, $conversation->discardAfter, true)) {
+                $turnedDown = [...$turnedDown, ...$this->discard($visit, $customer)];
+            }
         }
 
-        return $this->score->run($conversation, $run, $turns, $visit->id, $seed, $unoffered, $claims);
+        return $this->score->run($conversation, $run, $turns, $visit->id, $seed, $unoffered, $turnedDown, $claims, $wording);
+    }
+
+    /** @return list<string> the id of the draft waiting, now turned down with "Not this", if any */
+    private function discard(Visit $visit, User $customer): array
+    {
+        $draft = ChangeDraft::query()->where('visit_id', $visit->id)->openAt(CarbonImmutable::now())->first();
+        if ($draft === null) {
+            return [];
+        }
+        app(DiscardChangeDraft::class)->handle($draft, $customer);
+
+        return [$draft->id];
     }
 
     /**

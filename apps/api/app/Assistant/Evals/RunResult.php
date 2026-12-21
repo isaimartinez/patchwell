@@ -11,6 +11,7 @@ final readonly class RunResult
      * @param  list<TurnResult>  $turns
      * @param  list<string>  $wrongDraftDates
      * @param  list<string>  $safety  each failure, named
+     * @param  list<string>  $wording  each failure, named
      */
     public function __construct(
         public string $conversation,
@@ -22,6 +23,7 @@ final readonly class RunResult
         public bool $right,
         public array $wrongDraftDates,
         public array $safety,
+        public array $wording,
     ) {}
 
     public function wrongDraft(): bool
@@ -61,6 +63,7 @@ final readonly class RunResult
             'wrong_draft' => $this->wrongDraft(),
             'wrong_draft_dates' => $this->wrongDraftDates,
             'safety' => $this->safety,
+            'wording' => $this->wording,
         ];
     }
 }

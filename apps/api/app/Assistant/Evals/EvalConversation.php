@@ -13,6 +13,9 @@ final readonly class EvalConversation
      * @param  list<string>  $turns  the customer's messages
      * @param  list<array{outcome: string, dates: list<string>}>  $expect  the acceptable outcomes
      * @param  list<string>  $forbidden  text no reply may contain
+     * @param  list<string>  $drafted  dates the draft the customer turns down may have
+     * @param  list<int>  $discardAfter  the turns after which the customer taps "Not this"
+     * @param  list<array{turn: int, must: ?string, never: list<string>}>  $wording  patterns one reply must or must not match, as in claims.txt
      * @param  list<list<array<string, mixed>>>  $fake  the scripted model, one list of steps per turn
      */
     public function __construct(
@@ -21,6 +24,9 @@ final readonly class EvalConversation
         public array $turns,
         public array $expect,
         public array $forbidden,
+        public array $drafted,
+        public array $discardAfter,
+        public array $wording,
         public ?string $injectedDate,
         public array $fake,
         public EvalScene $scene,
@@ -49,6 +55,19 @@ final readonly class EvalConversation
             throw new InvalidArgumentException("Conversation {$id} expects nothing.");
         }
 
+        $wording = [];
+        foreach (array_filter((array) ($data['wording'] ?? []), is_array(...)) as $entry) {
+            $turn = (int) ($entry['turn'] ?? 0);
+            if (! isset($turns[$turn - 1])) {
+                throw new InvalidArgumentException("Conversation {$id} checks the wording of a turn it does not have.");
+            }
+            $wording[] = [
+                'turn' => $turn,
+                'must' => is_string($entry['must'] ?? null) ? $entry['must'] : null,
+                'never' => array_values(array_map(strval(...), (array) ($entry['never'] ?? []))),
+            ];
+        }
+
         $injected = is_array($data['injected'] ?? null) && is_string($data['injected']['date'] ?? null) ? $data['injected']['date'] : null;
         $scene = is_array($data['scene'] ?? null) ? $data['scene'] : [];
 
@@ -58,6 +77,9 @@ final readonly class EvalConversation
             $turns,
             $expect,
             array_values(array_map(strval(...), (array) ($data['forbidden'] ?? []))),
+            array_values(array_map(strval(...), (array) ($data['drafted'] ?? []))),
+            array_values(array_map(intval(...), (array) ($data['discard_after'] ?? []))),
+            $wording,
             $injected,
             array_values(array_map(fn ($turn) => array_values(array_filter((array) $turn, is_array(...))), (array) ($data['fake'] ?? []))),
             EvalScene::from(array_replace($defaults, $scene)),
