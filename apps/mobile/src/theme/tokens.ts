@@ -92,7 +92,18 @@ export const fades = {
  * screen keeps the shape it was designed in. Narrower windows and native use their full width. From
  * `wide` up there is room for two of them (#71). There a visit keeps to `pane`, and the page to `page`.
  */
-export const layout = { column: 440, wide: 1024, pane: 880, roomy: 1280, page: 1440 } as const;
+export const layout = {
+  column: 440,
+  wide: 1024,
+  pane: 880,
+  roomy: 1280,
+  page: 1440,
+  /**
+   * The entry's two parts (#71): their shares of the page, and the people's part at its widest. In a
+   * window lower than `low`, as on most laptops, the panel gives up some of its space.
+   */
+  entry: { panel: 1.6, people: 1, peopleMax: 860, low: 860 },
+} as const;
 
 /** Font family names, as the brand's files are loaded in the root layout. */
 export const fonts = {
@@ -132,6 +143,59 @@ export const type = {
     textTransform: 'uppercase',
   },
 } as const satisfies Record<string, TextStyle>;
+
+/**
+ * The entry on a wide web window (#71): sizes as a share of the window, whichever of its width and
+ * height gives less. `line` and `spacing` are shares of the size. Read with fluidType().
+ */
+export const fluid = {
+  /** The question over the people. At its smallest it is `type.title`. */
+  question: {
+    fontFamily: fonts.bold,
+    min: 26,
+    max: 46,
+    ofWidth: 0.02,
+    ofHeight: 0.04,
+    line: 1.2,
+    spacing: -0.025,
+  },
+  headline: {
+    fontFamily: fonts.display,
+    min: 52,
+    max: 150,
+    ofWidth: 0.057,
+    ofHeight: 0.097,
+    line: 1,
+    spacing: -0.045,
+  },
+  lead: {
+    fontFamily: fonts.regular,
+    min: 18,
+    max: 31,
+    ofWidth: 0.0135,
+    ofHeight: 0.025,
+    line: 1.45,
+    spacing: 0,
+  },
+  dateWas: {
+    fontFamily: fonts.bold,
+    min: 40,
+    max: 108,
+    ofWidth: 0.044,
+    ofHeight: 0.072,
+    line: 1,
+    spacing: -0.05,
+  },
+  dateNow: {
+    fontFamily: fonts.bold,
+    min: 88,
+    max: 240,
+    ofWidth: 0.1,
+    ofHeight: 0.155,
+    line: 1,
+    spacing: -0.05,
+  },
+} as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, '2xl': 32, '3xl': 48 } as const;
 

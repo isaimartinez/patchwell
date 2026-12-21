@@ -248,6 +248,20 @@ it('on the panel of a wide window the stitch keeps its timings, and its fade wit
   expect(opacity('stitch-new')).toBe(1);
 });
 
+it('the stitch takes the sizes the entry gives it, with a line that crosses a very wide panel (#71)', async () => {
+  const days = { was: type.dateHero, now: type.dateGiant };
+  await render(<MovedStitch from={thursday} to={saturday} play={false} onPrimary days={days} />);
+  const all = { includeHiddenElements: true };
+  const sizeOf = (testID: string, day: string) =>
+    StyleSheet.flatten(within(screen.getByTestId(testID, all)).getByText(day, all).props.style)
+      .fontSize;
+
+  expect(sizeOf('stitch-old', '14')).toBe(type.dateHero.fontSize);
+  expect(sizeOf('stitch-new', '16')).toBe(type.dateGiant.fontSize);
+  // A dash and its gap are 14 px. On a 2560 window the line is about 1,000.
+  expect(screen.getAllByTestId('stitch-dash', all).length * 14).toBeGreaterThan(1600);
+});
+
 it('the stitch does not play when the visit was already moved', async () => {
   await render(<MovedStitch from={thursday} to={saturday} play={false} />);
 

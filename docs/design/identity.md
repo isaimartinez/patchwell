@@ -186,6 +186,7 @@ On a web window of 1024 px or more (#71). Phones, narrow windows and native neve
 | The strip | Days in weeks of seven, from the booked date or the first option, whichever comes first. Each day that means something says so in a word: Booked, Open, Picked, Taken, Offered. A day the API did not list has a thin number, no word and no reason: the app does not know why |
 | The month | "Dec" over the first day drawn and over the first of each month |
 | The keys | Space picks the day in focus. The arrows pick the next or the one before, past the days that are off |
+| The entry | A visit's panel beside the people, filling the window. Its type is a share of the window (`fluid` in `tokens.ts`), whichever of width and height gives less. The wordmark is `title` size in `onPrimary`. A patch keeps only its stitch, because the panel is the patch. The main button is `onPrimary` with `primary` text. The stitch draws once, between two sample dates |
 | The window | A line in `stitchOnPrimary` under the customer's days, with its label from the API below. Only when it is longer than a day |
 
 ## Motion

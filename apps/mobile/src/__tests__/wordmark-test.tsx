@@ -36,5 +36,15 @@ describe.each(allBrands.map((brand) => [brand.id, brand] as const))(
         expect(name.color).toBe(day.primary);
       }
     });
+
+    it('on a panel in the brand’s color, it is drawn in the color that reads on it (#71)', async () => {
+      await render(<Wordmark brand={brand} onPrimary />);
+
+      const name = StyleSheet.flatten(screen.getByText(text).props.style);
+      expect(name.color).toBe(day.onPrimary);
+      const mark = StyleSheet.flatten(screen.getByTestId('wordmark').props.style);
+      expect(mark.backgroundColor).toBeUndefined();
+      expect(screen.queryAllByTestId('wordmark-stitch')).toHaveLength(style === 'patch' ? 1 : 0);
+    });
   },
 );

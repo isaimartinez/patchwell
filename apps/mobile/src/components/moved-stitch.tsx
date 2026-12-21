@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, type TextStyle, View } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -17,6 +17,8 @@ import { useTheme } from '@/theme/use-theme';
 
 /** More dashes than the widest gap between the dates can show. What does not fit is clipped. */
 const dashes = Array.from({ length: 40 }, (_, index) => index);
+/** The same for the entry's panel, which has no widest size (#71): 2,240 px. */
+const manyDashes = Array.from({ length: 160 }, (_, index) => index);
 
 /**
  * The running stitch: a small old date joined to a large new one, and nothing else. With `play`, right after the
@@ -29,12 +31,15 @@ export function MovedStitch({
   to,
   play,
   onPrimary: onPanel = false,
+  days,
 }: {
   from: DateLabel;
   to: DateLabel;
   play: boolean;
   /** It sits on `primary` (#71), so its colors are the other way around. */
   onPrimary?: boolean;
+  /** Other sizes for the two day numbers: the entry's grow with the window (#71). */
+  days?: { was: TextStyle; now: TextStyle };
 }) {
   const reduced = useReducedMotion();
   const draws = play && !reduced;
@@ -89,14 +94,14 @@ export function MovedStitch({
         style={[styles.tile, { borderColor: onPanel ? line : colors.border }]}
       >
         <Text style={[styles.word, muted]}>{`Was ${was.weekday}`}</Text>
-        <Text style={[styles.oldDay, muted]}>{was.day}</Text>
+        <Text style={[styles.oldDay, days?.was, muted]}>{was.day}</Text>
         <Text style={[styles.small, muted]}>{was.month}</Text>
       </View>
       <View style={styles.slot}>
         <View testID="stitch-dot" style={[styles.dot, ink]} />
         <View style={styles.track}>
           <Animated.View testID="stitch-thread" style={[styles.thread, threadStyle]}>
-            {dashes.map((index) => (
+            {(days ? manyDashes : dashes).map((index) => (
               <View key={index} testID="stitch-dash" style={[styles.dash, ink]} />
             ))}
           </Animated.View>
@@ -120,7 +125,7 @@ export function MovedStitch({
           style={[styles.fill, { backgroundColor: filled }, fillStyle]}
         />
         <Animated.Text style={[styles.word, newText]}>{`Now ${now.weekday}`}</Animated.Text>
-        <Animated.Text style={[styles.newDay, newText]}>{now.day}</Animated.Text>
+        <Animated.Text style={[styles.newDay, days?.now, newText]}>{now.day}</Animated.Text>
         <Animated.Text style={[styles.small, newText]}>{now.month}</Animated.Text>
       </Animated.View>
     </View>
