@@ -186,6 +186,11 @@ export default function RescheduleScreen() {
     else if (invalid && (reasonError || noteError)) failure = null;
     else if (change.mutation.isError) failure = stillStandsForPro(now);
   }
+  // Each of these stays true after a new pick, so the sentence stays until the next send. The bar
+  // never shrinks on a pick, and the days above never move, even scrolled to the end (#60).
+  const [lastFailure, setLastFailure] = useState<string | null>(null);
+  if (failure !== null && failure !== lastFailure) setLastFailure(failure);
+  const said = busy ? null : (failure ?? lastFailure);
 
   const trimmed = note.trim();
   // The API says which reasons need a note; the button asks for it before the API has to.
@@ -242,6 +247,7 @@ export default function RescheduleScreen() {
   const onSend = () => {
     if (!first || !reason || missing) return;
     setClosed(null);
+    setLastFailure(null);
     const intent = { days, inside: !offering, reason, note: trimmed === '' ? null : trimmed };
     sending.current = intent;
     setSent(intent);
@@ -267,7 +273,7 @@ export default function RescheduleScreen() {
       <View style={styles.column}>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
         {/* Why the last try did not go through stays, even when no days are left to pick. */}
-        {failure ? <Note tone="bad">{failure}</Note> : null}
+        {said ? <Note tone="bad">{said}</Note> : null}
         <EmptyCard
           title="No days with room"
           body={`You have no days with room to move it to right now. ${now.scheduled_date.label} stays booked.`}
@@ -354,7 +360,7 @@ export default function RescheduleScreen() {
         testID="reschedule-bar"
         style={[styles.bar, { backgroundColor: colors.background, borderColor: colors.divider }]}
       >
-        {failure ? <Note tone="bad">{failure}</Note> : null}
+        {said ? <Note tone="bad">{said}</Note> : null}
         {missing ? null : (
           <Enter kind="status" key={offering ? 'offer' : 'move'}>
             <Text style={[styles.small, text]}>

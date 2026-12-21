@@ -1021,10 +1021,42 @@ it('after a taken day, says so in the bar with the button, not above the days', 
   expect(bar.getByRole('button', { name: 'Pick a date first' })).toBeOnTheScreen();
   expect(screen.getAllByText(takenFriday)).toHaveLength(1);
 
-  // A new pick clears the sentence from the bar, and the days stay where they were.
+  // A new pick keeps the sentence, which is still true: the bar never shrinks under the scroll,
+  // so the days stay where they were even when the pro is scrolled to the end.
   await fireEvent.press(radio('Saturday, January 16'));
-  expect(screen.queryByText(takenFriday)).toBeNull();
+  expect(bar.getByText(takenFriday)).toBeOnTheScreen();
   expect(send()).toHaveAccessibleName('Move to Saturday, January 16');
+  await fireEvent.press(radio('Health'));
+  expect(bar.getByText(takenFriday)).toBeOnTheScreen();
+});
+
+it('after a failure, the next send clears the sentence, whatever its answer says', async () => {
+  const message = 'Keep the note to 280 characters or fewer.';
+  const invalid = {
+    ...problem(422, 'validation_failed', 'Some of the data is not valid.'),
+    body: {
+      title: 'Some of the data is not valid.',
+      status: 422,
+      code: 'validation_failed',
+      errors: { note: [message] },
+    },
+  };
+  const wide = proDays().map((day) => (day.id === 'pd_16' ? { ...day, inside_window: true } : day));
+  await openPicker({
+    options: days(wide),
+    move: [conflict('option_unavailable', 'That day is not available.', proVisit()), invalid],
+  });
+  await screen.findByText(hint);
+  await fillIn('Bad weather');
+  await fireEvent.press(send());
+  await screen.findByText(takenFriday);
+  await fireEvent.press(radio('Saturday, January 16'));
+
+  await fireEvent.press(send());
+
+  // The 422 has no sentence of its own: only the field's message, and the old sentence is gone.
+  expect(await screen.findByText(message)).toBeOnTheScreen();
+  expect(screen.queryByText(takenFriday)).toBeNull();
 });
 
 it('after no answer, says so in the bar with the button', async () => {
