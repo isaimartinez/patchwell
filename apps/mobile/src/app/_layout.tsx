@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 
 import { brand } from '@/brand';
 import { WebColumn } from '@/components/web-column';
+import { keepHistoryApart } from '@/frame';
 import { queryClient, watchAppFocus, watchOnline } from '@/query';
 import { watchOtherApps } from '@/sync';
 import { useTabTitle } from '@/tab-title';
@@ -15,6 +16,8 @@ import { useTheme } from '@/theme/use-theme';
 import { useWide } from '@/theme/use-wide';
 
 SplashScreen.preventAutoHideAsync();
+// Before the router takes its first step.
+keepHistoryApart();
 
 // Each screen paints its own background, so the navigator behind them paints none.
 const navigation = {
