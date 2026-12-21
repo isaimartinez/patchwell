@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { Platform, StyleSheet } from 'react-native';
 
 import type { MoveOption, OfferLimit, RescheduleReason, Visit } from '@/api/types';
 import { queryClient } from '@/query';
@@ -1057,6 +1058,20 @@ it('after a failure, the next send clears the sentence, whatever its answer says
   // The 422 has no sentence of its own: only the field's message, and the old sentence is gone.
   expect(await screen.findByText(message)).toBeOnTheScreen();
   expect(screen.queryByText(takenFriday)).toBeNull();
+});
+
+describe('on the web', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('the days do not follow the end of the scroll when the bar grows', async () => {
+    // Chrome keeps a scroll at its end pinned to the end, so a taller bar moved the days up.
+    jest.replaceProperty(Platform, 'OS', 'web');
+    await openPicker();
+    await screen.findByText(hint);
+
+    const scroll = screen.getByTestId('reschedule-scroll');
+    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ overflowAnchor: 'none' });
+  });
 });
 
 it('after no answer, says so in the bar with the button', async () => {

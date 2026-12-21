@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -29,6 +30,13 @@ import { border, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { markJustMoved } from '@/visits/just-moved';
 import { noAnswer, stillStandsForPro, takenSentence, useChange } from '@/visits/use-change';
+
+/**
+ * On the web, a browser keeps a scroll that sits at its end pinned to the end: when the bar under it
+ * grows, the days move up under the pro's finger (#60). React Native has no such anchoring, and
+ * its style type has no key for the CSS property, so the web gets it here.
+ */
+const noAnchor = { overflowAnchor: 'none' } as ViewStyle;
 
 /** The pro's two ways to change the date. A 409 names the one blocked, with the API's reason. */
 const ways: readonly VisitActionName[] = ['move_inside_window', 'propose_dates'];
@@ -420,7 +428,12 @@ export default function RescheduleScreen() {
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          testID="reschedule-scroll"
+          style={Platform.OS === 'web' ? noAnchor : undefined}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
           <TopBar back={{ label: 'Visit', onPress: back }} />
           <Text style={[styles.title, text]} role="heading">
             When can you come?
