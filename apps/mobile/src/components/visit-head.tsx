@@ -45,7 +45,7 @@ export function VisitHead({
   );
   const heading = (
     <Text style={[wide || !title ? styles.date : styles.title, ink]} role="heading">
-      {title ?? headingDate(visit.scheduled_date.label)}
+      {wide || !title ? headingDate(title ?? visit.scheduled_date.label) : title}
     </Text>
   );
   const paragraphs = body.map((text, index) => (
