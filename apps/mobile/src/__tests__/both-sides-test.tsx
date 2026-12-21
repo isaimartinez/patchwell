@@ -12,10 +12,20 @@ import { Dimensions, Platform } from 'react-native';
 
 import { brand } from '@/brand';
 import { queryClient } from '@/query';
-import { getSession } from '@/session';
+import { getSession, setSession } from '@/session';
 import { tellOtherApps, watchOtherApps } from '@/sync';
 import { fakeApi, morgan } from '@/testing/fake-api';
 import { useChange } from '@/visits/use-change';
+
+// The frame as the page asks for it. The real one is an iframe, on web only.
+jest.mock('@/components/app-frame', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    AppFrame: ({ title, src }: { title: string; src: string }) => (
+      <View aria-label={title} testID={src} />
+    ),
+  };
+});
 
 const customer = brand.config.demoPeople.find((person) => person.role === 'customer')!;
 const pro = brand.config.demoPeople.find((person) => person.role === 'pro')!;
@@ -39,8 +49,15 @@ describe('both sides at once (#71)', () => {
     onWeb(1440);
     await renderRouter('./src/app', { initialUrl: '/both' });
 
-    expect(await screen.findByLabelText(`${pro.name}’s app, pro`)).toBeOnTheScreen();
-    expect(screen.getByLabelText(`${customer.name}’s app, customer`)).toBeOnTheScreen();
+    // Each frame opens the picker with its own person, who signs in there by themselves.
+    expect(await screen.findByLabelText(`${pro.name}’s app, pro`)).toHaveProp(
+      'testID',
+      `/?as=${pro.name.toLowerCase()}`,
+    );
+    expect(screen.getByLabelText(`${customer.name}’s app, customer`)).toHaveProp(
+      'testID',
+      `/?as=${customer.name.toLowerCase()}`,
+    );
     // What it can and cannot do is said on the page.
     expect(screen.getByText(/Between two devices, it shows the next time/)).toBeOnTheScreen();
   });
@@ -85,6 +102,16 @@ describe('a person named in the address', () => {
     const signIns = calls.filter((call) => call.path === '/auth/token');
     expect(signIns).toHaveLength(1);
     expect(signIns[0]?.body).toEqual({ email: customer.email, brand: brand.id });
+  });
+
+  it('leaves someone already signed in alone', async () => {
+    setSession({ token: 'tok-m', user: morgan });
+    const { calls } = fakeApi({ 'GET /visits': noVisits, 'GET /notifications': noVisits });
+    await renderRouter('./src/app', { initialUrl: `/?as=${pro.name.toLowerCase()}` });
+
+    expect(await screen.findByText('Your visits')).toBeOnTheScreen();
+    expect(calls.filter((call) => call.path === '/auth/token')).toHaveLength(0);
+    expect(getSession()?.token).toBe('tok-m');
   });
 
   it('is ignored when the brand has no such sample person', async () => {
@@ -152,28 +179,57 @@ describe('a change saved in one app', () => {
 
     sender.postMessage('changed');
 
-    await waitFor(() => expect(ask).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(5));
     expect(ask.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['visits'],
       ['notifications'],
+      ['move-options'],
+      ['reschedule-options'],
       ['visit'],
     ]);
     sender.close();
     stop();
   });
 
-  it('leaves the open visit alone while this app saves its own change', async () => {
+  it('asks for the open visit only once this app has saved its own change', async () => {
     jest.replaceProperty(Platform, 'OS', 'web');
-    jest.spyOn(queryClient, 'isMutating').mockReturnValue(1);
+    const ask = jest.spyOn(queryClient, 'invalidateQueries');
+    const stop = watchOtherApps();
+    const sender = other();
+    let saved: (value: string) => void = () => {};
+    const saving = queryClient
+      .getMutationCache()
+      .build(queryClient, {
+        mutationFn: () => new Promise<string>((resolve) => (saved = resolve)),
+      })
+      .execute(undefined);
+
+    sender.postMessage('changed');
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(4));
+    expect(ask).not.toHaveBeenCalledWith({ queryKey: ['visit'] });
+
+    saved('ok');
+    await saving;
+    await waitFor(() => expect(ask).toHaveBeenCalledWith({ queryKey: ['visit'] }));
+    expect(ask).toHaveBeenCalledTimes(5);
+    sender.close();
+    stop();
+  });
+
+  it('asks for the notices again a little later, when the API’s queue has written them', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    const later = jest.spyOn(globalThis, 'setTimeout');
     const ask = jest.spyOn(queryClient, 'invalidateQueries');
     const stop = watchOtherApps();
     const sender = other();
 
     sender.postMessage('changed');
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(5));
+    const wait = later.mock.calls.find(([, ms]) => ms === 4000)?.[0];
+    act(() => wait?.());
 
-    await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
-    await act(async () => {});
-    expect(ask).not.toHaveBeenCalledWith({ queryKey: ['visit'] });
+    expect(ask).toHaveBeenCalledTimes(6);
+    expect(ask).toHaveBeenLastCalledWith({ queryKey: ['notifications'] });
     sender.close();
     stop();
   });

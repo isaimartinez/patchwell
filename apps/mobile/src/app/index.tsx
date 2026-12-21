@@ -29,10 +29,10 @@ export default function SignIn() {
   const named = brand.config.demoPeople.find((person) => person.name.toLowerCase() === as)?.email;
   const tried = useRef(false);
   useEffect(() => {
-    if (!named || tried.current) return;
+    if (!named || session || tried.current) return;
     tried.current = true;
     mutate(named);
-  }, [named, mutate]);
+  }, [named, session, mutate]);
 
   if (session) return <Redirect href="/visits" />;
 
@@ -59,7 +59,11 @@ export default function SignIn() {
         ))}
         {/* Two apps side by side need the room (#71). */}
         {wide ? (
-          <Button label="See both sides at once" onPress={() => router.push('/both')} />
+          <Button
+            label="See both sides at once"
+            disabled={!online}
+            onPress={() => router.push('/both')}
+          />
         ) : null}
       </ScrollView>
     </SafeAreaView>

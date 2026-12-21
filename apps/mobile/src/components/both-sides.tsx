@@ -3,7 +3,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { AppFrame } from '@/components/app-frame';
 import { Enter } from '@/components/enter';
+import { Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
+import { useOnline } from '@/query';
 import { radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -13,6 +15,7 @@ const appFor = (name: string) => `/?as=${encodeURIComponent(name.toLowerCase())}
 /** Two whole apps, each with its own session, and the story between them. */
 export function BothSides({ pro, customer }: { pro: string; customer: string }) {
   const { colors } = useTheme();
+  const online = useOnline();
   const text = { color: colors.text };
   const muted = { color: colors.textMuted };
   const steps = [
@@ -29,6 +32,7 @@ export function BothSides({ pro, customer }: { pro: string; customer: string }) 
         <Text style={[styles.title, text]} role="heading">
           One visit, two people, one date.
         </Text>
+        {!online && <Note tone="off">You’re offline. Both apps need signal to open.</Note>}
         {steps.map(([what, how]) => (
           <View key={what}>
             <Text style={[styles.what, { color: colors.primary }]}>{what}</Text>
@@ -62,7 +66,7 @@ function Phone({ name, role }: { name: string; role: string }) {
           {
             borderColor: colors.text,
             backgroundColor: colors.background,
-            boxShadow: elevation.cardAsk,
+            boxShadow: elevation.column,
           },
         ]}
       >
@@ -77,8 +81,9 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: space['3xl'],
+    // Even on the narrowest wide window, each app gets more than a 320 px phone.
+    justifyContent: 'space-evenly',
+    gap: space.xl,
     padding: space.xl,
   },
   side: { flex: 1, maxWidth: size.phone.width, maxHeight: size.phone.height, height: '100%' },
