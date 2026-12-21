@@ -19,6 +19,8 @@ export function NoticeList() {
   const notices = useQuery({
     queryKey: ['notifications'],
     queryFn: () => api.listNotifications(),
+    // Drawn only on the list, which can open anew with notices in the cache: ask again (#60).
+    refetchOnMount: 'always',
   });
   const list = notices.data?.data ?? [];
   if (list.length === 0) return null;

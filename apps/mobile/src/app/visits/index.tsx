@@ -34,6 +34,8 @@ export default function Visits() {
     queryFn: ({ pageParam }) => api.listVisits(pageParam ?? undefined),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.meta.next_cursor,
+    // "Back to your visits" opens the list anew, with the rows still in the cache: ask again (#60).
+    refetchOnMount: 'always',
   });
   const rows = visits.data?.pages.flatMap((page) => page.data) ?? [];
   // The list stays mounted under a visit, and the other side can change things meanwhile: each
