@@ -1126,5 +1126,5 @@ it('with reduced motion, the sentence in the bar only fades in', async () => {
 
   // The note's own motion wraps it: the view right above the note that holds the sentence.
   const sentence = within(screen.getByTestId('reschedule-bar')).getByText(takenFriday);
-  expect(sentence.parent?.parent).toHaveStyle({ opacity: 0, transform: [{ translateY: 0 }] });
+  expect(sentence.parent?.parent).toHaveStyle({ opacity: 0, transform: [] });
 });

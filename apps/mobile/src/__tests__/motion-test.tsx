@@ -62,7 +62,7 @@ it('a list item fades in and rises 8 px, over duration.enter', async () => {
   await wait(duration.enter);
   expect(screen.getByTestId('item')).toHaveAnimatedStyle({
     opacity: 1,
-    transform: [{ translateY: 0 }],
+    transform: [],
   });
 });
 
@@ -75,13 +75,13 @@ it('with reduced motion, a list item only fades, over duration.quick', async () 
   );
   expect(screen.getByTestId('item')).toHaveAnimatedStyle({
     opacity: 0,
-    transform: [{ translateY: 0 }],
+    transform: [],
   });
 
   await wait(duration.quick + 20);
   expect(screen.getByTestId('item')).toHaveAnimatedStyle({
     opacity: 1,
-    transform: [{ translateY: 0 }],
+    transform: [],
   });
 });
 
@@ -344,7 +344,7 @@ it('with reduced motion, the tag’s new label after the withdraw fades in with 
   expect(within(screen.getByTestId('visit-tag')).getByText('Confirmed')).toBeOnTheScreen();
   expect(screen.getByTestId('visit-tag')).toHaveAnimatedStyle({
     opacity: 0,
-    transform: [{ translateY: 0 }],
+    transform: [],
   });
 
   await wait(reducedFade.duration / 2);
