@@ -10,6 +10,7 @@ import { brand } from '@/brand';
 import { WebColumn } from '@/components/web-column';
 import { queryClient, watchAppFocus, watchOnline } from '@/query';
 import { watchOtherApps } from '@/sync';
+import { useTabTitle } from '@/tab-title';
 import { useTheme } from '@/theme/use-theme';
 import { useWide } from '@/theme/use-wide';
 
@@ -37,6 +38,7 @@ export default function RootLayout() {
   useEffect(watchAppFocus, []);
   useEffect(watchOnline, []);
   useEffect(watchOtherApps, []);
+  useTabTitle();
 
   if (!ready) return null;
 

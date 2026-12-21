@@ -38,6 +38,8 @@ export type BrandConfig = {
     readonly [Role in FontRole]: { readonly family: string; readonly file: string };
   };
   readonly fontLicense: string;
+  /** The browser tab's icon, a square .png in the brand's folder (#71). */
+  readonly icon: string;
   readonly colors: { readonly [S in Scheme]: Palette };
   readonly strings: { readonly signInHeading: string; readonly personTeam: string };
   readonly demoPeople: readonly {

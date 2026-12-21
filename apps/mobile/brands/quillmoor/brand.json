@@ -29,6 +29,7 @@
     }
   },
   "fontLicense": "fonts/OFL.txt",
+  "icon": "icon.png",
   "colors": {
     "light": {
       "background": "#F3EFF2",
