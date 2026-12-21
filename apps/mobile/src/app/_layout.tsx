@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -9,9 +9,16 @@ import { Platform } from 'react-native';
 import { brand } from '@/brand';
 import { WebColumn } from '@/components/web-column';
 import { queryClient, watchAppFocus, watchOnline } from '@/query';
+import { watchOtherApps } from '@/sync';
 import { useTheme } from '@/theme/use-theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// Each screen paints its own background, so the navigator behind them paints none.
+const navigation = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: 'transparent' },
+};
 
 export default function RootLayout() {
   const { scheme, colors } = useTheme();
@@ -27,6 +34,7 @@ export default function RootLayout() {
 
   useEffect(watchAppFocus, []);
   useEffect(watchOnline, []);
+  useEffect(watchOtherApps, []);
 
   if (!ready) return null;
 
@@ -34,12 +42,20 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <WebColumn>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        />
+        <ThemeProvider value={navigation}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          >
+            {/* The two sides stand on the page's wash (#71). */}
+            <Stack.Screen
+              name="both"
+              options={{ contentStyle: { backgroundColor: 'transparent' } }}
+            />
+          </Stack>
+        </ThemeProvider>
       </WebColumn>
     </QueryClientProvider>
   );
