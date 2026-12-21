@@ -1,10 +1,10 @@
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
-import { onlineManager } from '@tanstack/react-query';
-import { act, renderRouter, screen } from 'expo-router/testing-library';
+import { focusManager, onlineManager } from '@tanstack/react-query';
+import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { clockTime, watchOnline } from '@/query';
+import { clockTime, queryClient, watchOnline } from '@/query';
 import { setSession } from '@/session';
-import { fakeApi, morgan, visit } from '@/testing/fake-api';
+import { fakeApi, morgan, problem, visit } from '@/testing/fake-api';
 import { brand } from '@/brand';
 
 const lastLoaded =
@@ -83,6 +83,80 @@ it('turns sign-in off while offline', async () => {
       name: `Continue as ${brand.config.demoPeople[0]!.name}, ${brand.config.demoPeople[0]!.role}`,
     }),
   ).toBeDisabled();
+});
+
+// #60: on the web, React Query holds a retry while the page is in the background. That is not offline.
+const failing = problem(500, 'server_error', 'Server error');
+const screens = [
+  {
+    name: 'the list',
+    url: '/visits',
+    loading: 'Loading your visits',
+    failed: 'We couldn’t load your visits. Nothing about them has changed.',
+  },
+  {
+    name: 'the visit',
+    url: '/visits/v1',
+    loading: 'Loading this visit',
+    failed: 'We couldn’t load this visit. Nothing about it has changed.',
+  },
+  {
+    name: 'the customer’s days',
+    url: '/visits/v1/move',
+    loading: 'Loading the open days',
+    failed: 'We couldn’t load the open days. Your visit hasn’t changed.',
+  },
+  {
+    name: 'the pro’s days',
+    url: '/visits/v1/reschedule',
+    loading: 'Loading your days',
+    failed: 'We couldn’t load your days. Your visit hasn’t changed.',
+  },
+  {
+    name: 'the chat',
+    url: '/visits/v1/assistant',
+    loading: 'Loading your chat',
+    failed: 'We couldn’t load your chat. Nothing about your visit has changed.',
+  },
+];
+
+it.each(screens)(
+  '$name: a request that fails in a background page shows the loading blocks, not offline, then the error once in front',
+  async ({ url, loading, failed }) => {
+    const { calls } = fakeApi({
+      'GET /visits': failing,
+      'GET /visits/v1': failing,
+      'GET /visits/v1/move-options': failing,
+      'GET /visits/v1/assistant/messages': failing,
+      'GET /notifications': failing,
+    });
+    focusManager.setFocused(false);
+    setSession({ token: 'tok', user: morgan });
+    await renderRouter('./src/app', { initialUrl: url });
+
+    // The first try failed and the retry waits for the page to come back to the front.
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(screen.getByLabelText(loading)).toBeOnTheScreen();
+    expect(screen.queryByText(/^You’re offline/)).toBeNull();
+
+    await act(async () => focusManager.setFocused(true));
+
+    expect(await screen.findByText(failed)).toBeOnTheScreen();
+    expect(screen.queryByText(/^You’re offline/)).toBeNull();
+  },
+);
+
+it('says the visits never loaded offline show up with signal, and asks nothing of the API', async () => {
+  const { calls } = fakeApi({ 'GET /visits': { status: 200, body: { data: [visit()] } } });
+  onlineManager.setOnline(false);
+  setSession({ token: 'tok', user: morgan });
+  await renderRouter('./src/app', { initialUrl: '/visits' });
+
+  expect(
+    await screen.findByText('You’re offline. Your visits show up when you have signal.'),
+  ).toBeOnTheScreen();
+  expect(calls).toEqual([]);
 });
 
 it('takes online and offline from NetInfo on iOS and Android', () => {

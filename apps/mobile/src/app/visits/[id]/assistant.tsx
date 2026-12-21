@@ -24,7 +24,7 @@ import { Enter } from '@/components/enter';
 import { OfflineBanner } from '@/components/offline-banner';
 import { LoadFailed, Note, type Tone } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
-import { queryClient, useOnline } from '@/query';
+import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useReducedMotion } from '@/theme/reduced-motion';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -440,10 +440,7 @@ export default function AssistantScreen() {
         )}
       </Enter>
     );
-  } else if (
-    (chat.isPending && chat.fetchStatus === 'paused') ||
-    (visit.isPending && visit.fetchStatus === 'paused')
-  ) {
+  } else if (waitsForSignal(chat, online) || waitsForSignal(visit, online)) {
     body = <Note tone="off">You’re offline. Your chat shows up when you have signal.</Note>;
   } else if (chat.isPending || visit.isPending) {
     body = <ChatBlocks label="Loading your chat" />;

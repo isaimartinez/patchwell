@@ -11,9 +11,11 @@ import {
   fakeApi,
   lookingForPro,
   morgan,
+  movedByPro,
   notification,
   openProposal,
   problem,
+  proVisit,
   takenByKai,
   timeRanOut,
   visit,
@@ -371,6 +373,53 @@ it('row 8 for the pro: the visit that ran out leaves the list, and its notice sh
   expect(screen.getByText('Friday, January 15')).toBeOnTheScreen();
   expect(screen.queryByText('Thursday, January 14')).toBeNull();
   expect(screen.queryByText('Waiting for Morgan')).toBeNull();
+});
+
+it('asks for the visits and the notices again on the way back from a visit (#60)', async () => {
+  const picked = notification({
+    id: 'n2',
+    code: 'customer_picked',
+    title: 'Morgan picked Friday, January 15',
+    body: 'Thursday, January 14 is off your list.',
+  });
+  const { calls } = fakeApi({
+    // Morgan picks one of Dana's dates while Dana is on the visit: the list's next answer has it.
+    'GET /visits': [page([datesSent()]), page([movedByPro('pro')])],
+    'GET /notifications': [notices([]), notices([picked])],
+    'GET /visits/v1': { status: 200, body: { data: datesSent() } },
+  });
+  await openList(dana);
+  expect(await screen.findByText('Waiting for Morgan')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: /Thursday, January 14/ }));
+  await screen.findByRole('button', { name: 'Visits' });
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Visits' }));
+
+  expect(await screen.findByRole('heading', { name: picked.title })).toBeOnTheScreen();
+  expect(await screen.findByText('Friday, January 15')).toBeOnTheScreen();
+  expect(screen.queryByText('Waiting for Morgan')).toBeNull();
+  expect(calls.filter((call) => call.path === '/visits')).toHaveLength(2);
+});
+
+it('asks for the visits again when "Back to your visits" opens the list anew (#60 review)', async () => {
+  fakeApi({
+    // The visit left Dana's list while Dana was on it: the picker's days answer 404.
+    'GET /visits': [page([proVisit()]), page([])],
+    'GET /notifications': notices([]),
+    'GET /visits/v1': { status: 200, body: { data: proVisit() } },
+    'GET /visits/v1/move-options': problem(404, 'not_found', 'Not found'),
+  });
+  await openList(dana);
+  await fireEvent.press(await screen.findByRole('button', { name: /Thursday, January 14/ }));
+  await fireEvent.press(
+    await screen.findByRole('button', { name: 'I can’t make Thursday, January 14' }),
+  );
+  expect(await screen.findByText('This visit isn’t available.')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to your visits' }));
+
+  expect(await screen.findByText('No visits yet')).toBeOnTheScreen();
+  expect(screen.queryByText('Thursday, January 14')).toBeNull();
 });
 
 describe('row 8 for the customer, on the way back from the visit', () => {

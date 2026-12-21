@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,12 +24,19 @@ import { ReasonOptions } from '@/components/reason-options';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { hapticPicked } from '@/haptics';
-import { queryClient, useOnline } from '@/query';
+import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { reschedule } from '@/theme/requests';
 import { border, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { markJustMoved } from '@/visits/just-moved';
 import { noAnswer, stillStandsForPro, takenSentence, useChange } from '@/visits/use-change';
+
+/**
+ * On the web, a browser keeps a scroll that sits at its end pinned to the end: when the bar under it
+ * grows, the days move up under the pro's finger (#60). React Native has no such anchoring, and
+ * its style type has no key for the CSS property, so the web gets it here.
+ */
+const noAnchor = { overflowAnchor: 'none' } as ViewStyle;
 
 /** The pro's two ways to change the date. A 409 names the one blocked, with the API's reason. */
 const ways: readonly VisitActionName[] = ['move_inside_window', 'propose_dates'];
@@ -85,6 +93,11 @@ export default function RescheduleScreen() {
   const sending = useRef<Intent | null>(null);
   // The same intent, for drawing: after no answer it is the one to send again.
   const [sent, setSent] = useState<Intent | null>(null);
+  // After one of several days was gone, until the days are listed again.
+  const [reloading, setReloading] = useState(false);
+  // The bar only grows. A send, an unpick or a shorter status line would take a line out of it,
+  // and at the end of the scroll the browser would pull the days down under the next tap (#60).
+  const [barHeight, setBarHeight] = useState(0);
 
   const navigation = useNavigation();
   const visit = useQuery({ queryKey: ['visit', id], queryFn: () => api.getVisit(id) });
@@ -112,11 +125,15 @@ export default function RescheduleScreen() {
       back();
     },
     onClosed: (title, error) => {
-      setPicked([]);
       const intent = sending.current;
+      // With several days sent, the API does not say which one is gone. The picks stay, and the
+      // days asked for again below drop the one no longer listed (#60). Any other 409 clears them.
       const allowed = (action: VisitActionName) =>
         error.visit?.allowed_actions.includes(action) ?? false;
       const way: VisitActionName = intent?.inside ? 'move_inside_window' : 'propose_dates';
+      const several =
+        error.code === 'option_unavailable' && (intent?.days.length ?? 0) > 1 && allowed(way);
+      if (!several) setPicked([]);
       const [only] = intent?.days.length === 1 ? intent.days : [];
       if (error.code === 'option_unavailable' && only && allowed(way)) {
         // The one day sent is not open. The API says so for a full day, one out of range or a bad
@@ -131,7 +148,12 @@ export default function RescheduleScreen() {
         // The days or the window moved on, or offers ran out: say why, and ask for the days again.
         const blocked = error.visit?.blocked_actions.find((entry) => entry.action === way);
         setClosed({ kind: 'other', title: blocked?.label ?? title });
-        void options.refetch();
+        const reload = options.refetch();
+        if (several) {
+          // The gone day is among the picks until the days come back: nothing is sent meanwhile.
+          setReloading(true);
+          void reload.finally(() => setReloading(false));
+        }
       }
     },
   });
@@ -183,6 +205,10 @@ export default function RescheduleScreen() {
     else if (invalid && (reasonError || noteError)) failure = null;
     else if (change.mutation.isError) failure = stillStandsForPro(now);
   }
+  // Each of these stays true after a new pick, so the sentence stays until the next send (#60).
+  const [lastFailure, setLastFailure] = useState<string | null>(null);
+  if (failure !== null && failure !== lastFailure) setLastFailure(failure);
+  const said = busy ? null : (failure ?? lastFailure);
 
   const trimmed = note.trim();
   // The API says which reasons need a note; the button asks for it before the API has to.
@@ -239,6 +265,7 @@ export default function RescheduleScreen() {
   const onSend = () => {
     if (!first || !reason || missing) return;
     setClosed(null);
+    setLastFailure(null);
     const intent = { days, inside: !offering, reason, note: trimmed === '' ? null : trimmed };
     sending.current = intent;
     setSent(intent);
@@ -264,7 +291,7 @@ export default function RescheduleScreen() {
       <View style={styles.column}>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
         {/* Why the last try did not go through stays, even when no days are left to pick. */}
-        {failure ? <Note tone="bad">{failure}</Note> : null}
+        {said ? <Note tone="bad">{said}</Note> : null}
         <EmptyCard
           title="No days with room"
           body={`You have no days with room to move it to right now. ${now.scheduled_date.label} stays booked.`}
@@ -276,7 +303,6 @@ export default function RescheduleScreen() {
     body = (
       <Enter kind="fade" style={styles.column}>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
-        {failure ? <Note tone="bad">{failure}</Note> : null}
         {inside.length > 0 && (
           <View style={styles.section}>
             <Text style={[styles.label, text]}>{windowLabel}</Text>
@@ -345,10 +371,25 @@ export default function RescheduleScreen() {
         </View>
       </Enter>
     );
+    // Why the last try did not go through sits with the button, under the scroll, not above the
+    // days, so the next tap lands where the pro aims (#60).
     bar = (
       <View
-        style={[styles.bar, { backgroundColor: colors.background, borderColor: colors.divider }]}
+        testID="reschedule-bar"
+        onLayout={(event) => {
+          const { height } = event.nativeEvent.layout;
+          if (height > barHeight) setBarHeight(height);
+        }}
+        style={[
+          styles.bar,
+          {
+            minHeight: barHeight,
+            backgroundColor: colors.background,
+            borderColor: colors.divider,
+          },
+        ]}
       >
+        {said ? <Note tone="bad">{said}</Note> : null}
         {missing ? null : (
           <Enter kind="status" key={offering ? 'offer' : 'move'}>
             <Text style={[styles.small, text]}>
@@ -361,15 +402,12 @@ export default function RescheduleScreen() {
         <Button
           label={action}
           variant="main"
-          disabled={missing !== null || busy || !online}
+          disabled={missing !== null || busy || !online || reloading}
           onPress={onSend}
         />
       </View>
     );
-  } else if (
-    (options.isPending && options.fetchStatus === 'paused') ||
-    (visit.isPending && visit.fetchStatus === 'paused')
-  ) {
+  } else if (waitsForSignal(options, online) || waitsForSignal(visit, online)) {
     body = <Note tone="off">You’re offline. Your days show up when you have signal.</Note>;
   } else if (options.isPending || visit.isPending) {
     body = <DayBlocks label="Loading your days" />;
@@ -411,7 +449,12 @@ export default function RescheduleScreen() {
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          testID="reschedule-scroll"
+          style={Platform.OS === 'web' ? noAnchor : undefined}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
           <TopBar back={{ label: 'Visit', onPress: back }} />
           <Text style={[styles.title, text]} role="heading">
             When can you come?

@@ -20,7 +20,7 @@ import { TopBar } from '@/components/top-bar';
 import { VisitFacts } from '@/components/visit-facts';
 import { noticeSentence, tagOf, VisitTag, windowHolds } from '@/components/visit-row';
 import { hapticPicked } from '@/haptics';
-import { queryClient, useOnline } from '@/query';
+import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
 import { poll } from '@/theme/requests';
 import { colors, space, type } from '@/theme/tokens';
@@ -248,7 +248,7 @@ export default function VisitScreen() {
         {actions}
       </Enter>
     );
-  } else if (visit.isPending && visit.fetchStatus === 'paused') {
+  } else if (waitsForSignal(visit, online)) {
     body = <Note tone="off">You’re offline. This visit shows up when you have signal.</Note>;
   } else if (visit.isPending) {
     body = <VisitBlocks label="Loading this visit" />;

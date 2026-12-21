@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,7 +13,7 @@ import { OfflineBanner } from '@/components/offline-banner';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { VisitRow } from '@/components/visit-row';
-import { useOnline } from '@/query';
+import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
 import { colors, space, type } from '@/theme/tokens';
 
@@ -33,8 +34,23 @@ export default function Visits() {
     queryFn: ({ pageParam }) => api.listVisits(pageParam ?? undefined),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.meta.next_cursor,
+    // "Back to your visits" opens the list anew, with the rows still in the cache: ask again (#60).
+    refetchOnMount: 'always',
   });
   const rows = visits.data?.pages.flatMap((page) => page.data) ?? [];
+  // The list stays mounted under a visit, and the other side can change things meanwhile: each
+  // return asks for the visits and the notices again. The first opening already asks (#60).
+  const opened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!opened.current) {
+        opened.current = true;
+        return;
+      }
+      void queryClient.invalidateQueries({ queryKey: ['visits'] });
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    }, []),
+  );
 
   const header = (
     <View style={styles.header}>
@@ -55,7 +71,7 @@ export default function Visits() {
   );
 
   let body = null;
-  if (visits.isPending && visits.fetchStatus === 'paused') {
+  if (waitsForSignal(visits, online)) {
     body = <Note tone="off">You’re offline. Your visits show up when you have signal.</Note>;
   } else if (visits.isPending) {
     body = <VisitRowBlocks label="Loading your visits" />;

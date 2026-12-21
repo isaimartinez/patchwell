@@ -14,7 +14,7 @@ import { ProposalOptions } from '@/components/proposal-options';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { hapticPicked } from '@/haptics';
-import { queryClient, useOnline } from '@/query';
+import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useReducedMotion } from '@/theme/reduced-motion';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -206,10 +206,7 @@ export default function MoveScreen() {
         </View>
       </Enter>
     );
-  } else if (
-    (options.isPending && options.fetchStatus === 'paused') ||
-    (visit.isPending && visit.fetchStatus === 'paused')
-  ) {
+  } else if (waitsForSignal(options, online) || waitsForSignal(visit, online)) {
     body = <Note tone="off">You’re offline. The open days show up when you have signal.</Note>;
   } else if (options.isPending || visit.isPending) {
     body = <DayBlocks label="Loading the open days" />;
