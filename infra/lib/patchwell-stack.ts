@@ -142,6 +142,9 @@ export class PatchwellStack extends cdk.Stack {
         secrets,
         essential: true,
         healthCheck,
+        // The queue worker exits every hour (`--max-time`, docker/entrypoint.sh). Without this its
+        // exit stops the only task, and the API with it (#71).
+        ...(role === 'queue' && { enableRestartPolicy: true, restartAttemptPeriod: cdk.Duration.seconds(60) }),
         logging: ecs.LogDrivers.awsLogs({ logGroup, streamPrefix: role }),
       });
 

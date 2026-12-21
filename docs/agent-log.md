@@ -376,3 +376,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why it was missed:** the plan named shared storage as the risk of two apps in one page, and not shared history. The checks of #76 never took one side back with a visit open on the other.
 - **How it was caught:** in a rehearsal of the whole demo on the live site, the day before showing it.
 - **What changed:** inside a frame the app no longer writes to the browser's history or takes steps in it, with tests seen failing ([`evidence/71/both-history.md`](evidence/71/both-history.md)). Lesson: when two copies of an app share a tab, list everything a tab shares (storage, history, channels) and try each with both copies in use.
+
+## 2026-12-21: the live API went down, likely every hour since the first deploy
+
+- **What went wrong:** the queue worker was started with `--max-time=3600`, and its container was marked `essential` in a service with one task. Each file is right alone. Together, the worker's hourly exit stops the API for over a minute.
+- **Why it was missed:** every check of the live demo was a few minutes long, and the deploy's own smoke check runs seconds after the deploy. `docs/evidence/deploy.md` says that the queue container's logs were never read.
+- **How it was caught:** by chance. A live check of #82 fell on the hour, and the deploy times matched. AWS's logs were not read, so the cause is inferred ([`evidence/71/hourly-outage.md`](evidence/71/hourly-outage.md)).
+- **What changed:** ECS restarts the queue container alone, with a test seen failing. Lesson: before calling a live service up, probe it for longer than the longest timer in it.
