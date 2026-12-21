@@ -5,7 +5,7 @@ import { Enter } from '@/components/enter';
 import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-card';
 import { Tag, type Tone } from '@/components/screen-state';
-import { border, colors, elevation, radius, size, space, type } from '@/theme/tokens';
+import { colors, elevation, radius, size, space, type } from '@/theme/tokens';
 
 const noticeTone: Record<NonNullable<Visit['notice']>['code'], Tone> = {
   date_passed: 'bad',
@@ -114,12 +114,12 @@ export function headingDate(label: string) {
 }
 
 /** The date as a tile: a quiet mono weekday over a large, tight day number (screens.html). */
-function DateTile({ iso }: { iso: string }) {
+function DateTile({ iso, current }: { iso: string; current: boolean }) {
   const { weekday, day } = tileOf(iso);
   return (
-    <View testID="date-tile" style={styles.tile} aria-hidden>
-      <Text style={styles.mono}>{weekday}</Text>
-      <Text style={styles.day}>{day}</Text>
+    <View testID="date-tile" style={[styles.tile, current && styles.currentTile]} aria-hidden>
+      <Text style={[styles.mono, current && styles.onCurrent]}>{weekday}</Text>
+      <Text style={[styles.day, current && styles.onCurrent]}>{day}</Text>
     </View>
   );
 }
@@ -143,9 +143,9 @@ export function VisitRow({
       accessibilityRole="button"
       accessibilityLabel={`${visit.service}, ${visit.scheduled_date.label}`}
       onPress={onPress}
-      style={(pressed) => [styles.row, current && styles.current, pressed && styles.pressed]}
+      style={(pressed) => [styles.row, pressed && styles.pressed]}
     >
-      <DateTile iso={visit.scheduled_date.date} />
+      <DateTile iso={visit.scheduled_date.date} current={current} />
       <View style={styles.text}>
         <Text style={styles.service}>{visit.service}</Text>
         <Text style={styles.who}>{headingDate(visit.scheduled_date.label)}</Text>
@@ -169,7 +169,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: elevation.card,
   },
-  current: { outlineWidth: border.strong, outlineColor: colors.primary, outlineStyle: 'solid' },
+  // The open visit is told apart by its tile, since cards have no outline.
+  currentTile: { backgroundColor: colors.primary },
+  onCurrent: { color: colors.onPrimary },
   pressed: { backgroundColor: colors.primarySoft },
   tile: {
     width: size.dateTile,

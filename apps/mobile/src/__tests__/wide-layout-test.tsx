@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
@@ -18,7 +19,10 @@ import {
 } from '@/testing/fake-api';
 import { backToPhone, onWeb } from '@/testing/window';
 
-afterEach(backToPhone);
+afterEach(() => {
+  backToPhone();
+  onlineManager.setOnline(true);
+});
 
 const ok = (data: unknown) => ({ status: 200, body: { data } });
 const page = (data: Visit[]) => ({ status: 200, body: { data, meta: { next_cursor: null } } });
@@ -163,6 +167,16 @@ describe('visits on a wide web window (#71)', () => {
 
     expect(await screen.findByText('No visits booked')).toBeOnTheScreen();
     expect(screen).toHavePathname('/visits');
+  });
+
+  it('offline, with no list yet, leaves the pane empty and lets the list say why', async () => {
+    onlineManager.setOnline(false);
+    setSession({ token: 'tok', user: morgan });
+    fakeApi({ 'GET /visits': page([first]), 'GET /notifications': page([]) });
+    await renderRouter('./src/app', { initialUrl: '/visits' });
+
+    expect(await side().findByText(/You’re offline/)).toBeOnTheScreen();
+    expect(pane().queryByLabelText('Loading a visit')).toBeNull();
   });
 });
 

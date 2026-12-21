@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { VisitBlocks } from '@/components/blocks';
 import { useVisits, VisitList } from '@/components/visit-list';
+import { useOnline, waitsForSignal } from '@/query';
 import { space } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
 
@@ -13,14 +14,17 @@ export default function Visits() {
 
 /** With no visit open, the pane opens the one that waits for an answer, or the next one. */
 function FirstVisit() {
-  const { rows, isPending } = useVisits();
+  const visits = useVisits();
+  const online = useOnline();
+  const { rows, isPending } = visits;
+  const loading = isPending && !waitsForSignal(visits, online);
   const first = rows.find((row) => row.allowed_actions.includes('accept_proposal')) ?? rows[0];
   if (first) {
     return <Redirect href={{ pathname: '/visits/[id]', params: { id: String(first.id) } }} />;
   }
   // The list says why there is none: still loading, offline, failed or empty.
   return (
-    <View style={styles.pane}>{isPending ? <VisitBlocks label="Loading a visit" /> : null}</View>
+    <View style={styles.pane}>{loading ? <VisitBlocks label="Loading a visit" /> : null}</View>
   );
 }
 
