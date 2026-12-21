@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { isLoaded } from 'expo-font';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
 import RootLayout from '@/app/_layout';
 import { brand } from '@/brand';
 import { duration, spring } from '@/theme/motion';
-import { fonts } from '@/theme/tokens';
+import { fonts, layout } from '@/theme/tokens';
+import { themeFor } from '@/theme/use-theme';
 
 // These cover the setup every screen depends on.
 
@@ -42,6 +43,36 @@ it('shows an error at once, with no retries', async () => {
   await renderRouter({ _layout: RootLayout, index: Screen });
 
   expect(await screen.findByText('Failed')).toBeOnTheScreen();
+});
+
+describe('the web column (#62)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  function Screen() {
+    return <Text>Screen</Text>;
+  }
+
+  it('puts the app in one centered column, phone wide, over the brand’s wash on web', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    await renderRouter({ _layout: RootLayout, index: Screen });
+
+    expect(await screen.findByText('Screen')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(screen.getByTestId('web-column').props.style)).toMatchObject({
+      width: '100%',
+      maxWidth: layout.column,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('web-page').props.style)).toMatchObject({
+      alignItems: 'center',
+      backgroundImage: themeFor('light').wash,
+    });
+  });
+
+  it('leaves native full width, with no column', async () => {
+    await renderRouter({ _layout: RootLayout, index: Screen });
+
+    expect(await screen.findByText('Screen')).toBeOnTheScreen();
+    expect(screen.queryByTestId('web-column')).toBeNull();
+  });
 });
 
 it('loads the motion tokens, which need Reanimated', () => {

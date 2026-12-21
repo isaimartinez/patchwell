@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PressableScale } from '@/components/pressable-card';
-import { border, colors, radius, size, space, type } from '@/theme/tokens';
+import { border, colors, elevation, radius, size, space, type } from '@/theme/tokens';
 
 type Variant = 'main' | 'secondary' | 'link';
 
@@ -72,10 +72,17 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.lg,
   },
-  main: { backgroundColor: colors.primary },
-  secondary: { borderWidth: border.strong, borderColor: colors.primary },
+  // Glass buttons (screens.html, `.btn`): the main one is ink that casts a soft shadow; a secondary
+  // one is a surface with the 1.5 px control edge. Never a full pill.
+  main: { backgroundColor: colors.primary, boxShadow: elevation.main },
+  secondary: {
+    backgroundColor: colors.surface,
+    borderWidth: border.control,
+    borderColor: colors.border,
+    boxShadow: elevation.control,
+  },
   link: { justifyContent: 'space-between', paddingHorizontal: 0, borderRadius: 0 },
-  disabled: { backgroundColor: colors.disabled, borderColor: colors.disabled },
+  disabled: { backgroundColor: colors.disabled, borderColor: colors.disabled, boxShadow: 'none' },
   linkDisabled: {},
   label: { ...type.button, color: colors.primary },
   mainLabel: { color: colors.onPrimary },

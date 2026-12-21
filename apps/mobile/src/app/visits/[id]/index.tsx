@@ -16,9 +16,10 @@ import { OfflineBanner } from '@/components/offline-banner';
 import { MovedByProHead, ProVisit, waitingOffer } from '@/components/pro-visit';
 import { ProposalOptions } from '@/components/proposal-options';
 import { LoadFailed, Note } from '@/components/screen-state';
-import { TopBar } from '@/components/top-bar';
+import { LinksGroup } from '@/components/glass';
+import { FloatingBar, TopBar } from '@/components/top-bar';
 import { VisitFacts } from '@/components/visit-facts';
-import { noticeSentence, tagOf, VisitTag, windowHolds } from '@/components/visit-row';
+import { headingDate, noticeSentence, tagOf, VisitTag, windowHolds } from '@/components/visit-row';
 import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
@@ -268,13 +269,15 @@ export default function VisitScreen() {
         aria-hidden={sheet !== null}
         importantForAccessibility={sheet !== null ? 'no-hide-descendants' : 'auto'}
       >
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <TopBar
-            back={{
-              label: 'Visits',
-              onPress: () => (router.canGoBack() ? router.back() : router.replace('/visits')),
-            }}
-          />
+        <ScrollView contentContainerStyle={styles.scroll} stickyHeaderIndices={[0]}>
+          <FloatingBar>
+            <TopBar
+              back={{
+                label: 'Visits',
+                onPress: () => (router.canGoBack() ? router.back() : router.replace('/visits')),
+              }}
+            />
+          </FloatingBar>
           <OfflineBanner updatedAt={visit.dataUpdatedAt} />
           {body}
         </ScrollView>
@@ -434,7 +437,7 @@ function VisitDetails({
   const byPro = visit.last_move?.by === 'pro' ? visit.last_move : null;
   const date = (
     <Text style={styles.date} role="heading">
-      {visit.scheduled_date.label}
+      {headingDate(visit.scheduled_date.label)}
     </Text>
   );
 
@@ -508,6 +511,17 @@ function Actions({
   const change = find('change_date');
   const person = find('request_person');
   const assistant = visit.allowed_actions.includes('message_assistant');
+  // When nobody came, a person is the only way forward, so it is the main button, out of the links.
+  const personIsMain = visit.notice?.code === 'date_passed';
+  const askPerson = (person.allowed || person.blocked) && (
+    <Button
+      label="Ask for a person"
+      variant={personIsMain ? 'main' : 'link'}
+      disabled={!person.allowed || !online}
+      reason={person.blocked?.label}
+      onPress={onAskPerson}
+    />
+  );
 
   return (
     <>
@@ -521,33 +535,28 @@ function Actions({
           }
         />
       )}
-      {assistant && (
-        <Button
-          label="Write to the assistant"
-          variant="link"
-          disabled={!online}
-          onPress={() =>
-            router.push({ pathname: '/visits/[id]/assistant', params: { id: String(visit.id) } })
-          }
-        />
+      {personRequested && (
+        <Note tone="ok">Done. A person will read this. The visit stays as it is.</Note>
       )}
-      {personRequested ? (
-        <>
-          <Note tone="ok">Done. A person will read this. The visit stays as it is.</Note>
-          <Button label="A person has this visit" variant="link" disabled />
-        </>
-      ) : (
-        (person.allowed || person.blocked) && (
+      {!personRequested && personIsMain && askPerson}
+      {/* The links float as one pane of glass (identity.md, "Glass layer"). */}
+      <LinksGroup>
+        {assistant && (
           <Button
-            label="Ask for a person"
-            // When nobody came, a person is the only way forward, so it is the main button.
-            variant={visit.notice?.code === 'date_passed' ? 'main' : 'link'}
-            disabled={!person.allowed || !online}
-            reason={person.blocked?.label}
-            onPress={onAskPerson}
+            label="Write to the assistant"
+            variant="link"
+            disabled={!online}
+            onPress={() =>
+              router.push({ pathname: '/visits/[id]/assistant', params: { id: String(visit.id) } })
+            }
           />
-        )
-      )}
+        )}
+        {personRequested ? (
+          <Button label="A person has this visit" variant="link" disabled />
+        ) : (
+          !personIsMain && askPerson
+        )}
+      </LinksGroup>
     </>
   );
 }

@@ -8,7 +8,7 @@ import { Button } from '@/components/action-button';
 import { MovedStitch } from '@/components/moved-stitch';
 import { ProposalOptions } from '@/components/proposal-options';
 import { Note } from '@/components/screen-state';
-import { noticeSentence, tagOf, VisitTag } from '@/components/visit-row';
+import { headingDate, noticeSentence, tagOf, VisitTag } from '@/components/visit-row';
 import { VisitFacts } from '@/components/visit-facts';
 import { queryClient } from '@/query';
 import { space, type } from '@/theme/tokens';
@@ -152,7 +152,7 @@ export function ProVisit({
       <>
         <VisitTag visit={visit} fade={tagChanged} />
         <Text style={[styles.date, text]} role="heading">
-          {visit.scheduled_date.label}
+          {headingDate(visit.scheduled_date.label)}
         </Text>
         <Text style={[styles.body, text]}>{sentence}</Text>
       </>
@@ -193,7 +193,7 @@ export function ProVisit({
     head = (
       <>
         <Text style={[styles.date, text]} role="heading">
-          {visit.scheduled_date.label}
+          {headingDate(visit.scheduled_date.label)}
         </Text>
         {visit.proposal ? <Text style={[styles.body, text]}>{visit.proposal.title}</Text> : null}
         <VisitTag visit={visit} fade={tagChanged} />

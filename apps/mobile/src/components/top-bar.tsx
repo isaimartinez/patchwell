@@ -1,8 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { brand } from '@/brand';
+import { useGlass } from '@/components/glass';
 import { PressableScale } from '@/components/pressable-card';
 import { colors, radius, size, space, type } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
 
 type Link = { label: string; onPress: () => void; disabled?: boolean };
 
@@ -11,7 +14,7 @@ export function TopBar({ back, right }: { back?: Link; right?: Link }) {
   return (
     <View style={styles.bar}>
       {back ? (
-        <BarLink {...back} text={`‹ ${back.label}`} />
+        <BarLink {...back} text={`‹ ${back.label}`} capsule />
       ) : (
         <Text style={styles.word} accessibilityRole="header">
           {brand.config.wordmark.text}
@@ -22,15 +25,45 @@ export function TopBar({ back, right }: { back?: Link; right?: Link }) {
   );
 }
 
-function BarLink({ label, text, onPress, disabled = false }: Link & { text: string }) {
+/**
+ * Holds the top bar still while content scrolls beneath it. On web a fade from `background` keeps
+ * content from colliding with the capsule; natively the bar sits on solid `background`. Give it to a
+ * ScrollView as its first child, with `stickyHeaderIndices={[0]}`, in a column padded by `xl`.
+ */
+export function FloatingBar({ children }: { children: ReactNode }) {
+  const { colors, fade } = useTheme();
+  // React Native Web passes the gradient to CSS; React Native's types do not list it.
+  const web = { backgroundImage: fade };
+  const look = Platform.OS === 'web' ? (web as ViewStyle) : { backgroundColor: colors.background };
+  return (
+    <View testID="floating-bar" style={[styles.floating, look]}>
+      {children}
+    </View>
+  );
+}
+
+/** A link in the bar. The way back is the glass capsule (identity.md, "Glass layer"). */
+function BarLink({
+  label,
+  text,
+  onPress,
+  disabled = false,
+  capsule = false,
+}: Link & { text: string; capsule?: boolean }) {
+  const glass = useGlass();
   return (
     <PressableScale
+      testID={capsule ? 'back-capsule' : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={(pressed) => [styles.link, pressed && styles.pressed]}
+      style={(pressed) => [
+        styles.link,
+        capsule && [glass, styles.capsule],
+        pressed && styles.pressed,
+      ]}
     >
       <Text style={[styles.linkText, disabled && styles.muted]}>{text}</Text>
     </PressableScale>
@@ -54,6 +87,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space.sm,
     borderRadius: radius.md,
+  },
+  floating: { marginHorizontal: -space.xl, paddingHorizontal: space.xl, zIndex: 1 },
+  // 48 tall, radius 18, a little more room after the label than before the chevron.
+  capsule: {
+    borderRadius: radius.input,
+    paddingLeft: space.md,
+    paddingRight: space.lg,
+    marginLeft: space.sm,
   },
   pressed: { backgroundColor: colors.primarySoft },
   linkText: { ...type.label, color: colors.primary },

@@ -1,6 +1,6 @@
 import { useColorScheme } from 'react-native';
 
-import { elevations, glass, palettes, veils } from './tokens';
+import { elevations, fades, glass, palettes, veils, washes } from './tokens';
 
 export type Scheme = keyof typeof palettes;
 
@@ -18,6 +18,8 @@ export function themeFor(scheme: Scheme) {
     glass: glass[scheme],
     elevation: elevations[scheme],
     veil: veils[scheme],
+    wash: washes[scheme],
+    fade: fades[scheme],
   };
 }
 

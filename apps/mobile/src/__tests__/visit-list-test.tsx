@@ -1,4 +1,5 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 
 import type { Notification, User, Visit } from '@/api/types';
 import { queryClient } from '@/query';
@@ -21,6 +22,7 @@ import {
   visit,
 } from '@/testing/fake-api';
 import { poll } from '@/theme/requests';
+import { elevation } from '@/theme/tokens';
 import { brand } from '@/brand';
 
 const page = (data: Visit[], next: string | null = null) => ({
@@ -54,6 +56,23 @@ it('draws each of the customer’s visits from the labels the API sent', async (
   expect(screen.getByText('Confirmed')).toBeOnTheScreen();
   expect(screen.getByText('Thursday, December 10')).toBeOnTheScreen();
   expect(screen.getByText('Completed')).toBeOnTheScreen();
+});
+
+it('draws a row as a solid card with no outline, and its date as a tile (#62)', async () => {
+  fakeApi({ 'GET /visits': page([visit()]) });
+  await openList(morgan);
+
+  const row = await screen.findByTestId('visit-row');
+  const card = StyleSheet.flatten(within(row).getByTestId('press-scale').props.style);
+  expect(card.borderWidth ?? 0).toBe(0);
+  expect(card.boxShadow).toBe(elevation.card);
+  // 2027-01-14 is a Thursday: a mono weekday over the day number. Screen readers skip the tile and
+  // read the row's name, which has the API's label.
+  const hidden = { includeHiddenElements: true };
+  const tile = within(within(row).getByTestId('date-tile', hidden));
+  expect(tile.getByText('Thu', hidden)).toBeTruthy();
+  expect(tile.getByText('14', hidden)).toBeTruthy();
+  expect(row).toHaveAccessibleName('Lawn mowing, Thursday, January 14');
 });
 
 it('draws the status in the words the API sent', async () => {

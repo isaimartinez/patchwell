@@ -4,7 +4,7 @@ import type { Role, Visit } from '@/api/types';
 import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-card';
 import { Tag, type Tone } from '@/components/screen-state';
-import { border, colors, radius, space, type } from '@/theme/tokens';
+import { colors, elevation, radius, size, space, type } from '@/theme/tokens';
 
 const noticeTone: Record<NonNullable<Visit['notice']>['code'], Tone> = {
   date_passed: 'bad',
@@ -75,6 +75,35 @@ export function otherPerson(visit: Visit, role: Role) {
   return visit.pro ? `With ${visit.pro.name}` : 'Pro not assigned yet';
 }
 
+// Display only: the tile writes the API's ISO date as its weekday and day. The API's label stays
+// in the row, in words. UTC, so the day is the one the API sent.
+const weekdayOf = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
+
+/** The pieces of a date tile, from an ISO date such as `2027-01-14`: Thu and 14. */
+export function tileOf(iso: string) {
+  const day = new Date(`${iso}T00:00:00Z`);
+  return { weekday: weekdayOf.format(day), day: String(day.getUTCDate()) };
+}
+
+/**
+ * The API's date label for a large heading: the day number keeps to its month with a no-break
+ * space, so "Tuesday, December 22" wraps after the weekday and never strands the "22".
+ */
+export function headingDate(label: string) {
+  return label.replace(/ (\d+)$/, '\u00A0$1');
+}
+
+/** The date as a tile: a quiet mono weekday over a large, tight day number (screens.html). */
+function DateTile({ iso }: { iso: string }) {
+  const { weekday, day } = tileOf(iso);
+  return (
+    <View testID="date-tile" style={styles.tile} aria-hidden>
+      <Text style={styles.mono}>{weekday}</Text>
+      <Text style={styles.day}>{day}</Text>
+    </View>
+  );
+}
+
 export function VisitRow({
   visit,
   role,
@@ -86,14 +115,16 @@ export function VisitRow({
 }) {
   return (
     <PressableScale
+      testID="visit-row"
       accessibilityRole="button"
       accessibilityLabel={`${visit.service}, ${visit.scheduled_date.label}`}
       onPress={onPress}
       style={(pressed) => [styles.row, pressed && styles.pressed]}
     >
+      <DateTile iso={visit.scheduled_date.date} />
       <View style={styles.text}>
-        <Text style={styles.date}>{visit.scheduled_date.label}</Text>
         <Text style={styles.service}>{visit.service}</Text>
+        <Text style={styles.who}>{visit.scheduled_date.label}</Text>
         <Text style={styles.who}>{otherPerson(visit, role)}</Text>
         <VisitTag visit={visit} />
       </View>
@@ -105,21 +136,32 @@ export function VisitRow({
 }
 
 const styles = StyleSheet.create({
+  // A solid card: no outline, set apart by tone and the card shadow (identity.md).
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    padding: space.lg,
-    borderWidth: border.control,
-    borderColor: colors.border,
+    gap: space.lg,
+    padding: space.md,
+    paddingRight: space.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
+    boxShadow: elevation.card,
   },
   pressed: { backgroundColor: colors.primarySoft },
+  tile: {
+    width: size.dateTile,
+    alignSelf: 'stretch',
+    minHeight: size.dateTile + space.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+  },
+  mono: { ...type.monoLabel, color: colors.textMuted },
+  day: { ...type.dateTile, color: colors.text },
   // The fade wraps the tag, and keeps it as wide as its label.
   tag: { alignSelf: 'flex-start' },
   text: { flex: 1, gap: space.xs },
-  date: { ...type.heading, color: colors.text },
   service: { ...type.bodyStrong, color: colors.text },
   who: { ...type.small, color: colors.textMuted },
   chevron: { ...type.heading, color: colors.primary },

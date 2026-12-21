@@ -114,6 +114,37 @@ it('shows only actions the app knows', async () => {
   expect(tappable()).toEqual(['Change the date', 'Write to the assistant', 'Ask for a person']);
 });
 
+it('floats the links as one pane of glass, and keeps the change button out of it (#62)', async () => {
+  await openVisit(
+    morgan,
+    ok(visit({ allowed_actions: ['change_date', 'message_assistant', 'request_person'] })),
+  );
+
+  const links = within(await screen.findByTestId('links-group'));
+  expect(links.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual([
+    'Write to the assistant',
+    'Ask for a person',
+  ]);
+  expect(links.queryByRole('button', { name: 'Change the date' })).toBeNull();
+  // The way back is the glass capsule.
+  expect(screen.getByTestId('back-capsule')).toHaveAccessibleName('Visits');
+});
+
+it('keeps "Ask for a person" as the main button, out of the links, when nobody came (#62)', async () => {
+  await openVisit(
+    morgan,
+    ok(
+      visit({
+        notice: { code: 'date_passed', label: 'Nobody came' },
+        allowed_actions: ['request_person'],
+      }),
+    ),
+  );
+
+  expect(await screen.findByRole('button', { name: 'Ask for a person' })).toBeEnabled();
+  expect(screen.queryByTestId('links-group')).toBeNull();
+});
+
 it('offers "Write to the assistant" only when the API lists it, and opens the chat', async () => {
   fakeApi({
     'GET /visits/v1': ok(withAssistant()),
