@@ -55,10 +55,12 @@ Every session starts by reading this file and `CLAUDE.md`.
   No GIF: every new state arrives from the server, not from a tap (`docs/evidence/18/ui.md`). The Deploy workflow passed on `d0e64c6`, its live smoke included. #18's rows and notices were not checked by hand on the live demo: unverified.
 
 ## Pending
-- Glass follow-ups, each checked again on `d0e64c6`:
+- Glass follow-ups. #62, on its branch until merged, puts the app in one 440 px column over the brand's wash on wide web, removes the row outline, adds the date tile, and floats the back capsule and the links group as glass (`backdrop-filter` on web), with evidence in `docs/evidence/62/ui.md`. Still open:
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
-  - `expo-blur`: not installed, so there is no glass blur on iOS yet.
-  - Card outline: the identity says cards have no outline, but `visit-row.tsx` still draws a border.
+  - `expo-blur`: not installed, so native shows the glass parts as a solid surface with a divider edge.
+  - Tags keep text marks (✓ ◷ ⚠︎) instead of the design's icons: the app has no SVG package.
+  - The move, reschedule and assistant screens only got what the shared parts changed. The composer is not glass yet.
+  - Native (iOS and Android) after #62: unverified.
 - Phase 5: record the video from `docs/video-script.md`, after the checks in its "Before recording".
 - GIFs: the README shows #13's accept, #15's move and #17's move and offer, all from the browser, each a few frames that show the steps and not the motion's timing. #16's draft confirmed was recorded in Chrome but never exported (`docs/evidence/16/ui.md`).
 

@@ -33,9 +33,49 @@ export const glass = {
     edge: 'rgba(255,255,255,0.9)',
     tint: 'light',
     blur: 60,
+    /** Web only: CSS `backdrop-filter` and `box-shadow`. */
+    backdrop: 'blur(24px) saturate(170%)',
+    shadow: `inset 0 1px 0 rgba(255,255,255,0.95), 0 1px 2px ${rgba(light.text, 0.06)}, 0 12px 32px -12px ${rgba(light.primary, 0.3)}`,
   },
-  dark: { fill: rgba(dark.surface, 0.66), edge: 'rgba(255,255,255,0.1)', tint: 'dark', blur: 60 },
+  dark: {
+    fill: rgba(dark.surface, 0.66),
+    edge: 'rgba(255,255,255,0.1)',
+    tint: 'dark',
+    blur: 60,
+    backdrop: 'blur(24px) saturate(170%)',
+    shadow:
+      'inset 0 1px 0 rgba(255,255,255,0.08), 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px -12px rgba(0,0,0,0.6)',
+  },
 } as const;
+
+/**
+ * The page wash (identity.md, "The wash"): two soft radial gradients over `background`, dimmer by
+ * night. Made from the brand's own palette, so every brand gets its own. Web only: the native wash
+ * is not decided.
+ */
+function washOf(palette: Palette, strength: number) {
+  return [
+    `radial-gradient(130% 55% at 100% 0%, ${rgba(palette.stitchOnPrimary, 0.5 * strength)}, transparent 70%)`,
+    `radial-gradient(110% 45% at 0% 100%, ${rgba(palette.focus, 0.12 * strength)}, transparent 75%)`,
+  ].join(', ');
+}
+
+export const washes = { light: washOf(light, 1), dark: washOf(dark, 0.6) } as const;
+
+/**
+ * The fade under the floating top bar, so content does not collide with the back capsule. Web only;
+ * natively the bar sits on a solid `background`.
+ */
+export const fades = {
+  light: `linear-gradient(${rgba(light.background, 0.92)} 55%, ${rgba(light.background, 0)})`,
+  dark: `linear-gradient(${rgba(dark.background, 0.92)} 55%, ${rgba(dark.background, 0)})`,
+} as const;
+
+/**
+ * On a wide web window the app is one centered column this wide: the widest phone in use, so every
+ * screen keeps the shape it was designed in. Narrower windows and native use their full width.
+ */
+export const layout = { column: 440 } as const;
 
 /** Font family names, as the brand's files are loaded in the root layout. */
 export const fonts = {
@@ -53,6 +93,8 @@ export const type = {
   dateNumber: { fontFamily: fonts.bold, fontSize: 60, lineHeight: 60, letterSpacing: -2.7 },
   dateCard: { fontFamily: fonts.bold, fontSize: 48, lineHeight: 48, letterSpacing: -1.9 },
   dateHero: { fontFamily: fonts.bold, fontSize: 76, lineHeight: 72, letterSpacing: -3.8 },
+  /** The day number in a visit row's date tile (screens.html, `.vis .num`): 30 / 32, -0.04em. */
+  dateTile: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 32, letterSpacing: -1.2 },
   body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26 },
   bodyStrong: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 26 },
   button: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24 },
@@ -85,7 +127,7 @@ export const radius = {
 
 export const border = { hairline: 1, control: 1.5, strong: 2 } as const;
 
-export const size = { touch: 48, control: 56, dateChip: 132 } as const;
+export const size = { touch: 48, control: 56, dateChip: 132, dateTile: 72 } as const;
 
 /**
  * Widths in the chat, as a share of the column (screens.html, the assistant group): a bubble, the
@@ -115,11 +157,19 @@ export const elevations = {
     card: `0 1px 2px ${rgba(light.text, 0.06)}, 0 10px 28px -14px ${rgba(light.primary, 0.26)}`,
     cardAsk: `0 1px 2px ${rgba(light.text, 0.07)}, 0 22px 44px -18px ${rgba(light.primary, 0.38)}`,
     sheet: `0 -10px 40px ${rgba(light.text, 0.2)}`,
+    /** Buttons (screens.html, `.btn`): a secondary one barely lifts, the main one casts ink. */
+    control: `0 1px 2px ${rgba(light.text, 0.06)}`,
+    main: `inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px ${rgba(light.text, 0.12)}, 0 12px 24px -12px ${rgba(light.primary, 0.6)}`,
+    /** The web column's edges over the wash. */
+    column: `0 0 0 1px ${rgba(light.divider, 0.6)}, 0 24px 64px -24px ${rgba(light.primary, 0.28)}`,
   },
   dark: {
     card: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 10px 28px -14px rgba(0,0,0,0.7)',
     cardAsk: 'inset 0 1px 0 rgba(255,255,255,0.06), 0 22px 44px -18px rgba(0,0,0,0.8)',
     sheet: '0 -10px 40px rgba(0,0,0,0.55)',
+    control: '0 1px 2px rgba(0,0,0,0.3)',
+    main: 'inset 0 1px 0 rgba(255,255,255,0.1), 0 12px 24px -12px rgba(0,0,0,0.6)',
+    column: '0 0 0 1px rgba(255,255,255,0.06), 0 24px 64px -24px rgba(0,0,0,0.7)',
   },
 } as const;
 

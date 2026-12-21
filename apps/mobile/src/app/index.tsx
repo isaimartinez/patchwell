@@ -52,7 +52,12 @@ export default function SignIn() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   column: { gap: space.lg, padding: space.xl },
-  patch: { alignItems: 'center', paddingVertical: space['3xl'] },
+  // screens.html: the patch centered, with more room above it than below.
+  patch: {
+    alignItems: 'center',
+    paddingTop: space['3xl'] + space.xl,
+    paddingBottom: space.xl,
+  },
   title: { ...type.title, color: colors.text },
   body: { ...type.body, color: colors.text },
 });

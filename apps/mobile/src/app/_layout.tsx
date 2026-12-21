@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { brand } from '@/brand';
+import { WebColumn } from '@/components/web-column';
 import { queryClient, watchAppFocus, watchOnline } from '@/query';
 import { useTheme } from '@/theme/use-theme';
 
@@ -32,12 +33,14 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      />
+      <WebColumn>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        />
+      </WebColumn>
     </QueryClientProvider>
   );
 }

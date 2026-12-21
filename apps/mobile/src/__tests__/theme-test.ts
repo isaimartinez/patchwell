@@ -18,6 +18,30 @@ describe.each(['light', 'dark'] as const)('the %s theme', (scheme) => {
   });
 });
 
+describe.each(['light', 'dark'] as const)('the %s wash (#62)', (scheme) => {
+  // Each brand's wash is made from its own palette, so it never carries another brand's colors.
+  const channels = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},`;
+  };
+
+  it('is two soft radial gradients in the brand’s own colors', () => {
+    const { wash } = themeFor(scheme);
+    expect(wash.match(/radial-gradient\(/g)).toHaveLength(2);
+    expect(wash).toContain(channels(brand.config.colors[scheme].stitchOnPrimary));
+    expect(wash).toContain(channels(brand.config.colors[scheme].focus));
+  });
+
+  it('fades the top bar from the brand’s background', () => {
+    expect(themeFor(scheme).fade).toContain(channels(brand.config.colors[scheme].background));
+  });
+});
+
+it('frosts the glass on web with the blur identity.md gives', () => {
+  expect(glass.light.backdrop).toBe('blur(24px) saturate(170%)');
+  expect(glass.dark.backdrop).toBe('blur(24px) saturate(170%)');
+});
+
 it('takes every font family from the brand, and the text styles use them', () => {
   expect(fonts).toEqual({
     display: brand.config.fonts.display.family,

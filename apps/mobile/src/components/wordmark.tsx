@@ -46,7 +46,8 @@ export function Wordmark({ brand = buildBrand }: { brand?: Brand }) {
 }
 
 const styles = StyleSheet.create({
-  patch: { alignSelf: 'flex-start', borderRadius: radius.patch, padding: space.sm },
+  // As wide as its name, centered in whatever holds it.
+  patch: { alignSelf: 'center', borderRadius: radius.patch, padding: space.sm },
   stitch: {
     borderRadius: radius.md,
     borderStyle: 'dashed',

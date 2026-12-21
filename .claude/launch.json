@@ -8,6 +8,12 @@
       "port": 8081
     },
     {
+      "name": "web-quillmoor",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["EXPO_PUBLIC_BRAND=quillmoor", "npm", "--prefix", "apps/mobile", "run", "web", "--", "--clear"],
+      "port": 8081
+    },
+    {
       "name": "api",
       "runtimeExecutable": "composer",
       "runtimeArgs": ["--working-dir=apps/api", "dev"],

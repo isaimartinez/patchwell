@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/action-button';
 import { Enter } from '@/components/enter';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, elevation, radius, space, type } from '@/theme/tokens';
 
 export type Tone = 'ok' | 'wait' | 'bad' | 'off';
 
@@ -80,7 +80,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: space.xs,
     borderRadius: radius.sm,
-    paddingHorizontal: space.sm,
+    // The design's tag: a little more room after the label than before the mark.
+    paddingLeft: space.sm,
+    paddingRight: space.md,
     paddingVertical: space.xs,
   },
   tagText: { ...type.label },
@@ -98,6 +100,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: space.lg,
     gap: space.md,
+    boxShadow: elevation.card,
   },
   cardTitle: { ...type.heading, color: colors.text },
   body: { ...type.body, color: colors.text },

@@ -357,3 +357,13 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
   - The session changed the plan's status line with `sed -i`, and appended the first new tests to a test file with `cat >> … <<EOF`. `CLAUDE.md` asks for the Edit and Write tools.
 - **How it was caught:** the end of the scroll by measuring a day's position before and after a pick in the browser, a check the plan listed as a risk. The shell edits by the session itself, writing this entry; both files were read back and were right.
 - **What changed:** the sentence stays until the next send (the owner's choice in chat), and the picker turns off `overflow-anchor` on the web, each with a test seen failing first. Lesson: when a fix is about layout, measure it in the browser at both ends of the scroll, not only where it was reported.
+
+## 2026-12-21: #62, a window that would not resize, and a row that lost its words
+
+- **What went wrong:**
+  - Chrome's window could not be resized for the 1440 and 375 screenshots: it stayed about 2300 CSS px wide, and Chrome will not go under 500.
+  - The first date tile replaced the row's date label with a weekday, a day and a month. Sixteen existing tests found rows by that label and failed. The label went back as a quiet line under the service, and the tile kept only the weekday and day.
+  - Keeping the day number with its month (a no-break space) then broke five list tests whose `drawn()` helper compared raw text. The gate caught it.
+  - Two shell commands that did nothing were run: an empty `python3 -` heredoc, and a `sed -i` aimed at `/dev/null`. `CLAUDE.md` asks for the Edit and Write tools.
+- **How it was caught:** the window by reading `innerWidth` in the page; the tests by running the suite before committing, and the gate; the shell commands by the session itself.
+- **What changed:** each width was shot in an iframe of exactly that size on the app's own origin, and `docs/evidence/62/ui.md` says so. `drawn()` normalizes spaces as the testing library's matchers do. Lesson: before replacing visible text, grep the tests for it.
