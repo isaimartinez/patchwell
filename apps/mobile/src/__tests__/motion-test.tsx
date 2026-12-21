@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Visit } from '@/api/types';
@@ -14,6 +14,7 @@ import { ProposalOptions } from '@/components/proposal-options';
 import { TopBar } from '@/components/top-bar';
 import { queryClient } from '@/query';
 import { duration, easing, leave, pickCheckFrom, reducedFade, reducedLeave } from '@/theme/motion';
+import { type } from '@/theme/tokens';
 import { datesSent, keptDate, proposal, proVisit } from '@/testing/fake-api';
 
 // Rendered without the router, so Reanimated runs for real on Jest's timers.
@@ -201,6 +202,33 @@ it('with reduced motion, the stitch is already drawn and the new date fades in w
 
   await wait(duration.quick / 2 + 10);
   expect(opacity('stitch-new')).toBe(1);
+});
+
+it('draws the old date small and the new one large, joined by 8 px dashes between two dots (#71)', async () => {
+  await render(<MovedStitch from={thursday} to={saturday} play={false} />);
+  const all = { includeHiddenElements: true };
+  const styleOf = (testID: string) =>
+    StyleSheet.flatten(screen.getByTestId(testID, all).props.style);
+
+  const was = within(screen.getByTestId('stitch-old', all));
+  expect(was.getByText('Was Thu', all)).toBeOnTheScreen();
+  expect(was.getByText('January', all)).toBeOnTheScreen();
+  const now = within(screen.getByTestId('stitch-new', all));
+  expect(now.getByText('Now Sat', all)).toBeOnTheScreen();
+  expect(now.getByText('January', all)).toBeOnTheScreen();
+  const sizeOf = (text: ReturnType<typeof was.getByText>) =>
+    StyleSheet.flatten(text.props.style).fontSize;
+  expect(sizeOf(was.getByText('14', all))).toBe(type.dateTile.fontSize);
+  expect(sizeOf(now.getByText('16', all))).toBe(type.dateHero.fontSize);
+
+  expect(screen.getAllByTestId('stitch-dot', all)).toHaveLength(2);
+  expect(
+    StyleSheet.flatten(screen.getAllByTestId('stitch-dash', all)[0]?.props.style),
+  ).toMatchObject({
+    width: 8,
+    height: 3,
+  });
+  expect(styleOf('stitch-thread')).toMatchObject({ gap: 6, overflow: 'hidden' });
 });
 
 it('the stitch does not play when the visit was already moved', async () => {

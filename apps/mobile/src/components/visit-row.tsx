@@ -80,11 +80,29 @@ export function otherPerson(visit: Visit, role: Role) {
 // in the row, in words. Read in UTC, so the day is the one the API sent. A fixed list rather than
 // Intl, so no engine's date support can change it.
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const months = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
 
-/** The pieces of a date tile, from an ISO date such as `2027-01-14`: Thu and 14. */
+/** The pieces of a date tile, from an ISO date such as `2027-01-14`: Thu, 14 and January. */
 export function tileOf(iso: string) {
   const day = new Date(`${iso}T00:00:00Z`);
-  return { weekday: weekdays[day.getUTCDay()], day: String(day.getUTCDate()) };
+  return {
+    weekday: weekdays[day.getUTCDay()],
+    day: String(day.getUTCDate()),
+    month: months[day.getUTCMonth()],
+  };
 }
 
 /**

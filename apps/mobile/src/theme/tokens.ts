@@ -129,6 +129,9 @@ export const radius = {
 
 export const border = { hairline: 1, control: 1.5, strong: 2 } as const;
 
+/** The running stitch between two dates (identity.md, Motion): dashes, gaps, thickness and its end dots. */
+export const stitch = { dash: 8, gap: 6, thick: 3, dot: 8 } as const;
+
 /**
  * `mark` is the small brand patch beside the assistant's messages and on its buttons, `avatar` a
  * person's initials, and `icon` and `iconSmall` the line icons: small ones sit in tags and quiet
