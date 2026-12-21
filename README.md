@@ -185,6 +185,21 @@ On `main` at `2a5bc55` (2026-12-21), with the seven tickets, #12 to #18, and #60
 
 The timelines cover the tickets only, from #12 on. Research and design before that were not timed.
 
+### What it took
+
+At `a99f0e6`, 2026-12-21 20:10 UTC, and still growing while sessions run. [`scripts/usage.py`](scripts/usage.py) reads Claude Code's own transcripts and counts only what ran in this repository or its worktrees, from the first session on 2026-12-17 18:33 UTC, research and design included.
+
+| | |
+| --- | --- |
+| Sessions and model responses | 28 sessions; 8,492 model responses, 5,084 in the main sessions and 3,408 in subagents. Claude Opus 5.5 gave all but 50 of them: 13 came from Claude Sonnet 5.5 and 37 from Claude Haiku 5.5 |
+| Tokens | 1.61 billion in all: 1.56 billion read from the prompt cache, 40.6 million written to it, 7.55 million of output and 17.9 thousand of uncached input. Each response is counted once |
+| At API list prices | About $722. **An estimate, not a bill**: what the same tokens would cost at Anthropic's published API prices, with cache writes at 1.25x and 2x the input price. It is not what was paid |
+| Agent time | 38.7 h of active agent time: 23.8 h in the main sessions and 14.9 h in subagents, which run in parallel, so they add up to more than the clock. 16.3 h of clock time had at least one agent working. A pause longer than 5 minutes counts as idle; with a 2-minute cut (`--idle 120`) the figures are 29.9 h and 14.4 h |
+| The owner's messages | 203, typed or a reply button. Briefs one session sent another are not counted |
+| The assistant's model | About $0.08 for the real evals on Claude Haiku 5.5 ([`docs/evidence/16/evals.md`](docs/evidence/16/evals.md)). The live demo's calls to it are not counted |
+
+To rerun it, on the machine where the sessions ran: `python3 -I scripts/usage.py`, or with `--idle 120`.
+
 ## 7. Run it locally
 
 You need git, PHP 8.5 with Composer, and Node 24 ([`.tool-versions`](.tool-versions)).
