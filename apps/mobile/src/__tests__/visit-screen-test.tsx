@@ -152,6 +152,17 @@ it('makes "Write to the assistant" a button with the brand’s mark, out of the 
   expect(look.borderWidth).toBe(border.control);
 });
 
+it('draws the pro’s initials by their name, and a chevron in the way back (#64)', async () => {
+  await openVisit(morgan, ok(visit()));
+
+  const facts = within(await screen.findByTestId('visit-facts'));
+  expect(facts.getByTestId('avatar', { includeHiddenElements: true })).toHaveTextContent('DR');
+  expect(facts.getByText('Dana R.')).toBeOnTheScreen();
+  const back = within(screen.getByTestId('back-capsule'));
+  expect(back.getByTestId('icon-chevron-left', { includeHiddenElements: true })).toBeTruthy();
+  expect(back.getByText('Visits')).toBeOnTheScreen();
+});
+
 it('keeps "Ask for a person" as the main button, out of the links, when nobody came (#62)', async () => {
   await openVisit(
     morgan,

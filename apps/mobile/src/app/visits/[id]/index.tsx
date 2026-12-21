@@ -19,7 +19,7 @@ import { ProposalOptions } from '@/components/proposal-options';
 import { LoadFailed, Note } from '@/components/screen-state';
 import { LinksGroup } from '@/components/glass';
 import { FloatingBar, TopBar } from '@/components/top-bar';
-import { VisitFacts } from '@/components/visit-facts';
+import { type Fact, VisitFacts } from '@/components/visit-facts';
 import { headingDate, noticeSentence, tagOf, VisitTag, windowHolds } from '@/components/visit-row';
 import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline, waitsForSignal } from '@/query';
@@ -427,10 +427,10 @@ function VisitDetails({
   fadeTag: boolean;
 }) {
   const sentence = noticeSentence(visit);
-  const facts: [string, string][] = [
+  const facts: Fact[] = [
     ['Service', visit.service],
-    ['Pro', visit.pro?.name ?? 'Not yet'],
-    ...(windowHolds(visit) ? [['Your window', visit.window.label] as [string, string]] : []),
+    visit.pro ? ['Pro', visit.pro.name, true] : ['Pro', 'Not yet'],
+    ...(windowHolds(visit) ? [['Your window', visit.window.label] as Fact] : []),
   ];
   // Row 6, right after this session's move: the old date is joined to the new one, once.
   const move = justMoved && visit.last_move?.by === 'customer' ? visit.last_move : null;

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-card';
 import { border, colors, elevation, radius, size, space, type } from '@/theme/tokens';
 
@@ -56,9 +57,7 @@ export function Button({
           {label}
         </Text>
         {variant === 'link' && (
-          <Text style={[styles.label, disabled && styles.disabledLabel]} aria-hidden>
-            ›
-          </Text>
+          <Icon name="chevron-right" color={disabled ? colors.textMuted : colors.primary} />
         )}
       </PressableScale>
       {reason ? <Text style={styles.reason}>{reason}</Text> : null}

@@ -142,6 +142,15 @@ it('starts an empty chat with one question, says what it can do, and offers an e
   expect(sendButton()).toBeEnabled();
 });
 
+it('draws Send as an arrow icon, not a typed character (#64)', async () => {
+  await openChat();
+  await screen.findByText('Which day works better for you?');
+
+  const send = within(sendButton());
+  expect(send.getByTestId('icon-send', { includeHiddenElements: true })).toBeTruthy();
+  expect(send.queryByText('↑', { includeHiddenElements: true })).toBeNull();
+});
+
 it('offers two suggestions under the greeting, and a tap writes one in without sending it (#64)', async () => {
   const { calls } = await openChat();
 

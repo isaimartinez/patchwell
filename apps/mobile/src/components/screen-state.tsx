@@ -3,13 +3,18 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/action-button';
 import { Enter } from '@/components/enter';
+import { Icon, type IconName } from '@/components/icon';
 import { colors, elevation, radius, space, type } from '@/theme/tokens';
 
 export type Tone = 'ok' | 'wait' | 'bad' | 'off';
 
-// Status is never color alone: each tone has a mark and a word. The marks are text until the app
-// gets an icon set.
-const mark: Record<Tone, string> = { ok: '✓', wait: '◷', bad: '⚠︎', off: '' };
+// Status is never color alone: each tone has an icon and a word (#64).
+const mark: Record<Tone, IconName | null> = {
+  ok: 'check',
+  wait: 'clock',
+  bad: 'alert',
+  off: null,
+};
 
 const tones = {
   ok: { color: colors.success, backgroundColor: colors.successSoft },
@@ -21,13 +26,10 @@ const tones = {
 /** A short status label: "Confirmed", "Nobody came". */
 export function Tag({ tone, label }: { tone: Tone; label: string }) {
   const { color, backgroundColor } = tones[tone];
+  const icon = mark[tone];
   return (
     <View style={[styles.tag, { backgroundColor }]}>
-      {mark[tone] ? (
-        <Text style={[styles.tagText, { color }]} aria-hidden>
-          {mark[tone]}
-        </Text>
-      ) : null}
+      {icon ? <Icon name={icon} color={color} small /> : null}
       <Text style={[styles.tagText, { color }]}>{label}</Text>
     </View>
   );
@@ -36,6 +38,7 @@ export function Tag({ tone, label }: { tone: Tone; label: string }) {
 /** A sentence with a status: what failed and what still stands. Errors drop in. */
 export function Note({ tone, children }: { tone: Tone; children: ReactNode }) {
   const { color, backgroundColor } = tones[tone];
+  const icon = mark[tone];
   return (
     <Enter kind={tone === 'bad' ? 'drop' : 'fade'}>
       <View
@@ -43,10 +46,11 @@ export function Note({ tone, children }: { tone: Tone; children: ReactNode }) {
         role={tone === 'bad' ? 'alert' : 'status'}
         accessibilityLiveRegion="polite"
       >
-        {mark[tone] ? (
-          <Text style={[styles.noteText, { color }]} aria-hidden>
-            {mark[tone]}
-          </Text>
+        {icon ? (
+          // Level with the first line of the sentence.
+          <View style={styles.noteIcon}>
+            <Icon name={icon} color={color} />
+          </View>
         ) : null}
         <Text style={[styles.noteText, styles.grow, { color }]}>{children}</Text>
       </View>
@@ -78,6 +82,7 @@ const styles = StyleSheet.create({
   tag: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
+    alignItems: 'center',
     gap: space.xs,
     borderRadius: radius.sm,
     // The design's tag: a little more room after the label than before the mark.
@@ -94,6 +99,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
   },
   noteText: { ...type.body },
+  noteIcon: { height: type.body.lineHeight, justifyContent: 'center' },
   grow: { flex: 1 },
   card: {
     backgroundColor: colors.surface,

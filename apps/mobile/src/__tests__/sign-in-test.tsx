@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 
 import { brand } from '@/brand';
 import { getSession } from '@/session';
@@ -14,6 +14,27 @@ it('shows the brand’s heading and one button per sample person of the brand, n
   expect(buttons).toEqual(
     brand.config.demoPeople.map((person) => `Continue as ${person.name}, ${person.role}`),
   );
+});
+
+it('draws a card per person: their initials, name, role and what the role does (#64)', async () => {
+  await renderRouter('./src/app');
+  await screen.findByText(brand.config.strings.signInHeading);
+
+  const does = {
+    customer: 'Books visits and changes their dates',
+    pro: 'Does the visits, and offers new dates when needed',
+  };
+  for (const person of brand.config.demoPeople) {
+    const card = within(
+      screen.getByRole('button', { name: `Continue as ${person.name}, ${person.role}` }),
+    );
+    expect(card.getByTestId('avatar', { includeHiddenElements: true })).toHaveTextContent(
+      person.name.charAt(0),
+    );
+    expect(card.getByText(person.name)).toBeOnTheScreen();
+    expect(card.getByText(person.role === 'pro' ? 'Pro' : 'Customer')).toBeOnTheScreen();
+    expect(card.getByText(does[person.role])).toBeOnTheScreen();
+  }
 });
 
 it('signs in with the person’s email and the build’s brand, and opens their visits', async () => {

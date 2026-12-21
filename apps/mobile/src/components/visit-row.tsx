@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Role, Visit } from '@/api/types';
 import { Enter } from '@/components/enter';
+import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-card';
 import { Tag, type Tone } from '@/components/screen-state';
 import { colors, elevation, radius, size, space, type } from '@/theme/tokens';
@@ -129,9 +130,7 @@ export function VisitRow({
         <Text style={styles.who}>{otherPerson(visit, role)}</Text>
         <VisitTag visit={visit} />
       </View>
-      <Text style={styles.chevron} aria-hidden>
-        ›
-      </Text>
+      <Icon name="chevron-right" color={colors.primary} />
     </PressableScale>
   );
 }
@@ -165,5 +164,4 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: space.xs },
   service: { ...type.bodyStrong, color: colors.text },
   who: { ...type.small, color: colors.textMuted },
-  chevron: { ...type.heading, color: colors.primary },
 });

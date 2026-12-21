@@ -103,7 +103,7 @@ export function ProVisit({
   const facts = (
     <VisitFacts
       facts={[
-        ['Customer', customer?.name ?? ''],
+        ['Customer', customer?.name ?? '', Boolean(customer)],
         ['Service', visit.service],
         [`${customer?.name ?? 'Customer'}’s window`, visit.window.label],
       ]}

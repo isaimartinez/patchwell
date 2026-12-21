@@ -1,5 +1,6 @@
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-card';
 import { assistant } from '@/theme/requests';
 import { border, radius, size, space, type } from '@/theme/tokens';
@@ -66,12 +67,7 @@ export function Composer({
           },
         ]}
       >
-        <Text
-          aria-hidden
-          style={[styles.arrow, { color: disabled ? colors.textMuted : colors.onPrimary }]}
-        >
-          ↑
-        </Text>
+        <Icon name="send" color={disabled ? colors.textMuted : colors.onPrimary} />
       </PressableScale>
     </View>
   );
@@ -100,5 +96,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  arrow: { ...type.heading },
 });
