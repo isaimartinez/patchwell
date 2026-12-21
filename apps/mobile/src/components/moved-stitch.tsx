@@ -24,7 +24,18 @@ const dashes = Array.from({ length: 40 }, (_, index) => index);
  * date fills in `quick` from 150, `confirm` in all. With reduced motion it is already drawn and the
  * new date fades in. Without `play` it is drawn still.
  */
-export function MovedStitch({ from, to, play }: { from: DateLabel; to: DateLabel; play: boolean }) {
+export function MovedStitch({
+  from,
+  to,
+  play,
+  onPrimary: onPanel = false,
+}: {
+  from: DateLabel;
+  to: DateLabel;
+  play: boolean;
+  /** It sits on `primary` (#71), so its colors are the other way around. */
+  onPrimary?: boolean;
+}) {
   const reduced = useReducedMotion();
   const draws = play && !reduced;
   const thread = useSharedValue(draws ? 0 : 1);
@@ -47,11 +58,14 @@ export function MovedStitch({ from, to, play }: { from: DateLabel; to: DateLabel
   }, [play, reduced, thread, fill, shown]);
 
   const { colors } = useTheme();
-  const { text, onPrimary } = colors;
+  const line = onPanel ? colors.stitchOnPrimary : colors.primary;
+  const filled = onPanel ? colors.onPrimary : colors.primary;
+  const empty = onPanel ? colors.onPrimary : colors.text;
+  const inside = onPanel ? colors.primary : colors.onPrimary;
   const was = tileOf(from.date);
   const now = tileOf(to.date);
-  const muted = { color: colors.textMuted };
-  const ink = { backgroundColor: colors.primary };
+  const muted = { color: onPanel ? colors.onPrimary : colors.textMuted };
+  const ink = { backgroundColor: line };
   // The opacity grows with the width, so a thread with no width draws nothing, not a border stub.
   const threadStyle = useAnimatedStyle(() => ({
     width: `${thread.get() * 100}%`,
@@ -60,7 +74,7 @@ export function MovedStitch({ from, to, play }: { from: DateLabel; to: DateLabel
   const newStyle = useAnimatedStyle(() => ({ opacity: shown.get() }));
   const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
   const newText = useAnimatedStyle(() => ({
-    color: interpolateColor(fill.get(), [0, 1], [text, onPrimary]),
+    color: interpolateColor(fill.get(), [0, 1], [empty, inside]),
   }));
 
   return (
@@ -70,7 +84,10 @@ export function MovedStitch({ from, to, play }: { from: DateLabel; to: DateLabel
       aria-label={`Moved from ${from.label} to ${to.label}`}
       style={styles.row}
     >
-      <View testID="stitch-old" style={[styles.tile, { borderColor: colors.border }]}>
+      <View
+        testID="stitch-old"
+        style={[styles.tile, { borderColor: onPanel ? line : colors.border }]}
+      >
         <Text style={[styles.word, muted]}>{`Was ${was.weekday}`}</Text>
         <Text style={[styles.oldDay, muted]}>{was.day}</Text>
         <Text style={[styles.small, muted]}>{was.month}</Text>
@@ -91,13 +108,16 @@ export function MovedStitch({ from, to, play }: { from: DateLabel; to: DateLabel
         style={[
           styles.tile,
           styles.now,
-          { borderColor: colors.primary, backgroundColor: colors.surface },
+          {
+            borderColor: filled,
+            backgroundColor: onPanel ? 'transparent' : colors.surface,
+          },
           newStyle,
         ]}
       >
         <Animated.View
           testID="stitch-fill"
-          style={[styles.fill, { backgroundColor: colors.primary }, fillStyle]}
+          style={[styles.fill, { backgroundColor: filled }, fillStyle]}
         />
         <Animated.Text style={[styles.word, newText]}>{`Now ${now.weekday}`}</Animated.Text>
         <Animated.Text style={[styles.newDay, newText]}>{now.day}</Animated.Text>

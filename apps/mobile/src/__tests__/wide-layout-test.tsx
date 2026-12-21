@@ -54,6 +54,7 @@ async function open(url: string, user = morgan, routes: Record<string, Reply | R
   return api;
 }
 
+const all = { includeHiddenElements: true };
 const side = () => within(screen.getByTestId('visit-side'));
 const pane = () => within(screen.getByTestId('visit-pane'));
 const row = (date: string) => side().getByRole('button', { name: `Lawn mowing, ${date}` });
@@ -193,6 +194,30 @@ describe('visits on a wide web window (#71)', () => {
     await waitFor(() => expect(screen).toHavePathname('/visits/v1'));
   });
 
+  it('opens with the date as large as it goes, and with the stitch right after a move (#71)', async () => {
+    const moved = movedFromPicker();
+    await open('/visits/v1', morgan, {
+      'GET /visits/v1/move-options': ok(openDays()),
+      'POST /visits/v1/move': ok(moved),
+    });
+    const hero = () => within(screen.getByTestId('visit-hero'));
+    await pane().findByText('Change the date');
+    expect(hero().getByRole('heading', { name: /Thursday, January.14/ })).toBeOnTheScreen();
+    expect(within(screen.getByTestId('hero-date', all)).getByText('14', all)).toBeOnTheScreen();
+    expect(hero().getByText('Confirmed')).toBeOnTheScreen();
+
+    await fireEvent.press(pane().getByRole('button', { name: 'Change the date' }));
+    // The picker is a strip here: the booked day is in it, between the open ones.
+    expect(await pane().findByText('Booked')).toBeOnTheScreen();
+    await fireEvent.press(pane().getByRole('radio', { name: 'Saturday, January 16' }));
+    await fireEvent.press(pane().getByRole('button', { name: /^Move to/ }));
+    expect(await hero().findByText(/^Done. Dana is coming/)).toBeOnTheScreen();
+    expect(
+      hero().getByLabelText('Moved from Thursday, January 14 to Saturday, January 16'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('hero-date', all)).toBeNull();
+  });
+
   it('asks the assistant about the open visit', async () => {
     const other = withAssistant({ id: 'v4', ...day('2027-01-21', 'Thursday, January 21') });
     await open('/visits/v4', morgan, {
@@ -247,4 +272,14 @@ it('on a narrow window the list is the whole screen, ungrouped, as before', asyn
   expect(screen.queryByTestId('visit-side')).toBeNull();
   expect(screen.queryByText('Coming up')).toBeNull();
   expect(screen).toHavePathname('/visits');
+});
+
+it('on a narrow window a visit is plain text on the page, with no panel and no strip', async () => {
+  onWeb(800);
+  setSession({ token: 'tok', user: morgan });
+  fakeApi({ 'GET /visits/v2': ok(asks) });
+  await renderRouter('./src/app', { initialUrl: '/visits/v2' });
+  expect(await screen.findByRole('radio', { name: 'Saturday, January 16' })).toBeOnTheScreen();
+  expect(screen.queryByTestId('visit-hero')).toBeNull();
+  expect(screen.queryByTestId('day-2027-01-16', all)).toBeNull();
 });

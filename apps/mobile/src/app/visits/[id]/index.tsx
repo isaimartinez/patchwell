@@ -1,6 +1,6 @@
 import { useIsMutating, useMutationState, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,15 +12,15 @@ import { VisitBlocks } from '@/components/blocks';
 import { DeclineSheet } from '@/components/decline-sheet';
 import { Enter } from '@/components/enter';
 import { AssistantMark } from '@/components/monogram';
-import { MovedStitch } from '@/components/moved-stitch';
 import { OfflineBanner } from '@/components/offline-banner';
 import { MovedByProHead, ProVisit, waitingOffer } from '@/components/pro-visit';
-import { ProposalOptions } from '@/components/proposal-options';
+import { DayStrip } from '@/components/day-strip';
 import { LoadFailed, Note } from '@/components/screen-state';
 import { LinksGroup } from '@/components/glass';
 import { FloatingBar, TopBar } from '@/components/top-bar';
 import { type Fact, VisitFacts } from '@/components/visit-facts';
-import { headingDate, noticeSentence, tagOf, VisitTag, windowHolds } from '@/components/visit-row';
+import { VisitHead } from '@/components/visit-head';
+import { noticeSentence, tagOf, windowHolds } from '@/components/visit-row';
 import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
@@ -377,14 +377,18 @@ function ProposalDetails({
 
   return (
     <>
-      <VisitTag visit={visit} fade={fadeTag} />
-      <Text style={styles.title} role="heading">
-        {proposal.title}
-      </Text>
-      <Text style={styles.body}>
-        <Text style={styles.strong}>{`${proposal.reason.label}.`}</Text>
-        {proposal.note ? ` “${proposal.note}”` : null}
-      </Text>
+      <VisitHead
+        visit={visit}
+        fadeTag={fadeTag}
+        tagFirst
+        title={proposal.title}
+        body={[
+          <Fragment key="why">
+            <Text style={styles.strong}>{`${proposal.reason.label}.`}</Text>
+            {proposal.note ? ` “${proposal.note}”` : null}
+          </Fragment>,
+        ]}
+      />
       <View style={styles.dates}>
         {accept.allowed && (
           <Text style={styles.label}>
@@ -393,7 +397,9 @@ function ProposalDetails({
               : `${pro} can come this day.`}
           </Text>
         )}
-        <ProposalOptions
+        <DayStrip
+          booked={visit.scheduled_date}
+          window={{ ...visit.window, name: 'Your window' }}
           options={proposal.options}
           picked={picked}
           disabled={busy || !online || pickLocked}
@@ -446,47 +452,32 @@ function VisitDetails({
   const move = justMoved && visit.last_move?.by === 'customer' ? visit.last_move : null;
   // Row 3: the pro moved it.
   const byPro = visit.last_move?.by === 'pro' ? visit.last_move : null;
-  const date = (
-    <Text style={styles.date} role="heading">
-      {headingDate(visit.scheduled_date.label)}
-    </Text>
-  );
 
   let head;
   if (sentence) {
     // Row 7: the status first, then the date that stays, then the API's sentence and what to expect.
+    const looking = 'You don’t have to do anything. The new pro’s name will show up here.';
     head = (
-      <>
-        <VisitTag visit={visit} fade={fadeTag} />
-        {date}
-        <Text style={styles.body}>{sentence}</Text>
-        {visit.notice?.code === 'looking_for_pro' && (
-          <Text style={styles.body}>
-            You don’t have to do anything. The new pro’s name will show up here.
-          </Text>
-        )}
-      </>
+      <VisitHead
+        visit={visit}
+        fadeTag={fadeTag}
+        tagFirst
+        body={visit.notice?.code === 'looking_for_pro' ? [sentence, looking] : [sentence]}
+      />
     );
   } else if (move) {
     head = (
-      <>
-        {/* A new move plays it again. */}
-        <MovedStitch key={move.at} from={move.from} to={move.to} play />
-        <Text style={styles.title} role="heading">
-          {`Done. ${visit.pro?.first_name ?? ''} is coming ${visit.scheduled_date.label}.`}
-        </Text>
-        <VisitTag visit={visit} fade={fadeTag} />
-      </>
+      <VisitHead
+        visit={visit}
+        fadeTag={fadeTag}
+        move={{ ...move, play: true }}
+        title={`Done. ${visit.pro?.first_name ?? ''} is coming ${visit.scheduled_date.label}.`}
+      />
     );
   } else if (byPro) {
     head = <MovedByProHead visit={visit} move={byPro} fadeTag={fadeTag} />;
   } else {
-    head = (
-      <>
-        {date}
-        <VisitTag visit={visit} fade={fadeTag} />
-      </>
-    );
+    head = <VisitHead visit={visit} fadeTag={fadeTag} />;
   }
 
   return (
@@ -581,7 +572,7 @@ const styles = StyleSheet.create({
   date: { ...type.display, color: colors.text },
   title: { ...type.title, color: colors.text },
   body: { ...type.body, color: colors.text },
-  strong: { ...type.bodyStrong, color: colors.text },
+  strong: { ...type.bodyStrong },
   label: { ...type.label, color: colors.text },
   small: { ...type.small, color: colors.textMuted },
   dates: { gap: space.sm },

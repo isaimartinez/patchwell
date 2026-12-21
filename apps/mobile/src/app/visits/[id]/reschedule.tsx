@@ -19,7 +19,7 @@ import { Button } from '@/components/action-button';
 import { DayBlocks } from '@/components/blocks';
 import { Enter } from '@/components/enter';
 import { OfflineBanner } from '@/components/offline-banner';
-import { ProposalOptions } from '@/components/proposal-options';
+import { DayStrip } from '@/components/day-strip';
 import { ReasonOptions } from '@/components/reason-options';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
@@ -310,8 +310,10 @@ export default function RescheduleScreen() {
             <Text style={[styles.small, muted]}>
               {`${name} already agreed to these days, so it moves right away.`}
             </Text>
-            <ProposalOptions
+            <DayStrip
               label={windowLabel}
+              booked={now.scheduled_date}
+              elsewhere={{ options: outside, word: 'Below' }}
               options={inside}
               picked={offering ? null : (first?.id ?? null)}
               taken={taken}
@@ -324,9 +326,12 @@ export default function RescheduleScreen() {
           <View style={styles.section}>
             <Text style={[styles.label, text]}>Other days</Text>
             <Text style={[styles.small, muted]}>{options.data.offer.hint}</Text>
-            <ProposalOptions
+            <DayStrip
               multiple
               label="Other days"
+              booked={now.scheduled_date}
+              window={{ ...now.window, name: `${name}’s window` }}
+              elsewhere={{ options: inside, word: 'Above' }}
               options={outside}
               picked={outsidePicked}
               full={outsidePicked.length >= offerMax}

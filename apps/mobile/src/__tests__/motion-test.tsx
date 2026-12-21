@@ -231,6 +231,23 @@ it('draws the old date small and the new one large, joined by 8 px dashes betwee
   expect(styleOf('stitch-thread')).toMatchObject({ gap: 6, overflow: 'hidden' });
 });
 
+it('on the panel of a wide window the stitch keeps its timings, and its fade with reduced motion (#71)', async () => {
+  await render(<MovedStitch from={thursday} to={saturday} play onPrimary />);
+  expect(width()).toBe(0);
+  await wait(duration.state + 10);
+  expect(width()).toBe(100);
+  await wait(duration.confirm - duration.state);
+  expect(opacity('stitch-fill')).toBe(1);
+
+  await screen.unmount();
+  mockReducedMotion = true;
+  await render(<MovedStitch from={thursday} to={saturday} play onPrimary />);
+  expect(width()).toBe(100);
+  expect(opacity('stitch-new')).toBe(0);
+  await wait(duration.quick + 10);
+  expect(opacity('stitch-new')).toBe(1);
+});
+
 it('the stitch does not play when the visit was already moved', async () => {
   await render(<MovedStitch from={thursday} to={saturday} play={false} />);
 

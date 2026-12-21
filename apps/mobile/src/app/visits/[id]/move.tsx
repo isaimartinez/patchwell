@@ -10,7 +10,7 @@ import { Button } from '@/components/action-button';
 import { DayBlocks } from '@/components/blocks';
 import { Enter } from '@/components/enter';
 import { OfflineBanner } from '@/components/offline-banner';
-import { ProposalOptions } from '@/components/proposal-options';
+import { DayStrip } from '@/components/day-strip';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { hapticPicked } from '@/haptics';
@@ -181,7 +181,9 @@ export default function MoveScreen() {
           {`These are the days ${pro} has open. ${now.scheduled_date.label} stays booked until you move it.`}
         </Text>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
-        <ProposalOptions
+        <DayStrip
+          booked={now.scheduled_date}
+          window={{ ...now.window, name: 'Your window' }}
           label="Open days"
           options={options.data}
           picked={pickedOption?.id ?? null}
