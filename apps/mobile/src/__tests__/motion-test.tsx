@@ -211,11 +211,11 @@ it('draws the old date small and the new one large, joined by 8 px dashes betwee
     StyleSheet.flatten(screen.getByTestId(testID, all).props.style);
 
   const was = within(screen.getByTestId('stitch-old', all));
-  expect(was.getByText('Was', all)).toBeOnTheScreen();
-  expect(was.getByText('Thu, Jan', all)).toBeOnTheScreen();
+  expect(was.getByText('Was Thu', all)).toBeOnTheScreen();
+  expect(was.getByText('January', all)).toBeOnTheScreen();
   const now = within(screen.getByTestId('stitch-new', all));
-  expect(now.getByText('Now', all)).toBeOnTheScreen();
-  expect(now.getByText('Sat, Jan', all)).toBeOnTheScreen();
+  expect(now.getByText('Now Sat', all)).toBeOnTheScreen();
+  expect(now.getByText('January', all)).toBeOnTheScreen();
   const sizeOf = (text: ReturnType<typeof was.getByText>) =>
     StyleSheet.flatten(text.props.style).fontSize;
   expect(sizeOf(was.getByText('14', all))).toBe(type.dateTile.fontSize);

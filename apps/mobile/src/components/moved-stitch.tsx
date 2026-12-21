@@ -71,9 +71,9 @@ export function MovedStitch({ from, to, play }: { from: DateLabel; to: DateLabel
       style={styles.row}
     >
       <View testID="stitch-old" style={[styles.tile, { borderColor: colors.border }]}>
-        <Text style={[styles.word, muted]}>Was</Text>
+        <Text style={[styles.word, muted]}>{`Was ${was.weekday}`}</Text>
         <Text style={[styles.oldDay, muted]}>{was.day}</Text>
-        <Text style={[styles.small, muted]}>{`${was.weekday}, ${was.month}`}</Text>
+        <Text style={[styles.small, muted]}>{was.month}</Text>
       </View>
       <View style={styles.slot}>
         <View testID="stitch-dot" style={[styles.dot, ink]} />
@@ -99,11 +99,9 @@ export function MovedStitch({ from, to, play }: { from: DateLabel; to: DateLabel
           testID="stitch-fill"
           style={[styles.fill, { backgroundColor: colors.primary }, fillStyle]}
         />
-        <Animated.Text style={[styles.word, newText]}>Now</Animated.Text>
+        <Animated.Text style={[styles.word, newText]}>{`Now ${now.weekday}`}</Animated.Text>
         <Animated.Text style={[styles.newDay, newText]}>{now.day}</Animated.Text>
-        <Animated.Text
-          style={[styles.small, newText]}
-        >{`${now.weekday}, ${now.month}`}</Animated.Text>
+        <Animated.Text style={[styles.small, newText]}>{now.month}</Animated.Text>
       </Animated.View>
     </View>
   );

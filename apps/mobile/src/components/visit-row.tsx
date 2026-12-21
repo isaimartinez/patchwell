@@ -81,21 +81,21 @@ export function otherPerson(visit: Visit, role: Role) {
 // Intl, so no engine's date support can change it.
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
+  'January',
+  'February',
+  'March',
+  'April',
   'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ] as const;
 
-/** The pieces of a date tile, from an ISO date such as `2027-01-14`: Thu, 14 and Jan. */
+/** The pieces of a date tile, from an ISO date such as `2027-01-14`: Thu, 14 and January. */
 export function tileOf(iso: string) {
   const day = new Date(`${iso}T00:00:00Z`);
   return {
