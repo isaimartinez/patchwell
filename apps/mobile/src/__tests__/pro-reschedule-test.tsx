@@ -882,10 +882,12 @@ it('marks the one day offered "Taken" when it filled up, and lets the pro offer 
   expect(keys(calls)[1]).not.toBe(keys(calls)[0]);
 });
 
-it('when one of several days filled up, says so, clears the days and loads them again', async () => {
+it('when one of several days filled up, says so, keeps the day still listed and offers only it', async () => {
   const title = 'That day is not available.';
+  const withoutMonday = proDays().filter((day) => day.id !== 'pd_18');
   const { calls } = await openPicker({
-    offer: conflict('option_unavailable', title, proVisit()),
+    options: [days(), days(withoutMonday)],
+    offer: [conflict('option_unavailable', title, proVisit()), created()],
   });
   await screen.findByText(otherHint);
 
@@ -893,8 +895,22 @@ it('when one of several days filled up, says so, clears the days and loads them 
   await fireEvent.press(send());
 
   expect(await screen.findByText(title)).toBeOnTheScreen();
-  expect(send()).toHaveAccessibleName('Pick a date first');
   await waitFor(() => expect(optionReads(calls)).toHaveLength(2));
+  // The API does not say which day is gone: the one it no longer lists drops out of the picks.
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: /Monday, January 18/ })).toBeNull(),
+  );
+  expect(toggle('Saturday, January 16')).toHaveProp('aria-pressed', true);
+  expect(radio('Equipment problem')).toBeChecked();
+  expect(send()).toHaveAccessibleName('Offer Saturday, January 16');
+
+  await fireEvent.press(send());
+
+  await screen.findByRole('heading', { name: sentTitle });
+  expect(offers(calls).map((call) => (call.body as { option_ids: string[] }).option_ids)).toEqual([
+    ['pd_16', 'pd_18'],
+    ['pd_16'],
+  ]);
 });
 
 it('when the offers ran out meanwhile, keeps the move inside the window and says why', async () => {
@@ -977,4 +993,57 @@ it('with reduced motion, the offer still saves', async () => {
 
   expect(await screen.findByRole('heading', { name: sentTitle })).toBeOnTheScreen();
   expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
+});
+
+// #60: the failure sentence sits in the bar with the button, so the days never move under a tap.
+
+const takenFriday =
+  'Friday, January 15 was just taken. Your Thursday, January 14 visit still stands, so pick another when you’re ready.';
+
+/** Moves to Friday, inside the window, and gets back that Friday was just taken. */
+async function failOnFriday() {
+  const wide = proDays().map((day) => (day.id === 'pd_16' ? { ...day, inside_window: true } : day));
+  await openPicker({
+    options: days(wide),
+    move: conflict('option_unavailable', 'That day is not available.', proVisit()),
+  });
+  await screen.findByText(hint);
+  await fillIn('Bad weather');
+  await fireEvent.press(send());
+  await screen.findByText(takenFriday);
+}
+
+it('after a taken day, says so in the bar with the button, not above the days', async () => {
+  await failOnFriday();
+
+  const bar = within(screen.getByTestId('reschedule-bar'));
+  expect(bar.getByText(takenFriday)).toBeOnTheScreen();
+  expect(bar.getByRole('button', { name: 'Pick a date first' })).toBeOnTheScreen();
+  expect(screen.getAllByText(takenFriday)).toHaveLength(1);
+
+  // A new pick clears the sentence from the bar, and the days stay where they were.
+  await fireEvent.press(radio('Saturday, January 16'));
+  expect(screen.queryByText(takenFriday)).toBeNull();
+  expect(send()).toHaveAccessibleName('Move to Saturday, January 16');
+});
+
+it('after no answer, says so in the bar with the button', async () => {
+  await openPicker({ move: ['network', 'network', 'network'] });
+  await screen.findByText(hint);
+  await fillIn();
+  await fireEvent.press(send());
+
+  expect(await screen.findByText(noAnswer)).toBeOnTheScreen();
+  const bar = within(screen.getByTestId('reschedule-bar'));
+  expect(bar.getByText(noAnswer)).toBeOnTheScreen();
+  expect(bar.getByRole('button', { name: 'Move to Friday, January 15' })).toBeEnabled();
+});
+
+it('with reduced motion, the sentence in the bar only fades in', async () => {
+  mockReducedMotion = true;
+  await failOnFriday();
+
+  // The note's own motion wraps it: the view right above the note that holds the sentence.
+  const sentence = within(screen.getByTestId('reschedule-bar')).getByText(takenFriday);
+  expect(sentence.parent?.parent).toHaveStyle({ opacity: 0, transform: [{ translateY: 0 }] });
 });

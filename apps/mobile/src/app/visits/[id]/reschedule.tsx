@@ -23,7 +23,7 @@ import { ReasonOptions } from '@/components/reason-options';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { hapticPicked } from '@/haptics';
-import { queryClient, useOnline } from '@/query';
+import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { reschedule } from '@/theme/requests';
 import { border, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -112,8 +112,11 @@ export default function RescheduleScreen() {
       back();
     },
     onClosed: (title, error) => {
-      setPicked([]);
       const intent = sending.current;
+      // With several days sent, the API does not say which one is gone. The picks stay, and the
+      // days asked for again below drop the one no longer listed (#60). Any other 409 clears them.
+      const several = error.code === 'option_unavailable' && (intent?.days.length ?? 0) > 1;
+      if (!several) setPicked([]);
       const allowed = (action: VisitActionName) =>
         error.visit?.allowed_actions.includes(action) ?? false;
       const way: VisitActionName = intent?.inside ? 'move_inside_window' : 'propose_dates';
@@ -276,7 +279,6 @@ export default function RescheduleScreen() {
     body = (
       <Enter kind="fade" style={styles.column}>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
-        {failure ? <Note tone="bad">{failure}</Note> : null}
         {inside.length > 0 && (
           <View style={styles.section}>
             <Text style={[styles.label, text]}>{windowLabel}</Text>
@@ -345,10 +347,14 @@ export default function RescheduleScreen() {
         </View>
       </Enter>
     );
+    // Why the last try did not go through sits with the button, under the scroll: when a new pick
+    // clears it, the days above do not move, so the next tap lands where the pro aims (#60).
     bar = (
       <View
+        testID="reschedule-bar"
         style={[styles.bar, { backgroundColor: colors.background, borderColor: colors.divider }]}
       >
+        {failure ? <Note tone="bad">{failure}</Note> : null}
         {missing ? null : (
           <Enter kind="status" key={offering ? 'offer' : 'move'}>
             <Text style={[styles.small, text]}>
@@ -366,10 +372,7 @@ export default function RescheduleScreen() {
         />
       </View>
     );
-  } else if (
-    (options.isPending && options.fetchStatus === 'paused') ||
-    (visit.isPending && visit.fetchStatus === 'paused')
-  ) {
+  } else if (waitsForSignal(options, online) || waitsForSignal(visit, online)) {
     body = <Note tone="off">You’re offline. Your days show up when you have signal.</Note>;
   } else if (options.isPending || visit.isPending) {
     body = <DayBlocks label="Loading your days" />;
