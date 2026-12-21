@@ -77,7 +77,9 @@ final class GetVisit implements AssistantTool
             'draft_waiting' => $waiting === null ? null : $this->day($waiting) + [
                 'state' => 'Waiting for the customer to tap to confirm it. The visit has not moved.',
             ],
-            'turned_down' => $turnedDown === null ? null : $this->day($turnedDown),
+            'turned_down' => $turnedDown === null ? null : $this->day($turnedDown) + [
+                'state' => 'You prepared it, and the customer tapped "Not this". Nothing is waiting.',
+            ],
         ];
     }
 

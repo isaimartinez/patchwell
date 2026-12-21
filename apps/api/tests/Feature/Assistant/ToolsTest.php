@@ -125,7 +125,7 @@ it('tells the model which day the customer turned down last, until another draft
 
     expect(callTool(AssistantScene::run($this->scene), 'get_visit'))
         ->draft_waiting->toBeNull()
-        ->turned_down->toBe(['date' => '2026-12-28', 'label' => 'Monday, December 28']);
+        ->turned_down->toBe(['date' => '2026-12-28', 'label' => 'Monday, December 28', 'state' => 'You prepared it, and the customer tapped "Not this". Nothing is waiting.']);
 
     AssistantScene::draft($this->scene, '2026-12-26');
     expect(callTool(AssistantScene::run($this->scene), 'get_visit'))
