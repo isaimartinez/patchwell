@@ -73,9 +73,10 @@ export const fades = {
 
 /**
  * On a wide web window the app is one centered column this wide: the widest phone in use, so every
- * screen keeps the shape it was designed in. Narrower windows and native use their full width.
+ * screen keeps the shape it was designed in. Narrower windows and native use their full width. From
+ * `wide` up there is room for two of them (#71).
  */
-export const layout = { column: 440 } as const;
+export const layout = { column: 440, wide: 1024 } as const;
 
 /** Font family names, as the brand's files are loaded in the root layout. */
 export const fonts = {
@@ -125,6 +126,7 @@ export const radius = {
   newDate: 28, // the new date after a visit moved
   picked: 32, // a picked date chip
   sheet: 32, // the top corners of a sheet
+  phone: 44, // a side of /both
 } as const;
 
 export const border = { hairline: 1, control: 1.5, strong: 2 } as const;
@@ -143,6 +145,8 @@ export const size = {
   avatar: 44,
   icon: 20,
   iconSmall: 16,
+  /** A side of /both (#71): the frame at its largest, its edge, and the story between the two. */
+  phone: { width: 408, height: 860, edge: 9, story: 248 },
 } as const;
 
 /**

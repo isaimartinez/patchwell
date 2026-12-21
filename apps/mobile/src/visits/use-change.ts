@@ -5,6 +5,7 @@ import { ApiError, newIdempotencyKey } from '@/api/client';
 import type { Visit } from '@/api/types';
 import { hapticConfirmed, hapticFailed } from '@/haptics';
 import { queryClient } from '@/query';
+import { tellOtherApps } from '@/sync';
 
 /** What still stands when the API answered that the change was not saved. */
 export function stillStands(visit: Visit) {
@@ -53,6 +54,7 @@ export function useChange<Change, Result>(
     onSuccess: (result) => {
       intent.current = null;
       setUnanswered(false);
+      tellOtherApps();
       hapticConfirmed();
       onDone(result);
     },
