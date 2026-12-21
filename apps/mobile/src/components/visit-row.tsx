@@ -76,13 +76,14 @@ export function otherPerson(visit: Visit, role: Role) {
 }
 
 // Display only: the tile writes the API's ISO date as its weekday and day. The API's label stays
-// in the row, in words. UTC, so the day is the one the API sent.
-const weekdayOf = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
+// in the row, in words. Read in UTC, so the day is the one the API sent. A fixed list rather than
+// Intl, so no engine's date support can change it.
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 /** The pieces of a date tile, from an ISO date such as `2027-01-14`: Thu and 14. */
 export function tileOf(iso: string) {
   const day = new Date(`${iso}T00:00:00Z`);
-  return { weekday: weekdayOf.format(day), day: String(day.getUTCDate()) };
+  return { weekday: weekdays[day.getUTCDay()], day: String(day.getUTCDate()) };
 }
 
 /**
