@@ -11,6 +11,7 @@ import { AskPersonSheet } from '@/components/ask-person-sheet';
 import { VisitBlocks } from '@/components/blocks';
 import { DeclineSheet } from '@/components/decline-sheet';
 import { Enter } from '@/components/enter';
+import { AssistantMark } from '@/components/monogram';
 import { MovedStitch } from '@/components/moved-stitch';
 import { OfflineBanner } from '@/components/offline-banner';
 import { MovedByProHead, ProVisit, waitingOffer } from '@/components/pro-visit';
@@ -535,22 +536,23 @@ function Actions({
           }
         />
       )}
+      {/* The assistant is a button of its own, with its mark, not a link (#64). */}
+      {assistant && (
+        <Button
+          label="Write to the assistant"
+          icon={<AssistantMark />}
+          disabled={!online}
+          onPress={() =>
+            router.push({ pathname: '/visits/[id]/assistant', params: { id: String(visit.id) } })
+          }
+        />
+      )}
       {personRequested && (
         <Note tone="ok">Done. A person will read this. The visit stays as it is.</Note>
       )}
       {!personRequested && personIsMain && askPerson}
       {/* The links float as one pane of glass (identity.md, "Glass layer"). */}
       <LinksGroup>
-        {assistant && (
-          <Button
-            label="Write to the assistant"
-            variant="link"
-            disabled={!online}
-            onPress={() =>
-              router.push({ pathname: '/visits/[id]/assistant', params: { id: String(visit.id) } })
-            }
-          />
-        )}
         {personRequested ? (
           <Button label="A person has this visit" variant="link" disabled />
         ) : (

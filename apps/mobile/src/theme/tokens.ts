@@ -95,6 +95,8 @@ export const type = {
   dateHero: { fontFamily: fonts.bold, fontSize: 76, lineHeight: 72, letterSpacing: -3.8 },
   /** The day number in a visit row's date tile (screens.html, `.vis .num`): 30 / 32, -0.04em. */
   dateTile: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 32, letterSpacing: -1.2 },
+  /** The letter in a mark: the assistant's, or a person's initials (#64). */
+  mark: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 18 },
   body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26 },
   bodyStrong: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 26 },
   button: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24 },
@@ -127,7 +129,8 @@ export const radius = {
 
 export const border = { hairline: 1, control: 1.5, strong: 2 } as const;
 
-export const size = { touch: 48, control: 56, dateChip: 132, dateTile: 72 } as const;
+/** `mark` is the small brand patch beside the assistant's messages and on its buttons (#64). */
+export const size = { touch: 48, control: 56, dateChip: 132, dateTile: 72, mark: 32 } as const;
 
 /**
  * Widths in the chat, as a share of the column (screens.html, the assistant group): a bubble, the

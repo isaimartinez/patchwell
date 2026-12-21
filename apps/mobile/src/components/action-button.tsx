@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PressableScale } from '@/components/pressable-card';
@@ -16,6 +17,7 @@ export function Button({
   disabled = false,
   reason,
   testID,
+  icon,
 }: {
   label: string;
   onPress?: () => void;
@@ -23,6 +25,8 @@ export function Button({
   disabled?: boolean;
   reason?: string;
   testID?: string;
+  /** Drawn before the label. Decorative: the label says what the button does. */
+  icon?: ReactNode;
 }) {
   return (
     <View style={styles.wrap}>
@@ -41,6 +45,7 @@ export function Button({
           disabled && (variant === 'link' ? styles.linkDisabled : styles.disabled),
         ]}
       >
+        {icon}
         <Text
           style={[
             styles.label,

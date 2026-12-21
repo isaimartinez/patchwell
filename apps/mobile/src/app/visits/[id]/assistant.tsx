@@ -23,6 +23,7 @@ import { DraftCard, DraftDone } from '@/components/draft-card';
 import { Enter } from '@/components/enter';
 import { OfflineBanner } from '@/components/offline-banner';
 import { LoadFailed, Note, type Tone } from '@/components/screen-state';
+import { Suggestions } from '@/components/suggestions';
 import { TopBar } from '@/components/top-bar';
 import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useReducedMotion } from '@/theme/reduced-motion';
@@ -100,7 +101,8 @@ function sendFailure(error: unknown): { tone: Tone; text: string } {
  * whether the customer can write (`message_assistant`) and writes every label of the draft.
  */
 export default function AssistantScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `ask` is a suggestion tapped on the list (#64): it is written in, never sent on its own.
+  const { id, ask } = useLocalSearchParams<{ id: string; ask?: string }>();
   const { colors } = useTheme();
   const online = useOnline();
   const reduced = useReducedMotion();
@@ -122,7 +124,7 @@ export default function AssistantScreen() {
   const [current, setCurrent] = useState<string | null | undefined>(undefined);
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const [handedHere, setHandedHere] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(ask ?? '');
   const [failure, setFailure] = useState<{ tone: Tone; text: string } | null>(null);
   const [sheet, setSheet] = useState(false);
   const count = useRef(0);
@@ -422,7 +424,13 @@ export default function AssistantScreen() {
           {`About your visit on ${now.scheduled_date.label}. It can prepare a change. You confirm it.`}
         </Text>
         <OfflineBanner updatedAt={chat.dataUpdatedAt} />
-        {allowed && !written ? <ChatBubble from="assistant">{greeting}</ChatBubble> : null}
+        {allowed && !written ? (
+          <View style={styles.column}>
+            <ChatBubble from="assistant">{greeting}</ChatBubble>
+            {/* A tap writes the words in; the customer still sends them (#64). */}
+            <Suggestions onPick={setText} disabled={!online} />
+          </View>
+        ) : null}
         {shown(loaded, false)}
         {shown(added, true)}
         {/* It fades out as the reply arrives. */}

@@ -1,11 +1,12 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
 import type { Role } from '@/api/types';
+import { AssistantTray } from '@/components/assistant-tray';
 import { VisitRowBlocks } from '@/components/blocks';
 import { Enter } from '@/components/enter';
 import { NoticeList } from '@/components/notice-list';
@@ -38,6 +39,11 @@ export default function Visits() {
     refetchOnMount: 'always',
   });
   const rows = visits.data?.pages.flatMap((page) => page.data) ?? [];
+  // The assistant answers about one visit: the first, in the API's order, that the API lets the
+  // customer write about (#64). With none, there is no tray.
+  const askAbout = rows.find((row) => row.allowed_actions.includes('message_assistant'));
+  // The tray floats over the rows, so the list keeps its height free under the last one.
+  const [trayHeight, setTrayHeight] = useState(0);
   // The list stays mounted under a visit, and the other side can change things meanwhile: each
   // return asks for the visits and the notices again. The first opening already asks (#60).
   const opened = useRef(false);
@@ -94,7 +100,10 @@ export default function Visits() {
     <SafeAreaView style={styles.screen}>
       <FlatList
         testID="visit-list"
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[
+          styles.list,
+          askAbout && { paddingBottom: space.xl + trayHeight + space.md },
+        ]}
         data={rows}
         keyExtractor={(visit) => String(visit.id)}
         ListHeaderComponent={
@@ -134,6 +143,20 @@ export default function Visits() {
           if (visits.hasNextPage && !visits.isFetchingNextPage) void visits.fetchNextPage();
         }}
       />
+      {askAbout ? (
+        <Enter style={styles.tray}>
+          <AssistantTray
+            visit={askAbout}
+            onLayout={(event) => setTrayHeight(event.nativeEvent.layout.height)}
+            onOpen={(ask) =>
+              router.push({
+                pathname: '/visits/[id]/assistant',
+                params: { id: String(askAbout.id), ...(ask ? { ask } : {}) },
+              })
+            }
+          />
+        </Enter>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -142,5 +165,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   header: { gap: space.lg },
+  // Floats over the rows, inside the screen's safe area, as the chat's composer does.
+  tray: { position: 'absolute', left: space.lg, right: space.lg, bottom: space.md },
   title: { ...type.title, color: colors.text },
 });
