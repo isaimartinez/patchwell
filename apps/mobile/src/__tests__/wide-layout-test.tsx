@@ -1,6 +1,6 @@
 import { onlineManager } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
 import type { Visit } from '@/api/types';
 import { setSession } from '@/session';
@@ -9,6 +9,7 @@ import {
   fakeApi,
   morgan,
   movable,
+  movedByCustomer,
   movedFromPicker,
   openDays,
   openProposal,
@@ -93,6 +94,7 @@ describe('visits on a wide web window (#71)', () => {
     await open('/visits');
 
     await waitFor(() => expect(screen).toHavePathname('/visits/v2'));
+    expect(await pane().findByText('Pick one. Dana can come any of these days.')).toBeOnTheScreen();
     expect(row('Saturday, January 16')).toHaveProp('aria-current', 'page');
     expect(row('Thursday, January 14')).not.toHaveProp('aria-current', 'page');
   });
@@ -111,7 +113,46 @@ describe('visits on a wide web window (#71)', () => {
 
     await waitFor(() => expect(screen).toHavePathname('/visits/v3'));
     expect(row('Monday, January 4')).toHaveProp('aria-current', 'page');
+    expect(await pane().findByText('Monday, January\u00A04')).toBeOnTheScreen();
     expect(pane().queryByText('Change the date')).toBeNull();
+    // As on any page, the browser's Back goes to the visit before, not out of the app.
+    expect(router.canGoBack()).toBe(true);
+    await act(async () => router.back());
+    await waitFor(() => expect(screen).toHavePathname('/visits/v1'));
+  });
+
+  it('a tap on the open visit keeps what was picked there', async () => {
+    await open('/visits/v2');
+    await fireEvent.press(await pane().findByRole('radio', { name: 'Saturday, January 16' }));
+    await fireEvent.press(row('Saturday, January 16'));
+
+    expect(await pane().findByRole('radio', { name: 'Saturday, January 16' })).toBeChecked();
+  });
+
+  it('a tap on a visit asks for it again, so the row and the pane agree', async () => {
+    const api = await open('/visits/v1');
+    await pane().findByText('Change the date');
+    await fireEvent.press(row('Monday, January 4'));
+    await waitFor(() => expect(screen).toHavePathname('/visits/v3'));
+    const asked = () => api.calls.filter((call) => call.path === '/visits/v1').length;
+    const before = asked();
+    await fireEvent.press(row('Thursday, January 14'));
+
+    await waitFor(() => expect(asked()).toBeGreaterThan(before));
+  });
+
+  it('keeps the open visit when the window narrows and widens again', async () => {
+    await open('/visits/v2');
+    const picked = () => screen.findByRole('radio', { name: 'Saturday, January 16' });
+    await fireEvent.press(await picked());
+    await act(async () => onWeb(800));
+    expect(screen.queryByTestId('visit-side')).toBeNull();
+    expect(screen).toHavePathname('/visits/v2');
+    expect(await picked()).toBeChecked();
+    await act(async () => onWeb(1440));
+    expect(side().getAllByTestId('visit-row')).toHaveLength(3);
+    expect(screen).toHavePathname('/visits/v2');
+    expect(await picked()).toBeChecked();
   });
 
   it('moves a visit with the list still there, and the row follows', async () => {
@@ -146,8 +187,10 @@ describe('visits on a wide web window (#71)', () => {
     await fireEvent.press(row('Saturday, January 16'));
     await waitFor(() => expect(screen).toHavePathname('/visits/v2'));
     expect(pane().queryByText('Pick a new date')).toBeNull();
-    // Nothing of the last visit stays under this one.
-    expect(router.canDismiss()).toBe(false);
+    // The picker is not under it: Back goes to the visit before.
+    expect(router.canGoBack()).toBe(true);
+    await act(async () => router.back());
+    await waitFor(() => expect(screen).toHavePathname('/visits/v1'));
   });
 
   it('asks the assistant about the open visit', async () => {
@@ -167,6 +210,23 @@ describe('visits on a wide web window (#71)', () => {
 
     expect(await screen.findByText('No visits booked')).toBeOnTheScreen();
     expect(screen).toHavePathname('/visits');
+  });
+
+  it('shows the open visit when the list fails, and answers it there', async () => {
+    const moved = movedByCustomer();
+    setSession({ token: 'tok', user: morgan });
+    fakeApi({
+      'GET /visits': { status: 403, body: { title: 'No' } },
+      'GET /notifications': { status: 403, body: { title: 'No' } },
+      'GET /visits/v1': ok(openProposal()),
+      'POST /proposals/p1/accept': ok(moved),
+    });
+    await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+
+    await fireEvent.press(await pane().findByRole('radio', { name: 'Saturday, January 16' }));
+    await fireEvent.press(pane().getByRole('button', { name: /^Move to/ }));
+    expect(await pane().findByText(/^Done. Dana is coming/)).toBeOnTheScreen();
+    expect(side().getByText(/couldn’t load your visits/)).toBeOnTheScreen();
   });
 
   it('offline, with no list yet, leaves the pane empty and lets the list say why', async () => {

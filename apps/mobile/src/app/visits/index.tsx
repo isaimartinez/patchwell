@@ -16,10 +16,11 @@ export default function Visits() {
 function FirstVisit() {
   const visits = useVisits();
   const online = useOnline();
-  const { rows, isPending } = visits;
-  const loading = isPending && !waitsForSignal(visits, online);
+  const { rows, isFetching } = visits;
+  const loading = isFetching && !waitsForSignal(visits, online);
   const first = rows.find((row) => row.allowed_actions.includes('accept_proposal')) ?? rows[0];
-  if (first) {
+  // Rows from the cache can name a visit that is gone, so a fresh answer comes first.
+  if (first && !isFetching) {
     return <Redirect href={{ pathname: '/visits/[id]', params: { id: String(first.id) } }} />;
   }
   // The list says why there is none: still loading, offline, failed or empty.
