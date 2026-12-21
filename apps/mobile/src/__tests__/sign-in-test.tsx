@@ -22,7 +22,7 @@ it('draws a card per person: their initials, name, role and what the role does (
 
   const does = {
     customer: 'Books visits and changes their dates',
-    pro: 'Does the visits, and offers new dates when needed',
+    pro: 'Does the visits, and moves them when needed',
   };
   for (const person of brand.config.demoPeople) {
     const card = within(
