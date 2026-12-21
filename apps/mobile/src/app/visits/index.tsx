@@ -5,7 +5,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
-import type { Role } from '@/api/types';
+import type { Role, Visit } from '@/api/types';
 import { AssistantTray } from '@/components/assistant-tray';
 import { VisitRowBlocks } from '@/components/blocks';
 import { Enter } from '@/components/enter';
@@ -40,8 +40,13 @@ export default function Visits() {
   });
   const rows = visits.data?.pages.flatMap((page) => page.data) ?? [];
   // The assistant answers about one visit: the first, in the API's order, that the API lets the
-  // customer write about (#64). With none, there is no tray.
-  const askAbout = rows.find((row) => row.allowed_actions.includes('message_assistant'));
+  // customer write about and still move (#71), so the tray never opens on a visit past its cutoff.
+  // With none that can move, the first the customer can write about (#64). With none, no tray. The
+  // app only reads the API's actions.
+  const canAsk = (row: Visit) => row.allowed_actions.includes('message_assistant');
+  const askAbout =
+    rows.find((row) => canAsk(row) && row.allowed_actions.includes('change_date')) ??
+    rows.find(canAsk);
   // The tray floats over the rows, so the list keeps its height free under the last one.
   const [trayHeight, setTrayHeight] = useState(0);
   // The list stays mounted under a visit, and the other side can change things meanwhile: each

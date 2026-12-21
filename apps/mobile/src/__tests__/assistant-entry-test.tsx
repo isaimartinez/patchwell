@@ -56,6 +56,40 @@ it('floats the assistant at the bottom of the customer’s list, about the first
   expect(tray().getByRole('button', { name: 'The weekend' })).toBeOnTheScreen();
 });
 
+/** Tomorrow's visit: the assistant can talk about it, but its date can no longer change (#71). */
+const closed = withAssistant({
+  id: 'v0',
+  allowed_actions: ['message_assistant', 'request_person'],
+  blocked_actions: [
+    {
+      action: 'change_date',
+      code: 'past_cutoff',
+      label: 'Changes closed on Tuesday, January 12 at 10:00 am, two days before the visit.',
+    },
+  ],
+});
+
+it('asks about the first visit whose date can still change, not one past its cutoff (#71)', async () => {
+  await openList(morgan, [closed, next, later], chatRoutes);
+
+  expect(tray().getByText('About Saturday, January 16')).toBeOnTheScreen();
+
+  await fireEvent.press(tray().getByRole('button', { name: 'Another day' }));
+
+  expect(await screen.findByRole('heading', { name: 'Assistant' })).toBeOnTheScreen();
+  expect(screen).toHavePathname('/visits/v2/assistant');
+  expect(await screen.findByLabelText('Message to the assistant')).toHaveProp(
+    'value',
+    'Move it to another day',
+  );
+});
+
+it('still asks about the first visit that allows it when no date can change (#71)', async () => {
+  await openList(morgan, [visit(), closed]);
+
+  expect(tray().getByText('About Thursday, January 14')).toBeOnTheScreen();
+});
+
 it('marks the tray’s field with the message icon (#64, PR 2)', async () => {
   await openList(morgan, [next]);
 
