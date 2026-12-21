@@ -2,6 +2,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import type { Visit } from '@/api/types';
 import { useGlass } from '@/components/glass';
+import { Icon } from '@/components/icon';
 import { AssistantMark } from '@/components/monogram';
 import { PressableScale } from '@/components/pressable-card';
 import { Suggestions } from '@/components/suggestions';
@@ -43,6 +44,7 @@ export function AssistantTray({
           pressed && { backgroundColor: colors.primarySoft },
         ]}
       >
+        <Icon name="message" color={colors.textMuted} />
         <Text style={[styles.body, { color: colors.textMuted }]}>Tell me what you need…</Text>
       </PressableScale>
       <Suggestions onPick={(text) => onOpen(text)} />
@@ -62,7 +64,9 @@ const styles = StyleSheet.create({
   },
   field: {
     minHeight: size.touch,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
     paddingHorizontal: space.lg,
     borderRadius: radius.input,
     borderWidth: border.control,

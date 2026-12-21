@@ -56,6 +56,13 @@ it('floats the assistant at the bottom of the customer’s list, about the first
   expect(tray().getByRole('button', { name: 'The weekend' })).toBeOnTheScreen();
 });
 
+it('marks the tray’s field with the message icon (#64, PR 2)', async () => {
+  await openList(morgan, [next]);
+
+  const field = within(tray().getByRole('button', { name: 'Write to the assistant' }));
+  expect(field.getByTestId('icon-message', { includeHiddenElements: true })).toBeTruthy();
+});
+
 it('offers no assistant when no visit allows it, and never to a pro', async () => {
   await openList(morgan, [visit()]);
   expect(screen.queryByTestId('assistant-tray')).toBeNull();

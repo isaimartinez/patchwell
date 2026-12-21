@@ -5,14 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
 import { brand } from '@/brand';
-import { Button } from '@/components/action-button';
+import { PersonCard } from '@/components/person-card';
 import { Note } from '@/components/screen-state';
 import { Wordmark } from '@/components/wordmark';
 import { useOnline } from '@/query';
 import { useSession } from '@/session';
 import { colors, space, type } from '@/theme/tokens';
-
-const roleWord = { customer: 'customer', pro: 'pro' } as const;
 
 /** Demo sign-in: one button per sample person, nothing else. */
 export default function SignIn() {
@@ -35,11 +33,11 @@ export default function SignIn() {
         <Text style={styles.body}>This is a demo with sample people.</Text>
         {!online && <Note tone="off">You’re offline. Signing in needs signal.</Note>}
         {signIn.isError && <Note tone="bad">We couldn’t sign you in. Try again.</Note>}
-        {brand.config.demoPeople.map((person, index) => (
-          <Button
+        {brand.config.demoPeople.map((person) => (
+          <PersonCard
             key={person.email}
-            label={`Continue as ${person.name}, ${roleWord[person.role]}`}
-            variant={index === 0 ? 'main' : 'secondary'}
+            name={person.name}
+            role={person.role}
             disabled={!online || signIn.isPending}
             onPress={() => signIn.mutate(person.email)}
           />

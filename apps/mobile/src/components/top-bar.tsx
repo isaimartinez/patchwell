@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { brand } from '@/brand';
 import { useGlass } from '@/components/glass';
+import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-card';
 import { colors, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -14,7 +15,7 @@ export function TopBar({ back, right }: { back?: Link; right?: Link }) {
   return (
     <View style={styles.bar}>
       {back ? (
-        <BarLink {...back} text={`‹ ${back.label}`} capsule />
+        <BarLink {...back} text={back.label} capsule />
       ) : (
         <Text style={styles.word} accessibilityRole="header">
           {brand.config.wordmark.text}
@@ -65,6 +66,9 @@ function BarLink({
         pressed && styles.pressed,
       ]}
     >
+      {capsule ? (
+        <Icon name="chevron-left" color={disabled ? colors.textMuted : colors.primary} />
+      ) : null}
       <Text style={[styles.linkText, disabled && styles.muted]}>{text}</Text>
     </PressableScale>
   );
@@ -91,6 +95,9 @@ const styles = StyleSheet.create({
   floating: { marginHorizontal: -space.xl, paddingHorizontal: space.xl, zIndex: 1 },
   // 48 tall, radius 18, a little more room after the label than before the chevron.
   capsule: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
     borderRadius: radius.input,
     paddingLeft: space.md,
     paddingRight: space.lg,

@@ -129,8 +129,21 @@ export const radius = {
 
 export const border = { hairline: 1, control: 1.5, strong: 2 } as const;
 
-/** `mark` is the small brand patch beside the assistant's messages and on its buttons (#64). */
-export const size = { touch: 48, control: 56, dateChip: 132, dateTile: 72, mark: 32 } as const;
+/**
+ * `mark` is the small brand patch beside the assistant's messages and on its buttons, `avatar` a
+ * person's initials, and `icon` and `iconSmall` the line icons: small ones sit in tags and quiet
+ * lines (#64).
+ */
+export const size = {
+  touch: 48,
+  control: 56,
+  dateChip: 132,
+  dateTile: 72,
+  mark: 32,
+  avatar: 44,
+  icon: 20,
+  iconSmall: 16,
+} as const;
 
 /**
  * Widths in the chat, as a share of the column (screens.html, the assistant group): a bubble, the

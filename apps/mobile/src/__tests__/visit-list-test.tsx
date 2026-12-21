@@ -58,6 +58,19 @@ it('draws each of the customer’s visits from the labels the API sent', async (
   expect(screen.getByText('Completed')).toBeOnTheScreen();
 });
 
+it('marks the tag with an icon and keeps its word, and the way in with a chevron (#64)', async () => {
+  fakeApi({ 'GET /visits': page([visit()]) });
+  await openList(morgan);
+
+  const row = within(await screen.findByTestId('visit-row'));
+  const hidden = { includeHiddenElements: true };
+  expect(row.getByTestId('icon-check', hidden)).toBeTruthy();
+  expect(row.getByTestId('icon-chevron-right', hidden)).toBeTruthy();
+  expect(row.getByText('Confirmed')).toBeOnTheScreen();
+  expect(row.queryByText('✓', hidden)).toBeNull();
+  expect(row.queryByText('›', hidden)).toBeNull();
+});
+
 it('draws a row as a solid card with no outline, and its date as a tile (#62)', async () => {
   fakeApi({ 'GET /visits': page([visit()]) });
   await openList(morgan);
