@@ -214,7 +214,7 @@ it('with reduced motion, the sheet only fades and the flow still works', async (
 
   expect(screen.getByTestId('ask-person-sheet')).toHaveStyle({
     opacity: 0,
-    transform: [{ translateY: 0 }],
+    transform: [],
   });
   await fireEvent.press(sheet().getByRole('button', { name: 'Ask for a person' }));
 

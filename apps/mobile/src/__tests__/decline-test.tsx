@@ -172,7 +172,7 @@ it('with reduced motion, the sheet only fades and the decline still works', asyn
 
   expect(screen.getByTestId('decline-sheet')).toHaveStyle({
     opacity: 0,
-    transform: [{ translateY: 0 }],
+    transform: [],
   });
   await declineInSheet();
 

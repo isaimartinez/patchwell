@@ -747,7 +747,7 @@ it('with reduced motion, the card only fades in, and the confirmed stitch is dra
   await screen.findByText(ready);
   expect(screen.getByTestId('draft-card-enter')).toHaveStyle({
     opacity: 0,
-    transform: [{ translateY: 0 }],
+    transform: [],
   });
 
   await fireEvent.press(confirmButton());

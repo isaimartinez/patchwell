@@ -262,7 +262,7 @@ it('with reduced motion, the sentence above the button only fades in', async () 
   await screen.findByText(taken);
   // The note's own motion wraps it: the view right above the note that holds the sentence.
   const sentence = within(screen.getByTestId('move-footer')).getByText(taken);
-  expect(sentence.parent?.parent).toHaveStyle({ opacity: 0, transform: [{ translateY: 0 }] });
+  expect(sentence.parent?.parent).toHaveStyle({ opacity: 0, transform: [] });
   // The button comes into view at once, without a scroll to watch.
   expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
   expect(scrollToEnd).not.toHaveBeenCalledWith({ animated: true });

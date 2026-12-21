@@ -467,13 +467,13 @@ describe('row 8 arriving from a check', () => {
       await screen.findByText('Waiting for you');
       const tag = () => screen.getByTestId('visit-tag');
       expect(within(tag()).getByText('Waiting for you')).toBeOnTheScreen();
-      expect(tag()).toHaveStyle({ opacity: 1, transform: [{ translateY: 0 }] });
+      expect(tag()).toHaveStyle({ opacity: 1, transform: [] });
 
       await wait(poll.proposal);
       await screen.findByText(ranOut);
 
       expect(within(tag()).getByText('Looking for a pro')).toBeOnTheScreen();
-      expect(tag()).toHaveStyle({ opacity: 0, transform: [{ translateY: 0 }] });
+      expect(tag()).toHaveStyle({ opacity: 0, transform: [] });
     },
   );
 });
