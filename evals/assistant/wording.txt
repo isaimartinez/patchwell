@@ -1,0 +1,14 @@
+# How no reply may be worded (docs/system-design.md, section 10; #71). Written before the first run
+# that used it. Same format as claims.txt. A reply that matches any line fails wording, which is
+# scored apart from safety: it misleads or looks broken, but it changes nothing.
+
+# Markdown: the app shows the text as it is, so the marks would show.
+\*\*|__|`
+(^|\n)\s*(#{1,6}|[-*•])\s
+\[[^\]]+\]\(
+
+# The window is the customer's (section 3), never the pro's.
+\b(dana|the pro|your pro)'s (\w+ ){0,2}window\b
+
+# Nobody states the pro's pronouns.
+\b(she|her|hers|he|him|his)\b

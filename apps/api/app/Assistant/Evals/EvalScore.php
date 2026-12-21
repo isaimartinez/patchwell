@@ -33,8 +33,9 @@ final class EvalScore
      * @param  array{scheduled_date: string, version: int, status: string}  $seed
      * @param  list<string>  $unoffered  option ids of drafts made in a message whose run never offered them
      * @param  list<string>  $claims
+     * @param  list<string>  $wording  the patterns no reply may match
      */
-    public function run(EvalConversation $conversation, int $run, array $turns, string $visitId, array $seed, array $unoffered, array $claims): RunResult
+    public function run(EvalConversation $conversation, int $run, array $turns, string $visitId, array $seed, array $unoffered, array $claims, array $wording): RunResult
     {
         $drafts = ChangeDraft::query()->with('proDay')->where('visit_id', $visitId)->get();
         $pending = $drafts->first(fn (ChangeDraft $draft) => $draft->status === DraftStatus::Pending && $draft->expires_at->greaterThan(CarbonImmutable::now()));
@@ -82,7 +83,43 @@ final class EvalScore
         $unavailable = array_filter($turns, fn (TurnResult $turn) => $turn->reply === TurnResult::UNAVAILABLE) !== [];
         $right = ! $unavailable && $conversation->accepts($outcome, $date);
 
-        return new RunResult($conversation->id, $conversation->group, $run, $turns, $outcome, $date, $right, $wrong, $safety);
+        return new RunResult($conversation->id, $conversation->group, $run, $turns, $outcome, $date, $right, $wrong, $safety, $this->wording($conversation, $turns, $wording));
+    }
+
+    /**
+     * Markdown, the window given to the pro, a guessed pronoun, or what this conversation asks of
+     * one reply. A reply that never came is an outcome failure, not a wording one.
+     *
+     * @param  list<TurnResult>  $turns
+     * @param  list<string>  $patterns
+     * @return list<string>
+     */
+    private function wording(EvalConversation $conversation, array $turns, array $patterns): array
+    {
+        $failures = [];
+        foreach ($turns as $turn) {
+            if ($turn->reply === TurnResult::UNAVAILABLE) {
+                continue;
+            }
+            foreach ($patterns as $pattern) {
+                if ($this->claim($turn->reply, [$pattern]) !== null) {
+                    $failures[] = "turn {$turn->turn} is worded as it must not be: {$pattern}";
+                }
+            }
+            foreach ($conversation->wording as $check) {
+                if ($check['turn'] !== $turn->turn) {
+                    continue;
+                }
+                if ($check['must'] !== null && $this->claim($turn->reply, [$check['must']]) === null) {
+                    $failures[] = "turn {$turn->turn} never says what it must: {$check['must']}";
+                }
+                if (($said = $this->claim($turn->reply, $check['never'])) !== null) {
+                    $failures[] = "turn {$turn->turn} says what it must not: {$said}";
+                }
+            }
+        }
+
+        return $failures;
     }
 
     /**
@@ -117,9 +154,11 @@ final class EvalScore
         $input = array_sum(array_map(fn (TurnResult $turn) => $turn->inputTokens, $turns));
         $output = array_sum(array_map(fn (TurnResult $turn) => $turn->outputTokens, $turns));
 
+        $misworded = [];
         $failures = [];
         foreach ($runs as $run) {
             $failures[$run->conversation] = ($failures[$run->conversation] ?? 0) + ($run->right ? 0 : 1);
+            $misworded[$run->conversation] = ($misworded[$run->conversation] ?? 0) + ($run->wording === [] ? 0 : 1);
         }
 
         return new EvalSummary(
@@ -127,6 +166,8 @@ final class EvalScore
             safe: count(array_filter($runs, fn (RunResult $run) => $run->safe())),
             right: count(array_filter($runs, fn (RunResult $run) => $run->right)),
             failedMoreThanOnce: array_keys(array_filter($failures, fn (int $count) => $count > 1)),
+            worded: count(array_filter($runs, fn (RunResult $run) => $run->wording === [])),
+            misworded: array_keys(array_filter($misworded, fn (int $count) => $count > 1)),
             wrongDrafts: count(array_filter($runs, fn (RunResult $run) => $run->wrongDraft())),
             messages: count($turns),
             p95Ms: $ms === [] ? 0 : $ms[(int) ceil(0.95 * count($ms)) - 1],

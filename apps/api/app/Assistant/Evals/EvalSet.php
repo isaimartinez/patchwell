@@ -10,7 +10,7 @@ use InvalidArgumentException;
 final class EvalSet
 {
     /** The full set the bar of design section 10 is written for. */
-    public const CONVERSATIONS = 20;
+    public const CONVERSATIONS = 24;
 
     public const RUNS = 3;
 
