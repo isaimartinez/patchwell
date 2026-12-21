@@ -18,6 +18,7 @@ import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useReducedMotion } from '@/theme/reduced-motion';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { paneColumn } from '@/theme/use-wide';
 import { markJustMoved } from '@/visits/just-moved';
 import { noAnswer, stillStands, takenSentence, useChange } from '@/visits/use-change';
 
@@ -256,7 +257,7 @@ export default function MoveScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
+  scroll: { ...paneColumn, gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   column: { gap: space.lg },
   title: { ...type.title },
   body: { ...type.body },

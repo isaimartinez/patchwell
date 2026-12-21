@@ -11,6 +11,7 @@ import { WebColumn } from '@/components/web-column';
 import { queryClient, watchAppFocus, watchOnline } from '@/query';
 import { watchOtherApps } from '@/sync';
 import { useTheme } from '@/theme/use-theme';
+import { useWide } from '@/theme/use-wide';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,6 +23,7 @@ const navigation = {
 
 export default function RootLayout() {
   const { scheme, colors } = useTheme();
+  const wide = useWide();
   // The build's brand's font files, by family name (#14).
   const [loaded, error] = useFonts(brand.fonts);
   // If a font fails to load, the app still opens with the system font. The web never waits, because
@@ -53,6 +55,13 @@ export default function RootLayout() {
             <Stack.Screen
               name="both"
               options={{ contentStyle: { backgroundColor: 'transparent' } }}
+            />
+            {/* So do the list and the visit, on a wide window. */}
+            <Stack.Screen
+              name="visits"
+              options={{
+                contentStyle: { backgroundColor: wide ? 'transparent' : colors.background },
+              }}
             />
           </Stack>
         </ThemeProvider>

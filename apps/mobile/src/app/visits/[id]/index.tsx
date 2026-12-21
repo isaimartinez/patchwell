@@ -26,6 +26,7 @@ import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
 import { poll } from '@/theme/requests';
 import { colors, space, type } from '@/theme/tokens';
+import { paneColumn, useWide } from '@/theme/use-wide';
 import { takeJustMoved } from '@/visits/just-moved';
 import { noAnswer, stillStands, useChange } from '@/visits/use-change';
 
@@ -62,6 +63,7 @@ export default function VisitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const role = useSession()?.user.role ?? 'customer';
   const online = useOnline();
+  const wide = useWide();
   // While an answer or a withdraw is saving, a check could only bring back the visit from before it.
   const answering =
     useIsMutating({ mutationKey: ['answer', id] }) +
@@ -270,15 +272,23 @@ export default function VisitScreen() {
         aria-hidden={sheet !== null}
         importantForAccessibility={sheet !== null ? 'no-hide-descendants' : 'auto'}
       >
-        <ScrollView contentContainerStyle={styles.scroll} stickyHeaderIndices={[0]}>
-          <FloatingBar>
-            <TopBar
-              back={{
-                label: 'Visits',
-                onPress: () => (router.canGoBack() ? router.back() : router.replace('/visits')),
-              }}
-            />
-          </FloatingBar>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          stickyHeaderIndices={wide ? undefined : [0]}
+        >
+          {/* On a wide web window the list is in view, so there is nothing to go back to (#71). */}
+          {wide ? (
+            <View style={styles.top} />
+          ) : (
+            <FloatingBar>
+              <TopBar
+                back={{
+                  label: 'Visits',
+                  onPress: () => (router.canGoBack() ? router.back() : router.replace('/visits')),
+                }}
+              />
+            </FloatingBar>
+          )}
           <OfflineBanner updatedAt={visit.dataUpdatedAt} />
           {body}
         </ScrollView>
@@ -565,8 +575,9 @@ function Actions({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
+  scroll: { ...paneColumn, gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   column: { gap: space.lg },
+  top: { height: space.sm },
   date: { ...type.display, color: colors.text },
   title: { ...type.title, color: colors.text },
   body: { ...type.body, color: colors.text },

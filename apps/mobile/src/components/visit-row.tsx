@@ -5,7 +5,7 @@ import { Enter } from '@/components/enter';
 import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-card';
 import { Tag, type Tone } from '@/components/screen-state';
-import { colors, elevation, radius, size, space, type } from '@/theme/tokens';
+import { border, colors, elevation, radius, size, space, type } from '@/theme/tokens';
 
 const noticeTone: Record<NonNullable<Visit['notice']>['code'], Tone> = {
   date_passed: 'bad',
@@ -128,18 +128,22 @@ export function VisitRow({
   visit,
   role,
   onPress,
+  current = false,
 }: {
   visit: Visit;
   role: Role;
+  /** It is the visit open beside the list (#71). */
+  current?: boolean;
   onPress: () => void;
 }) {
   return (
     <PressableScale
       testID="visit-row"
+      aria-current={current ? 'page' : undefined}
       accessibilityRole="button"
       accessibilityLabel={`${visit.service}, ${visit.scheduled_date.label}`}
       onPress={onPress}
-      style={(pressed) => [styles.row, pressed && styles.pressed]}
+      style={(pressed) => [styles.row, current && styles.current, pressed && styles.pressed]}
     >
       <DateTile iso={visit.scheduled_date.date} />
       <View style={styles.text}>
@@ -165,6 +169,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: elevation.card,
   },
+  current: { outlineWidth: border.strong, outlineColor: colors.primary, outlineStyle: 'solid' },
   pressed: { backgroundColor: colors.primarySoft },
   tile: {
     width: size.dateTile,

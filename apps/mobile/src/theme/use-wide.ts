@@ -1,4 +1,4 @@
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions, type ViewStyle } from 'react-native';
 
 import { layout } from '@/theme/tokens';
 
@@ -7,3 +7,9 @@ export function useWide() {
   const { width } = useWindowDimensions();
   return Platform.OS === 'web' && width >= layout.wide;
 }
+
+/** Keeps a screen's content in a readable column inside the wide pane. Phones never reach it. */
+export const paneColumn: ViewStyle = Platform.select({
+  web: { width: '100%', maxWidth: layout.pane, alignSelf: 'center' },
+  default: {},
+});

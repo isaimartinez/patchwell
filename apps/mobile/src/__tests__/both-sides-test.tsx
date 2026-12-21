@@ -8,13 +8,14 @@ import {
   waitFor,
 } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { Dimensions, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import { brand } from '@/brand';
 import { queryClient } from '@/query';
 import { getSession, setSession } from '@/session';
 import { tellOtherApps, watchOtherApps } from '@/sync';
 import { fakeApi, morgan } from '@/testing/fake-api';
+import { backToPhone, onWeb } from '@/testing/window';
 import { useChange } from '@/visits/use-change';
 
 // The frame as the page asks for it. The real one is an iframe, on web only.
@@ -31,18 +32,7 @@ const customer = brand.config.demoPeople.find((person) => person.role === 'custo
 const pro = brand.config.demoPeople.find((person) => person.role === 'pro')!;
 const noVisits = { status: 200, body: { data: [], meta: { next_cursor: null } } };
 
-/** A web window this wide, for the tests that need one. */
-function onWeb(width: number) {
-  jest.replaceProperty(Platform, 'OS', 'web');
-  const window = { width, height: 900, scale: 1, fontScale: 1 };
-  Dimensions.set({ window, screen: window });
-}
-
-const phone = Dimensions.get('window');
-afterEach(() => {
-  jest.restoreAllMocks();
-  Dimensions.set({ window: phone, screen: phone });
-});
+afterEach(backToPhone);
 
 describe('both sides at once (#71)', () => {
   it('shows the brand’s pro and customer, each in an app of their own, on a wide web window', async () => {

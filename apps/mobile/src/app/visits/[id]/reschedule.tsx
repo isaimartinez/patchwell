@@ -28,6 +28,7 @@ import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { reschedule } from '@/theme/requests';
 import { border, radius, size, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { paneColumn } from '@/theme/use-wide';
 import { markJustMoved } from '@/visits/just-moved';
 import { noAnswer, stillStandsForPro, takenSentence, useChange } from '@/visits/use-change';
 
@@ -389,22 +390,24 @@ export default function RescheduleScreen() {
           },
         ]}
       >
-        {said ? <Note tone="bad">{said}</Note> : null}
-        {missing ? null : (
-          <Enter kind="status" key={offering ? 'offer' : 'move'}>
-            <Text style={[styles.small, text]}>
-              {offering
-                ? `Nothing moves yet. ${now.scheduled_date.label} is still yours until ${name} answers.`
-                : `This moves right away. ${name} will see your reason.`}
-            </Text>
-          </Enter>
-        )}
-        <Button
-          label={action}
-          variant="main"
-          disabled={missing !== null || busy || !online || reloading}
-          onPress={onSend}
-        />
+        <View style={styles.barColumn}>
+          {said ? <Note tone="bad">{said}</Note> : null}
+          {missing ? null : (
+            <Enter kind="status" key={offering ? 'offer' : 'move'}>
+              <Text style={[styles.small, text]}>
+                {offering
+                  ? `Nothing moves yet. ${now.scheduled_date.label} is still yours until ${name} answers.`
+                  : `This moves right away. ${name} will see your reason.`}
+              </Text>
+            </Enter>
+          )}
+          <Button
+            label={action}
+            variant="main"
+            disabled={missing !== null || busy || !online || reloading}
+            onPress={onSend}
+          />
+        </View>
       </View>
     );
   } else if (waitsForSignal(options, online) || waitsForSignal(visit, online)) {
@@ -481,7 +484,7 @@ function FieldError({ children }: { children: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
+  scroll: { ...paneColumn, gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   column: { gap: space.xl },
   section: { gap: space.sm },
   title: { ...type.title },
@@ -497,10 +500,9 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   bar: {
-    gap: space.sm,
-    paddingHorizontal: space.xl,
     paddingTop: space.md,
     paddingBottom: space.lg,
     borderTopWidth: border.hairline,
   },
+  barColumn: { ...paneColumn, gap: space.sm, paddingHorizontal: space.xl },
 });

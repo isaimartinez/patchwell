@@ -74,9 +74,9 @@ export const fades = {
 /**
  * On a wide web window the app is one centered column this wide: the widest phone in use, so every
  * screen keeps the shape it was designed in. Narrower windows and native use their full width. From
- * `wide` up there is room for two of them (#71).
+ * `wide` up there is room for two of them (#71). There a visit keeps to `pane`, and the page to `page`.
  */
-export const layout = { column: 440, wide: 1024 } as const;
+export const layout = { column: 440, wide: 1024, pane: 720, page: 1440 } as const;
 
 /** Font family names, as the brand's files are loaded in the root layout. */
 export const fonts = {
@@ -148,6 +148,8 @@ export const size = {
   avatar: 44,
   icon: 20,
   iconSmall: 16,
+  /** The list beside the open visit, on a wide web window (#71). */
+  side: 392,
   /** A side of /both (#71): the frame at its largest, its edge, and the story between the two. */
   phone: { width: 408, height: 860, edge: 9, story: 248 },
 } as const;
