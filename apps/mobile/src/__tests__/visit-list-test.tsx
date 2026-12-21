@@ -11,6 +11,7 @@ import {
   fakeApi,
   lookingForPro,
   morgan,
+  movedByPro,
   notification,
   openProposal,
   problem,
@@ -371,6 +372,32 @@ it('row 8 for the pro: the visit that ran out leaves the list, and its notice sh
   expect(screen.getByText('Friday, January 15')).toBeOnTheScreen();
   expect(screen.queryByText('Thursday, January 14')).toBeNull();
   expect(screen.queryByText('Waiting for Morgan')).toBeNull();
+});
+
+it('asks for the visits and the notices again on the way back from a visit (#60)', async () => {
+  const picked = notification({
+    id: 'n2',
+    code: 'customer_picked',
+    title: 'Morgan picked Friday, January 15',
+    body: 'Thursday, January 14 is off your list.',
+  });
+  const { calls } = fakeApi({
+    // Morgan picks one of Dana's dates while Dana is on the visit: the list's next answer has it.
+    'GET /visits': [page([datesSent()]), page([movedByPro('pro')])],
+    'GET /notifications': [notices([]), notices([picked])],
+    'GET /visits/v1': { status: 200, body: { data: datesSent() } },
+  });
+  await openList(dana);
+  expect(await screen.findByText('Waiting for Morgan')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: /Thursday, January 14/ }));
+  await screen.findByRole('button', { name: 'Visits' });
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Visits' }));
+
+  expect(await screen.findByRole('heading', { name: picked.title })).toBeOnTheScreen();
+  expect(await screen.findByText('Friday, January 15')).toBeOnTheScreen();
+  expect(screen.queryByText('Waiting for Morgan')).toBeNull();
+  expect(calls.filter((call) => call.path === '/visits')).toHaveLength(2);
 });
 
 describe('row 8 for the customer, on the way back from the visit', () => {
