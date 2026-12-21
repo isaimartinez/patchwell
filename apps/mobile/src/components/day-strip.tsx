@@ -61,7 +61,7 @@ export function DayStrip({ booked, window, elsewhere, ...props }: Props) {
     if (!option && day === booked.date) {
       return <StillDay day={day} said={booked} word="Booked" now />;
     }
-    if (option && !onPick) return <StillDay day={day} said={option} word="Offered" />;
+    if (option && !onPick) return <StillDay day={day} said={option} word="Offered" offered />;
     const other = elsewhere?.options.find((entry) => entry.date === day);
     if (other) return <StillDay day={day} said={other} word={elsewhere?.word} />;
     if (!option || !onPick) return <StillDay day={day} />;
@@ -121,17 +121,20 @@ function StillDay({
   said,
   word = '',
   now = false,
+  offered = false,
 }: {
   day: string;
   said?: DateLabel;
   word?: string;
   /** The visit is booked on it. */
   now?: boolean;
+  /** It is one of the days this person offered. */
+  offered?: boolean;
 }) {
   const { colors } = useTheme();
   const { weekday, day: number } = tileOf(day);
   const muted = { color: colors.textMuted };
-  const strong = { color: now ? colors.primary : said ? colors.text : colors.textMuted };
+  const strong = { color: now ? colors.primary : offered ? colors.text : colors.textMuted };
   return (
     <View
       accessible={said !== undefined}
@@ -140,11 +143,11 @@ function StillDay({
       style={[
         styles.day,
         now && { backgroundColor: colors.primarySoft },
-        said !== undefined && !now && { backgroundColor: colors.surface },
+        offered && { backgroundColor: colors.surface },
       ]}
     >
       <Text style={[styles.weekday, muted]}>{weekday}</Text>
-      <Text style={[said ? styles.number : styles.quietNumber, strong]}>{number}</Text>
+      <Text style={[now || offered ? styles.number : styles.quietNumber, strong]}>{number}</Text>
       <Text style={[styles.small, strong]}>{word}</Text>
     </View>
   );

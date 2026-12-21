@@ -110,7 +110,7 @@ export function tileOf(iso: string) {
  * no-break space, so "Tuesday, December 22" wraps after the weekday and never strands the "22".
  */
 export function headingDate(label: string) {
-  return label.replace(/ (\d+)$/, '\u00A0$1');
+  return label.replace(/ (\d+\.?)$/, '\u00A0$1');
 }
 
 /** The date as a tile: a quiet mono weekday over a large, tight day number (screens.html). */
