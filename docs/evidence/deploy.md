@@ -46,6 +46,6 @@ In the desktop app's built-in browser:
 ## Not checked
 
 - **The scheduler and the queue containers on AWS.** The deployment succeeded, and the image check in CI shows `patchwell:demo-reset` scheduled at `0 9 * * *`, but their logs in CloudWatch were not read. The first nightly reset is due at 09:00 UTC on 2026-12-19: unverified.
-- **The assistant (#16).** Its flag is off and no model key is set, so it was not tried live.
+- **The assistant (#16).** On 2026-12-18 its flag was off and no model key was set, so it was not tried here. #54's deploy turned it on live on 2026-12-20, and it was checked over HTTP that day in [`16/live.md`](16/live.md).
 - **The monthly cost.** The estimate in `docs/deploy.md` is from price pages, not from a bill.
 - **iOS and Android** against the live API.

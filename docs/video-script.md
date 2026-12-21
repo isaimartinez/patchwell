@@ -4,7 +4,7 @@ A screen recording of this demo, made by the project owner. It follows one real 
 
 Spoken text is about 150 words a minute. Each row says what is on screen and what to say. Every number and claim comes from a file or a page linked in [Sources](#sources).
 
-Written on 2026-12-18, against `main` at `5838b4c`. Before recording, run the checks in [Before recording](#before-recording): the README's numbers and the state of #16, #17 and #18 may have changed.
+Written on 2026-12-18, against `main` at `5838b4c`. Part 3's numbers, part 4 and the "Not finished" list were updated on 2026-12-20, against `main` at `d0e64c6`, after #16, #17 and #18 merged. Before recording, run the checks in [Before recording](#before-recording).
 
 ## Before recording
 
@@ -19,8 +19,8 @@ Written on 2026-12-18, against `main` at `5838b4c`. Before recording, run the ch
    export GH_TOKEN=$(gh auth token --user isaimartinez) && gh issue list --repo isaimartinez/patchwell --state open
    ```
 
-   On 2026-12-18 the open issues were #16, #17 and #18, and no pull request was open. If #17 or #18 has merged since, change part 4's words: say what merged, and keep "pending" only for what is still open.
-3. Open the README's [section 6, Numbers](https://github.com/isaimartinez/patchwell#6-numbers). Part 3 reads the values on `7bc2814`. If the README shows newer ones, say those.
+   On 2026-12-20 no issue was open: #12 to #18 are closed. If a new one is open, part 4 does not need to change unless it is on screen.
+3. Open the README's [section 6, Numbers](https://github.com/isaimartinez/patchwell#6-numbers). Part 3 reads the values on `d0e64c6`. If the README shows newer ones, say those.
 
 **Tabs, in this order** (one browser window, zoom at 125%):
 
@@ -75,20 +75,20 @@ The command for 1:05, from the root of the checkout:
 printf '%s' '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 35"}}' | .claude/hooks/guard.sh; echo "exit $?"
 ```
 
-### Part 3, 1:15 to 1:45: the numbers, and what the agents got wrong (77 words)
+### Part 3, 1:15 to 1:45: the numbers, and what the agents got wrong (75 words)
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 1:15 | Tab 11: [README, section 6](https://github.com/isaimartinez/patchwell#6-numbers), the table | "The numbers come from a script, not estimates. Five tickets: fifteen and a half hours of logged agent steps, including one long pause. Four hundred forty-seven API tests, three hundred forty-seven app tests." |
+| 1:15 | Tab 11: [README, section 6](https://github.com/isaimartinez/patchwell#6-numbers), the table | "The numbers come from a script, not estimates. Seven tickets, all merged. Seven hundred twelve API tests, four hundred sixty-four app tests, and every commit but GitHub's first co-authored by Claude." |
 | 1:30 | Tab 12: [the agent log entry](https://github.com/isaimartinez/patchwell/blob/main/docs/agent-log.md#2026-12-17-a-design-that-let-two-people-win-the-same-race) | "What the agents got wrong is in the agent log. Top of the list: the first design let a customer and a pro both win the same race. Reviewing agents found it, PostgreSQL reproduced it, and now every change goes through the visit's version." |
 
-### Part 4, 1:45 to 2:00: what comes next (38 words)
+### Part 4, 1:45 to 2:00: what shipped, and what comes next (38 words)
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 1:45 | Tab 13: [README, section 8](https://github.com/isaimartinez/patchwell#8-what-comes-next-and-what-was-cut) | "Next: run the assistant's evals on the real model, once there's a key. Then the pro's side, ticket seventeen, and expiring proposals, eighteen, which carries the metric's SQL. Both are pending. Then an MCP server for outside assistants." |
+| 1:45 | Tab 13: [README, section 8](https://github.com/isaimartinez/patchwell#8-what-comes-next-and-what-was-cut) | "All seven tickets shipped. The assistant passed its evals on Claude Haiku and is live. Unanswered proposals now expire, and the metric's SQL is in the repo, run on the seed. What is still open is listed here." |
 
-Total: 304 words in 2 minutes. Word counts were taken with `wc -w` on the spoken text.
+Total: 302 words in 2 minutes. Word counts were taken with `wc -w` on the spoken text.
 
 ## Sources
 
@@ -98,7 +98,7 @@ Each claim in the spoken text, and where it can be checked.
 | --- | --- |
 | A pro who cannot make a visit picks a new date alone | [System design, section 2](https://github.com/isaimartinez/patchwell/blob/main/docs/system-design.md#2-context-and-goal), "Problem" |
 | The metric: of visits a pro tried to move, the share completed within 7 days of the original date | Same section, "Metric" |
-| The metric's SQL comes in the last ticket | [System design, section 12](https://github.com/isaimartinez/patchwell/blob/main/docs/system-design.md#12-analytics), and [#18](https://github.com/isaimartinez/patchwell/issues/18) in [`docs/STATUS.md`](STATUS.md) |
+| The metric's SQL is in the repo, run on the seed | [`docs/metrics/reschedule-handshake.sql`](metrics/reschedule-handshake.sql), and its results on the seed in [`docs/evidence/18/metric.md`](evidence/18/metric.md). It came in #18's last PR, [#57](https://github.com/isaimartinez/patchwell/pull/57), as [system design, section 12](https://github.com/isaimartinez/patchwell/blob/main/docs/system-design.md#12-analytics) asks |
 | `dev-workflow` runs the other skills in order and logs real times | [`.claude/skills/dev-workflow/SKILL.md`](../.claude/skills/dev-workflow/SKILL.md) |
 | The plan was posted and waited for approval | [Issue #15's plan comment](https://github.com/isaimartinez/patchwell/issues/15#issuecomment-7828733289), "Status: waiting for approval" |
 | Approved as two pull requests | [`docs/plans/15-plan.md`](plans/15-plan.md), line 3: "approved by the owner on 2026-12-18 ("Approved, two PRs")" |
@@ -112,15 +112,22 @@ Each claim in the spoken text, and where it can be checked.
 | The hook's message | The command in part 2, run on 2026-12-18. The same message in a real desktop session: [agent log](https://github.com/isaimartinez/patchwell/blob/main/docs/agent-log.md#2026-12-17-guards-that-were-not-on-and-then-seen-blocking) |
 | Only the owner merges | [`CLAUDE.md`](../CLAUDE.md), "Only a human does these". PR #32 was merged by the repository owner |
 | The numbers come from a script | [`scripts/numbers.py`](../scripts/numbers.py), and [README, section 6](https://github.com/isaimartinez/patchwell#6-numbers) |
-| Five tickets, 15.5 hours of logged agent steps, with one long pause | README, section 6: tickets #12 to #16, 59 rows, including one 571-minute row of #16 "waiting for #15" |
-| 447 API tests and 347 app tests | README, section 6: API 447 passing and 11 skipped on SQLite, app 347 passing, on `7bc2814` |
+| Seven tickets, all merged | README, section 2, the "Shipped" table, and `gh issue list --state all`: #12 to #18 closed on 2026-12-20 |
+| 712 API tests and 464 app tests | README, section 6: API 712 passing and 21 skipped on SQLite, app 464 passing, on `d0e64c6` |
+| Every commit but GitHub's first co-authored by Claude | README, section 6: 242 of 243 non-merge commits, on `d0e64c6` |
 | The race the first design let two people win | [Agent log](https://github.com/isaimartinez/patchwell/blob/main/docs/agent-log.md#2026-12-17-a-design-that-let-two-people-win-the-same-race), and the first of the top three in [README, section 5](https://github.com/isaimartinez/patchwell#5-what-the-agents-got-wrong) |
-| Next: #16's evals on the real model, then #17 and #18, then an MCP server | [README, section 8](https://github.com/isaimartinez/patchwell#8-what-comes-next-and-what-was-cut), and [`docs/STATUS.md`](STATUS.md), "In progress" and "Pending". [#16](https://github.com/isaimartinez/patchwell/issues/16), [#17](https://github.com/isaimartinez/patchwell/issues/17) and [#18](https://github.com/isaimartinez/patchwell/issues/18) were open on 2026-12-18 |
+| The assistant passed its evals on Claude Haiku | [`docs/evidence/16/evals.md`](evidence/16/evals.md): Claude Haiku 5.5, the first run missed, the second passed, merged in [#53](https://github.com/isaimartinez/patchwell/pull/53) |
+| The assistant is live | [`docs/evidence/16/live.md`](evidence/16/live.md): it answered over HTTP on the live demo on 2026-12-20, after [#54](https://github.com/isaimartinez/patchwell/pull/54)'s deploy. Only Morgan on Patchwell has its flag |
+| Unanswered proposals now expire | [#18](https://github.com/isaimartinez/patchwell/issues/18), merged as [#52](https://github.com/isaimartinez/patchwell/pull/52), [#56](https://github.com/isaimartinez/patchwell/pull/56) and [#57](https://github.com/isaimartinez/patchwell/pull/57). Seen on the live demo after a reset: unverified |
+| What is still open | [README, section 8](https://github.com/isaimartinez/patchwell#8-what-comes-next-and-what-was-cut), and [`docs/STATUS.md`](STATUS.md), "Pending" and "Open questions" |
 | The live demo | [Patchwell](https://d3gc0wngwd1lhq.cloudfront.net) and [Quillmoor](https://d1x71gmjllnqw0.cloudfront.net), both answered 200 on 2026-12-18 |
 
 ## Not finished, and not to be described as done
 
-- **#16, the scheduling assistant:** the API and the app are merged behind a flag. Its evals on the real model are pending: they wait for a model key.
-- **#17, the pro moves a visit or offers dates:** pending.
-- **#18, unanswered proposals expire:** pending. It carries the metric's SQL, so the metric has no query yet.
+All seven tickets are merged. These are not done:
+
+- **#16, the scheduling assistant, live:** it was checked over HTTP only. The app's screen was not opened on the live demo, and only Morgan on Patchwell has the flag.
+- **#18 on the live demo:** the reminder, the expiry and another pro taking the visit were checked locally and in CI, not by hand on the live demo after a reset.
+- **The metric:** its numbers are the seed's, not a real market's.
+- **Android, a real phone and haptics:** unverified for every ticket.
 - The recording itself: not made yet.
