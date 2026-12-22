@@ -82,7 +82,7 @@ Every session starts by reading this file and `CLAUDE.md`.
   - The move, reschedule and assistant screens only got what the shared parts changed. The chat's composer is still the solid tray; only the list's composer (#65) is glass.
   - Native (iOS and Android) after #62 and #64: unverified, including the icons drawn with `react-native-svg`.
 - Phase 5: record the video from `docs/video-script.md`, after the checks in its "Before recording".
-- GIFs: the README shows #13's accept, #15's move and #17's move and offer, all from the browser, each a few frames that show the steps and not the motion's timing. #16's draft confirmed was recorded in Chrome but never exported (`docs/evidence/16/ui.md`).
+- GIFs: the README shows `/both`, and `docs/pull-requests.md` shows #13's accept, #15's move and #17's move and offer, all from the browser, each a few frames that show the steps and not the motion's timing. #16's draft confirmed was recorded in Chrome but never exported (`docs/evidence/16/ui.md`).
 
 ## Decisions
 - GitHub created the first commit on `main` (a stub README). Everything after that reaches `main` through a PR merged by a human.

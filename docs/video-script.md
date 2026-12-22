@@ -20,7 +20,7 @@ Written on 2026-12-18, against `main` at `5838b4c`. Part 3's numbers, part 4 and
    ```
 
    On 2026-12-20 no issue was open: #12 to #18 are closed. If a new one is open, part 4 does not need to change unless it is on screen.
-3. Open the README's [section 6, Numbers](https://github.com/isaimartinez/patchwell#6-numbers). Part 3 reads the values on `d0e64c6`. If the README shows newer ones, say those.
+3. Open [`docs/numbers.md`](https://github.com/isaimartinez/patchwell/blob/main/docs/numbers.md). Part 3 reads the values on `d0e64c6`. If the page shows newer ones, say those.
 
 **Tabs, in this order** (one browser window, zoom at 125%):
 
@@ -34,9 +34,9 @@ Written on 2026-12-18, against `main` at `5838b4c`. Part 3's numbers, part 4 and
 8. [PR #32's checks](https://github.com/isaimartinez/patchwell/pull/32/checks): API, Mobile and Repo checks, all passed.
 9. [The API evidence comment on PR #32](https://github.com/isaimartinez/patchwell/pull/32#issuecomment-7829688342), with its criteria table in view.
 10. [The deny rule, line 5 of `.claude/settings.json`](https://github.com/isaimartinez/patchwell/blob/main/.claude/settings.json#L5)
-11. [README, section 6, Numbers](https://github.com/isaimartinez/patchwell#6-numbers)
+11. [Numbers](https://github.com/isaimartinez/patchwell/blob/main/docs/numbers.md)
 12. [Agent log: the race the design let two people win](https://github.com/isaimartinez/patchwell/blob/main/docs/agent-log.md#2026-12-17-a-design-that-let-two-people-win-the-same-race)
-13. [README, section 8, What comes next](https://github.com/isaimartinez/patchwell#8-what-comes-next-and-what-was-cut)
+13. [README, What comes next](https://github.com/isaimartinez/patchwell#what-comes-next-and-what-was-cut)
 
 **Terminal:** at the root of the main checkout, large font, screen cleared. Run the hook command from part 2 once before recording, to see its output.
 
@@ -79,14 +79,14 @@ printf '%s' '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 35"}}' | .
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 1:15 | Tab 11: [README, section 6](https://github.com/isaimartinez/patchwell#6-numbers), the table | "The numbers come from a script, not estimates. Seven tickets, all merged. Seven hundred twelve API tests, four hundred sixty-four app tests, and every commit but GitHub's first co-authored by Claude." |
+| 1:15 | Tab 11: [Numbers](https://github.com/isaimartinez/patchwell/blob/main/docs/numbers.md), the table | "The numbers come from a script, not estimates. Seven tickets, all merged. Seven hundred twelve API tests, four hundred sixty-four app tests, and every commit but GitHub's first co-authored by Claude." |
 | 1:30 | Tab 12: [the agent log entry](https://github.com/isaimartinez/patchwell/blob/main/docs/agent-log.md#2026-12-17-a-design-that-let-two-people-win-the-same-race) | "What the agents got wrong is in the agent log. Top of the list: the first design let a customer and a pro both win the same race. Reviewing agents found it, PostgreSQL reproduced it, and now every change goes through the visit's version." |
 
 ### Part 4, 1:45 to 2:00: what shipped, and what comes next (38 words)
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 1:45 | Tab 13: [README, section 8](https://github.com/isaimartinez/patchwell#8-what-comes-next-and-what-was-cut) | "All seven tickets shipped. The assistant passed its evals on Claude Haiku and is live. Unanswered proposals now expire, and the metric's SQL is in the repo, run on the seed. What is still open is listed here." |
+| 1:45 | Tab 13: [README, What comes next](https://github.com/isaimartinez/patchwell#what-comes-next-and-what-was-cut) | "All seven tickets shipped. The assistant passed its evals on Claude Haiku and is live. Unanswered proposals now expire, and the metric's SQL is in the repo, run on the seed. What is still open is listed here." |
 
 Total: 302 words in 2 minutes. Word counts were taken with `wc -w` on the spoken text.
 
@@ -104,22 +104,22 @@ Each claim in the spoken text, and where it can be checked.
 | Approved as two pull requests | [`docs/plans/15-plan.md`](plans/15-plan.md), line 3: "approved by the owner on 2026-12-18 ("Approved, two PRs")" |
 | Implement took 23 minutes, two implementers at once | [`docs/evidence/15/timeline.md`](evidence/15/timeline.md), the "implement" row |
 | Tests first | [`tests-seen-failing-api.md`](evidence/15/tests-seen-failing-api.md) and [`tests-seen-failing-app.md`](evidence/15/tests-seen-failing-app.md) |
-| The gate blocks only on failures the branch adds | [README, section 3](https://github.com/isaimartinez/patchwell#3-how-the-work-is-done-with-agents), "Quality gate", and [`CLAUDE.md`](../CLAUDE.md), Commands |
+| The gate blocks only on failures the branch adds | [`docs/workflow.md`](workflow.md), "Quality gate", and [`CLAUDE.md`](../CLAUDE.md), Commands |
 | Green, here and in CI | [PR #32](https://github.com/isaimartinez/patchwell/pull/32): "`GATE GREEN` on 988ef56", and [its checks](https://github.com/isaimartinez/patchwell/pull/32/checks), three passed |
 | Every criterion as a real HTTP call, and the race test on PostgreSQL | [The API evidence comment on PR #32](https://github.com/isaimartinez/patchwell/pull/32#issuecomment-7829688342), and [`docs/evidence/15/api.md`](evidence/15/api.md) |
 | A deny rule stops the merge | [`.claude/settings.json`](../.claude/settings.json), line 5: `Bash(gh pr merge *)` |
 | A hook reads every command the way a shell does | [`.claude/hooks/guard.py`](../.claude/hooks/guard.py), its docstring, and its tests in [`guard_test.py`](../.claude/hooks/guard_test.py) |
 | The hook's message | The command in part 2, run on 2026-12-18. The same message in a real desktop session: [agent log](https://github.com/isaimartinez/patchwell/blob/main/docs/agent-log.md#2026-12-17-guards-that-were-not-on-and-then-seen-blocking) |
 | Only the owner merges | [`CLAUDE.md`](../CLAUDE.md), "Only a human does these". PR #32 was merged by the repository owner |
-| The numbers come from a script | [`scripts/numbers.py`](../scripts/numbers.py), and [README, section 6](https://github.com/isaimartinez/patchwell#6-numbers) |
-| Seven tickets, all merged | README, section 2, the "Shipped" table, and `gh issue list --state all`: #12 to #18 closed on 2026-12-20 |
-| 712 API tests and 464 app tests | README, section 6: API 712 passing and 21 skipped on SQLite, app 464 passing, on `d0e64c6` |
-| Every commit but GitHub's first co-authored by Claude | README, section 6: 242 of 243 non-merge commits, on `d0e64c6` |
-| The race the first design let two people win | [Agent log](https://github.com/isaimartinez/patchwell/blob/main/docs/agent-log.md#2026-12-17-a-design-that-let-two-people-win-the-same-race), and the first of the top three in [README, section 5](https://github.com/isaimartinez/patchwell#5-what-the-agents-got-wrong) |
+| The numbers come from a script | [`scripts/numbers.py`](../scripts/numbers.py), and [`docs/numbers.md`](numbers.md) |
+| Seven tickets, all merged | [`docs/pull-requests.md`](pull-requests.md), "Tickets", and `gh issue list --state all`: #12 to #18 closed on 2026-12-20 |
+| 712 API tests and 464 app tests | `scripts/numbers.py`: API 712 passing and 21 skipped on SQLite, app 464 passing, on `d0e64c6` |
+| Every commit but GitHub's first co-authored by Claude | `scripts/numbers.py`: 242 of 243 non-merge commits, on `d0e64c6` |
+| The race the first design let two people win | [Agent log](https://github.com/isaimartinez/patchwell/blob/main/docs/agent-log.md#2026-12-17-a-design-that-let-two-people-win-the-same-race), and the first of the top three in [the README](https://github.com/isaimartinez/patchwell#what-the-agents-got-wrong) |
 | The assistant passed its evals on Claude Haiku | [`docs/evidence/16/evals.md`](evidence/16/evals.md): Claude Haiku 5.5, the first run missed, the second passed, merged in [#53](https://github.com/isaimartinez/patchwell/pull/53) |
 | The assistant is live | [`docs/evidence/16/live.md`](evidence/16/live.md): it answered over HTTP on the live demo on 2026-12-20, after [#54](https://github.com/isaimartinez/patchwell/pull/54)'s deploy. Only Morgan on Patchwell has its flag |
 | Unanswered proposals now expire | [#18](https://github.com/isaimartinez/patchwell/issues/18), merged as [#52](https://github.com/isaimartinez/patchwell/pull/52), [#56](https://github.com/isaimartinez/patchwell/pull/56) and [#57](https://github.com/isaimartinez/patchwell/pull/57). Seen on the live demo after a reset: unverified |
-| What is still open | [README, section 8](https://github.com/isaimartinez/patchwell#8-what-comes-next-and-what-was-cut), and [`docs/STATUS.md`](STATUS.md), "Pending" and "Open questions" |
+| What is still open | [README, What comes next](https://github.com/isaimartinez/patchwell#what-comes-next-and-what-was-cut), and [`docs/STATUS.md`](STATUS.md), "Pending" and "Open questions" |
 | The live demo | [Patchwell](https://d3gc0wngwd1lhq.cloudfront.net) and [Quillmoor](https://d1x71gmjllnqw0.cloudfront.net), both answered 200 on 2026-12-18 |
 
 ## Not finished, and not to be described as done
