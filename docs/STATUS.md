@@ -77,9 +77,9 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   On the pro’s "I can’t make …" screen, "What happened?" was under every day. It now comes first, and the screen is called "Change the date" (`docs/evidence/71/reasons-first.md`). Checked live in both brands on `7f5cc58`.
 
-  An audit against "What comes first" found screens that hid what to do. The customer's picker keeps its button in view, the chat with an open offer shows the pro's days, and the list's tray is about the visit that waits for an answer (`docs/evidence/71/first-view.md`). Not checked on the live demo yet.
+  An audit against "What comes first" found screens that hid what to do. The customer's picker keeps its button in view, the chat with an open offer shows the pro's days, and the list's tray is about the visit that waits for an answer (`docs/evidence/71/first-view.md`). Checked live on `0736c8e`: the picker in both brands, the chat and the tray in Patchwell, the only one with the assistant on.
 
-  From the same audit: news that its own visit contradicts is not drawn, dates locked by a request with no answer say the way out, and a button that is off for lack of signal says so (`docs/evidence/71/off-reasons.md`). Not checked on the live demo yet.
+  From the same audit: news that its own visit contradicts is not drawn, dates locked by a request with no answer say the way out, and a button that is off for lack of signal says so (`docs/evidence/71/off-reasons.md`). Checked live in both brands on `0736c8e`; the chat with no signal only locally.
 
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The "Person read" column of the last eval run is empty.
 
