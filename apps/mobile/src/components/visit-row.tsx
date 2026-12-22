@@ -4,6 +4,7 @@ import type { Proposal, Role, Visit } from '@/api/types';
 import { Button } from '@/components/action-button';
 import { Enter } from '@/components/enter';
 import { Icon } from '@/components/icon';
+import { MovedDate, RowLight } from '@/components/moved-date';
 import { PressableScale } from '@/components/pressable-card';
 import { Tag, type Tone } from '@/components/screen-state';
 import { colors, elevation, radius, size, space, type } from '@/theme/tokens';
@@ -62,16 +63,17 @@ export function tagOf(visit: Visit): { tone: Tone; label: string } {
 
 /**
  * The tag of a visit's row (#71). A confirmed visit that moved says from where, so the list tells
- * it apart from one nobody touched. Its own screen draws both dates, and keeps the status.
+ * it apart from one nobody touched. Its own screen draws both dates, and keeps the status. When it
+ * `justMoved` on this list, the words fade in with the new date.
  */
-function RowTag({ visit }: { visit: Visit }) {
+function RowTag({ visit, justMoved }: { visit: Visit; justMoved: boolean }) {
   const plain = visit.status === 'scheduled' && (!visit.notice || noticeSentence(visit) !== null);
   const from = plain ? visit.last_move?.from_label : undefined;
   if (!from) return <VisitTag visit={visit} />;
   return (
-    <View style={styles.moved}>
+    <Enter kind="status" still={!justMoved} key={from} testID="moved-tag" style={styles.moved}>
       <Tag tone={statusTone[visit.status]} label={headingDate(from)} />
-    </View>
+    </Enter>
   );
 }
 
@@ -132,13 +134,22 @@ export function headingDate(label: string) {
   return label.replace(/ (\d+\.?)$/, '\u00A0$1');
 }
 
-/** The date as a tile: a quiet mono weekday over a large, tight day number (screens.html). */
-function DateTile({ iso, current }: { iso: string; current: boolean }) {
+/**
+ * The date as a tile: a quiet mono weekday over a large, tight day number (screens.html). With `was`,
+ * the visit just moved from that day, and the tile plays the change.
+ */
+function DateTile({ iso, was, current }: { iso: string; was?: string; current: boolean }) {
   const { weekday, day } = tileOf(iso);
   return (
     <View testID="date-tile" style={[styles.tile, current && styles.currentTile]} aria-hidden>
-      <Text style={[styles.mono, current && styles.onCurrent]}>{weekday}</Text>
-      <Text style={[styles.day, current && styles.onCurrent]}>{day}</Text>
+      {was ? (
+        <MovedDate key={`${was} ${iso}`} was={tileOf(was)} now={tileOf(iso)} current={current} />
+      ) : (
+        <>
+          <Text style={[styles.mono, current && styles.onCurrent]}>{weekday}</Text>
+          <Text style={[styles.day, current && styles.onCurrent]}>{day}</Text>
+        </>
+      )}
     </View>
   );
 }
@@ -148,11 +159,14 @@ export function VisitRow({
   role,
   onPress,
   current = false,
+  was,
 }: {
   visit: Visit;
   role: Role;
   /** It is the visit open beside the list (#71). */
   current?: boolean;
+  /** Its date just changed: the ISO date this list showed before (`useDateMoves`). */
+  was?: string;
   onPress: () => void;
 }) {
   return (
@@ -164,12 +178,13 @@ export function VisitRow({
       onPress={onPress}
       style={(pressed) => [styles.row, pressed && styles.pressed]}
     >
-      <DateTile iso={visit.scheduled_date.date} current={current} />
+      {was ? <RowLight key={`${was} ${visit.scheduled_date.date}`} /> : null}
+      <DateTile iso={visit.scheduled_date.date} was={was} current={current} />
       <View style={styles.text}>
         <Text style={styles.service}>{visit.service}</Text>
         <Text style={styles.who}>{headingDate(visit.scheduled_date.label)}</Text>
         <Text style={styles.who}>{otherPerson(visit, role)}</Text>
-        <RowTag visit={visit} />
+        <RowTag visit={visit} justMoved={was !== undefined} />
       </View>
       <Icon name="chevron-right" color={colors.primary} />
     </PressableScale>

@@ -12,10 +12,20 @@ import { PressableScale } from '@/components/pressable-card';
 import { ProVisit } from '@/components/pro-visit';
 import { ProposalOptions } from '@/components/proposal-options';
 import { TopBar } from '@/components/top-bar';
+import { VisitRow } from '@/components/visit-row';
 import { queryClient } from '@/query';
-import { duration, easing, leave, pickCheckFrom, reducedFade, reducedLeave } from '@/theme/motion';
+import {
+  duration,
+  easing,
+  leave,
+  litFor,
+  movedFor,
+  pickCheckFrom,
+  reducedFade,
+  reducedLeave,
+} from '@/theme/motion';
 import { type } from '@/theme/tokens';
-import { datesSent, keptDate, proposal, proVisit } from '@/testing/fake-api';
+import { datesSent, keptDate, movedByPro, proposal, proVisit } from '@/testing/fake-api';
 import { backToPhone, onWeb } from '@/testing/window';
 
 // Rendered without the router, so Reanimated runs for real on Jest's timers.
@@ -36,6 +46,7 @@ const frame = (testID: string): Frame =>
   screen.getByTestId(testID, { includeHiddenElements: true }).props.jestAnimatedStyle.value;
 const opacity = (testID: string) => frame(testID).opacity;
 const scale = () => frame('press-scale').transform?.[0]?.scale;
+const hidden = { includeHiddenElements: true };
 
 async function renderButton() {
   await render(
@@ -416,6 +427,94 @@ it('with reduced motion, the tag’s new label after the withdraw fades in with 
   // reducedFade is quick, shorter than the state fade it replaces.
   await wait(reducedFade.duration / 2 + 10);
   expect(opacity('visit-tag')).toBe(1);
+});
+
+describe('a row of the list whose date just moved (#71)', () => {
+  /** Thursday 14 to Friday 15. With `was`, it changed while the list was on screen. */
+  const row = (was?: string) => (
+    <VisitRow visit={movedByPro()} role="customer" was={was} onPress={() => {}} />
+  );
+  const inside = (testID: string) => within(screen.getByTestId(testID, hidden));
+  const travelled = (testID: string) =>
+    (frame(testID).transform as { translateY: number }[] | undefined)?.[0]?.translateY;
+
+  it('takes the old day away, then brings the new one in and lights the card', async () => {
+    await render(row('2027-01-14'));
+    // The first frame is what the list showed before: the old day, and no light.
+    expect(inside('day-was').getByText('14', hidden)).toBeTruthy();
+    expect(inside('day-now').getByText('15', hidden)).toBeTruthy();
+    expect(opacity('day-was')).toBe(1);
+    expect(opacity('day-now')).toBe(0);
+    expect(opacity('tile-light')).toBe(0);
+    expect(opacity('row-light')).toBe(0);
+    // Both days rise 8 px: the old one out of its place, and the new one into it.
+    expect(travelled('day-was')).toBeCloseTo(0);
+    expect(travelled('day-now')).toBe(8);
+
+    await wait(duration.quick + 10);
+    expect(opacity('day-was')).toBe(0);
+    expect(travelled('day-was')).toBe(-8);
+    expect(opacity('day-now')).toBeLessThan(1);
+
+    await wait(duration.confirm - duration.quick + 20);
+    expect(opacity('day-now')).toBe(1);
+    expect(travelled('day-now')).toBeCloseTo(0);
+    expect(opacity('tile-light')).toBe(1);
+    expect(opacity('row-light')).toBe(1);
+  });
+
+  it('stays lit for a moment, and is a plain row again before the list forgets the move', async () => {
+    await render(row('2027-01-14'));
+    await wait(duration.confirm + litFor - 50);
+    expect(opacity('tile-light')).toBe(1);
+    expect(opacity('row-light')).toBe(1);
+
+    await wait(movedFor - (duration.confirm + litFor - 50));
+    expect(opacity('tile-light')).toBe(0);
+    expect(opacity('row-light')).toBe(0);
+    expect(opacity('day-now')).toBe(1);
+  });
+
+  it('with reduced motion, only fades: the old day is already gone and nothing travels', async () => {
+    mockReducedMotion = true;
+    await render(row('2027-01-14'));
+    expect(opacity('day-was')).toBe(0);
+    expect(opacity('day-now')).toBe(0);
+
+    await wait(reducedFade.duration / 2);
+    expect(opacity('day-now')).toBeGreaterThan(0);
+    expect(opacity('day-now')).toBeLessThan(1);
+    expect(travelled('day-now')).toBeCloseTo(0);
+
+    await wait(reducedFade.duration / 2 + 30);
+    expect(opacity('day-now')).toBe(1);
+    expect(opacity('row-light')).toBe(1);
+    await wait(litFor + reducedFade.duration + 50);
+    expect(opacity('row-light')).toBe(0);
+  });
+
+  it('is drawn still when its date did not change here', async () => {
+    await render(row());
+    expect(inside('date-tile').getByText('15', hidden)).toBeTruthy();
+    for (const part of ['day-was', 'tile-light', 'row-light'])
+      expect(screen.queryByTestId(part, hidden)).toBeNull();
+  });
+
+  it('fades in "Moved from…" with the new date, and draws it still in any other row', async () => {
+    const moved = movedByPro();
+    const last_move = moved.last_move && { ...moved.last_move, from_label: 'Moved from Thu 14' };
+    const tagged = (was?: string) => (
+      <VisitRow visit={{ ...moved, last_move }} role="customer" was={was} onPress={() => {}} />
+    );
+    await render(tagged());
+    expect(opacity('moved-tag')).toBe(1);
+    await screen.unmount();
+
+    await render(tagged('2027-01-14'));
+    expect(opacity('moved-tag')).toBe(0);
+    await wait(duration.state + 20);
+    expect(opacity('moved-tag')).toBe(1);
+  });
 });
 
 it('the links in the top bar scale when pressed, like every other button', async () => {
