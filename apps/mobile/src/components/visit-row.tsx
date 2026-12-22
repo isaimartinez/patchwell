@@ -36,6 +36,9 @@ export function windowHolds(visit: Visit): boolean {
   return !visit.notice || keptNotices.has(visit.notice.code);
 }
 
+/** The API lets the customer pick one of the pro's dates: the visit waits for them. */
+export const needsAnswer = (visit: Visit) => visit.allowed_actions.includes('accept_proposal');
+
 /** The notice to show as a sentence under the tag, if the API sent one. */
 export function noticeSentence(visit: Visit): string | null {
   return visit.notice && sentenceNotices.has(visit.notice.code) ? visit.notice.label : null;

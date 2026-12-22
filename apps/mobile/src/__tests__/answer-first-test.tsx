@@ -51,7 +51,7 @@ const offered = (visitId = 'v1') =>
   });
 const reminder = deadlineNotices.answerReminder();
 const news = (n: number) =>
-  notification({ id: `news-${n}`, code: 'pro_kept_date', title: `News ${n}`, visit_id: 'v2' });
+  notification({ id: `news-${n}`, code: 'moved_by_pro', title: `News ${n}`, visit_id: 'v2' });
 
 async function openList(
   visits: Visit[] | Reply,
@@ -176,6 +176,83 @@ describe('a notice that asks for an answer', () => {
 });
 
 describe('the news', () => {
+  const stands = { code: 'pro_kept_date' as const, label: 'Thursday, January 14 stands.' };
+
+  it('about a visit that waits for an answer now is not drawn, since the visit says it better', async () => {
+    const old = notification({
+      code: 'moved_by_pro',
+      title: 'Dana moved your visit',
+      visit_id: 'v1',
+    });
+    await openList([openProposal(), later], [old, news(1)]);
+
+    await screen.findByTestId('answer-card');
+    expect(await screen.findByRole('heading', { name: 'News 1' })).toBeOnTheScreen();
+    expect(screen.queryByText(old.title)).toBeNull();
+    expect(screen.queryByRole('button', { name: /earlier notice/ })).toBeNull();
+  });
+
+  it.each([
+    ['is drawn while its visit still says so', visit({ notice: stands }), true],
+    ['is not drawn once the customer picked another day', movedByCustomer(), false],
+    ['is drawn when its visit is not among the ones loaded', later, true],
+  ])('that the pro can make it after all %s', async (_, now, drawn) => {
+    const kept = notification({ code: 'pro_kept_date', title: 'Dana can make it after all' });
+    await openList([now], [notification({ id: 'n9', title: 'News 9', visit_id: 'v9' }), kept]);
+
+    await screen.findByRole('heading', { name: 'News 9' });
+    await screen.findAllByTestId('visit-row');
+    // Behind the button, or not there at all.
+    expect(screen.queryAllByRole('button', { name: '1 earlier notice' })).toHaveLength(
+      drawn ? 1 : 0,
+    );
+  });
+
+  it.each([
+    ['just now', 0],
+    ['a minute ago', poll.quiet],
+  ])('newer than the visits stays when they fail to refresh, loaded %s', async (_, age) => {
+    await openList([openProposal()]);
+    await screen.findByTestId('answer-card');
+    const updatedAt = Date.now() - age;
+    const at = (ms: number) => new Date(updatedAt + ms).toISOString();
+    const kept = { code: 'pro_kept_date' as const, title: 'Dana can make it after all' };
+    fakeApi({
+      'GET /visits': problem(429, 'too_many_requests', 'Slow down'),
+      'GET /notifications': page([
+        notification({ ...kept, created_at: at(5_000) }),
+        notification({ id: 'n0', title: 'From before', created_at: at(-60_000) }),
+      ]),
+    });
+    await act(async () => queryClient.setQueryData(['visits'], (now) => now, { updatedAt }));
+
+    await act(async () => void queryClient.refetchQueries());
+
+    expect(await screen.findByRole('heading', { name: kept.title })).toBeOnTheScreen();
+    // What the visit already contradicted when it was loaded stays out.
+    expect(screen.queryByRole('button', { name: /earlier notice/ })).toBeNull();
+  });
+
+  it('that the pro can make it after all waits for the visits, so it never shows and then goes', async () => {
+    const kept = notification({ code: 'pro_kept_date', title: 'Dana can make it after all' });
+    await openList('never', [kept, news(1)]);
+
+    expect(await screen.findByRole('heading', { name: 'News 1' })).toBeOnTheScreen();
+    expect(screen.queryByText(kept.title)).toBeNull();
+  });
+
+  it('that the pro can make it after all is drawn once per visit, the last time', async () => {
+    const kept = (id: string, body: string) =>
+      notification({ id, code: 'pro_kept_date', title: 'Dana can make it after all', body });
+    await openList(
+      [visit({ notice: stands })],
+      [kept('n2', 'Thursday, January 14 stands.'), kept('n1', 'Tuesday, January 12 stands.')],
+    );
+
+    expect(await screen.findByText('Thursday, January 14 stands.')).toBeOnTheScreen();
+    await screen.findAllByTestId('visit-row');
+    expect(screen.queryByRole('button', { name: /earlier notice/ })).toBeNull();
+  });
   it('shows the newest, and the earlier ones behind one button', async () => {
     await openList([proVisit()], [news(3), news(2), news(1)], dana);
 

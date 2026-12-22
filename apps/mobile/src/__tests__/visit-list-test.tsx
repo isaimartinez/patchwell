@@ -259,6 +259,7 @@ it('shows the customer’s news above the other visits, newest first as the API 
       notification({
         id: 'n0',
         code: 'pro_kept_date',
+        visit_id: 'v9',
         title: keptTitle,
         body: 'Thursday, January 14 stands.',
         created_at: '2027-01-10T18:00:00Z',
@@ -348,7 +349,7 @@ it('shows the customer the visit that waits for an answer, in place of its remin
   const reminder = deadlineNotices.answerReminder();
   fakeApi({
     'GET /visits': page([openProposal()]),
-    'GET /notifications': notices([reminder, notification()]),
+    'GET /notifications': notices([reminder, notification({ visit_id: 'v2' })]),
   });
   await openList(morgan);
 

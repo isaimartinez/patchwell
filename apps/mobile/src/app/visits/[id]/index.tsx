@@ -12,7 +12,7 @@ import { VisitBlocks } from '@/components/blocks';
 import { DeclineSheet } from '@/components/decline-sheet';
 import { Enter } from '@/components/enter';
 import { AssistantMark } from '@/components/monogram';
-import { OfflineBanner } from '@/components/offline-banner';
+import { needsSignal, OfflineBanner } from '@/components/offline-banner';
 import { MovedByProHead, ProVisit } from '@/components/pro-visit';
 import { DayStrip } from '@/components/day-strip';
 import { LoadFailed, Note } from '@/components/screen-state';
@@ -224,7 +224,7 @@ export default function VisitScreen() {
             pickLocked={locked}
             declineLocked={accept.unanswered}
             failure={
-              accept.mutation.isPending
+              accept.mutation.isPending || decline.unanswered
                 ? null
                 : accept.unanswered
                   ? noAnswer
@@ -410,7 +410,7 @@ function ProposalDetails({
         {accept.allowed && (
           <Text style={styles.label}>
             {proposal.options.length > 1
-              ? `Pick one. ${pro} can come any of these days.`
+              ? `${acceptLocked ? '' : 'Pick one. '}${pro} can come any of these days.`
               : `${pro} can come this day.`}
           </Text>
         )}
@@ -424,20 +424,27 @@ function ProposalDetails({
         />
       </View>
       {failure ? <Note tone="bad">{failure}</Note> : null}
-      {(accept.allowed || accept.blocked) && (
+      {acceptLocked ? (
+        <Note tone="bad">
+          We didn’t hear back about another pro, so the dates are locked. Tap “Ask for another pro”
+          to send it again.
+        </Note>
+      ) : accept.allowed || accept.blocked ? (
         <Button
           label={moveLabel}
           variant="main"
           disabled={!accept.allowed || !pickedOption || busy || !online || acceptLocked}
-          reason={accept.blocked?.label}
+          reason={accept.blocked?.label ?? (online || busy ? undefined : needsSignal)}
           onPress={onAccept}
         />
-      )}
+      ) : null}
       {(decline.allowed || decline.blocked) && (
         <Button
           label="Ask for another pro"
           disabled={!decline.allowed || busy || !online || declineLocked}
-          reason={decline.blocked?.label}
+          reason={
+            decline.blocked?.label ?? (acceptLocked && !online && !busy ? needsSignal : undefined)
+          }
           onPress={onDecline}
         />
       )}

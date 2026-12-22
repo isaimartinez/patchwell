@@ -79,6 +79,8 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   An audit against "What comes first" found screens that hid what to do. The customer's picker keeps its button in view, the chat with an open offer shows the pro's days, and the list's tray is about the visit that waits for an answer (`docs/evidence/71/first-view.md`). Not checked on the live demo yet.
 
+  From the same audit: news that its own visit contradicts is not drawn, dates locked by a request with no answer say the way out, and a button that is off for lack of signal says so (`docs/evidence/71/off-reasons.md`). Not checked on the live demo yet.
+
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The "Person read" column of the last eval run is empty.
 
 ## Pending

@@ -3,15 +3,31 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
-import type { Notification } from '@/api/types';
+import type { Notification, Visit } from '@/api/types';
 import { Button } from '@/components/action-button';
 import { Enter } from '@/components/enter';
 import { Tag } from '@/components/screen-state';
+import { needsAnswer } from '@/components/visit-row';
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 /** The notices that ask the customer to pick a date. The others only tell what happened. */
 const asks: ReadonlySet<Notification['code']> = new Set(['dates_offered', 'answer_reminder']);
+
+/** The visits. When their refresh failed, `until` is when they were last right, by the device. */
+type Loaded = { rows: readonly Visit[]; until: number | null };
+
+/**
+ * News that its own visit no longer agrees with (#71). While the visit waits for an answer, the news
+ * is from before that. "Dana can make it after all" holds only while the API says it on the visit too.
+ * After a refresh that failed, the visits say nothing about news newer than them.
+ */
+function isOver(notice: Notification, { rows, until }: Loaded) {
+  const visit = rows.find((row) => String(row.id) === notice.visit_id);
+  if (!visit || (until !== null && Date.parse(notice.created_at) > until)) return false;
+  const kept = notice.code === 'pro_kept_date' && visit.notice?.code !== 'pro_kept_date';
+  return kept || needsAnswer(visit);
+}
 
 /**
  * The first page of the person's notices, newest first, as the API orders them: what the other
@@ -24,9 +40,10 @@ const asks: ReadonlySet<Notification['code']> = new Set(['dates_offered', 'answe
  * (#71). It is drawn only when its visit is not `among` the ones loaded: there, the visit itself says
  * what it needs now. `among` is null while the visits load, and such a notice waits for them.
  *
- * The rest is news: the newest is in view, and the earlier ones are behind a button.
+ * The rest is news: the newest is in view, and the earlier ones are behind a button. `now` are the
+ * visits as they are now, which can say that a piece of news is over.
  */
-export function NoticeList({ among }: { among: ReadonlySet<string> | null }) {
+export function NoticeList({ among, now }: { among: ReadonlySet<string> | null; now: Loaded }) {
   const [all, setAll] = useState(false);
   const notices = useQuery({
     queryKey: ['notifications'],
@@ -34,9 +51,16 @@ export function NoticeList({ among }: { among: ReadonlySet<string> | null }) {
     // Drawn only on the list, which can open anew with notices in the cache: ask again (#60).
     refetchOnMount: 'always',
   });
-  const list = (notices.data?.data ?? []).filter(
-    (notice) => !asks.has(notice.code) || (among !== null && !among.has(notice.visit_id)),
-  );
+  const list = (notices.data?.data ?? []).filter((notice, at, every) => {
+    if (asks.has(notice.code)) return among !== null && !among.has(notice.visit_id);
+    if (notice.code === 'pro_kept_date') {
+      // It can stop being true, so it waits for the visits too. Only the last one names the date.
+      const same = (one: Notification) =>
+        one.code === notice.code && one.visit_id === notice.visit_id;
+      if (among === null || every.findIndex(same) !== at) return false;
+    }
+    return !isOver(notice, now);
+  });
   if (list.length === 0) return null;
 
   const [, ...earlier] = list.filter((notice) => !asks.has(notice.code));

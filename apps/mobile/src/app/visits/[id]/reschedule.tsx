@@ -18,7 +18,7 @@ import { Button } from '@/components/action-button';
 import { DayBlocks } from '@/components/blocks';
 import { BottomBar, noAnchor } from '@/components/bottom-bar';
 import { Enter } from '@/components/enter';
-import { OfflineBanner } from '@/components/offline-banner';
+import { needsSignal, OfflineBanner } from '@/components/offline-banner';
 import { DayStrip } from '@/components/day-strip';
 import { ReasonOptions } from '@/components/reason-options';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
@@ -396,6 +396,7 @@ export default function RescheduleScreen() {
           label={action}
           variant="main"
           disabled={missing !== null || busy || !online || reloading}
+          reason={online || busy ? undefined : needsSignal}
           onPress={onSend}
         />
       </BottomBar>
