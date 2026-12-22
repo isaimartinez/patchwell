@@ -4,21 +4,27 @@ A demo lawn care marketplace: a Laravel API and an Expo app (iOS, Android and we
 
 **Try it online**, with nothing to install: [Patchwell](https://d3gc0wngwd1lhq.cloudfront.net) and [Quillmoor](https://d1x71gmjllnqw0.cloudfront.net), the same app under two fictional brands. Pick a sample person on the first screen: Morgan (customer), Dana or Kai (pros) on Patchwell; Rowan (customer), Avery or Jules (pros) on Quillmoor. Their emails are `<name>@<brand>.test` and need no password. The data resets every night at 09:00 UTC, so feel free to move things around. Each reset gives Morgan and Rowan a fresh proposal with a day to answer: around 21:00 UTC the customer gets a reminder, and if nobody answers, the proposal expires around the next reset. How it is hosted: [docs/deploy.md](docs/deploy.md).
 
+**Start here:** [both sides at once](https://d3gc0wngwd1lhq.cloudfront.net/both), on a computer. The pro and the customer are side by side, each one the real app. Open a visit as Dana, tap "I can't make…", offer dates, and Morgan is asked to choose one.
+
+<img src="docs/evidence/71/pr4/both-sides.gif" alt="The pro's app and the customer's app side by side: an offer on one side shows on the other" width="720">
+
+Recorded on 2026-12-21, before the visit that needs an answer moved to the top of the customer's list.
+
 **How it was built**, on one page: [/howto](https://d3gc0wngwd1lhq.cloudfront.net/howto), with the decisions, the versions of the design, the stack and what went wrong.
 
 ## 1. What this is, and why
 
-Patchwell is a fictional brand. The product is a demo, built in a stack I had never used: Laravel for the API and Expo for the app ([ADR 0001](docs/adr/0001-stack-and-structure.md), and the [Laravel notes](docs/laravel-notes.md) I wrote as a Node developer). The point is the way it is built: agents research, design, plan, code, test and review, and I approve each plan and merge each pull request. Every step leaves evidence in the repository, and every mistake the agents made is in [the agent log](docs/agent-log.md).
+Patchwell is a fictional brand. The product is a demo, with Expo for the app and Laravel, which I had never used, for the API ([ADR 0001](docs/adr/0001-stack-and-structure.md), and the [Laravel notes](docs/laravel-notes.md) for a Node developer). The point is the way it is built: agents research, design, plan, code, test and review, and I approve each plan and merge each pull request. Every step leaves evidence in the repository, and every mistake the agents made is in [the agent log](docs/agent-log.md).
 
 ## 2. The initiative: the reschedule handshake
 
-**Problem.** On the marketplace studied in the [product notes](docs/research/product-notes.md), a pro who cannot make a visit picks a new date alone, without seeing which days the customer accepted, and the customer is told afterwards. In a hand-coded sample of 110 low-star reviews, 59 describe a pro who did not show up, cancelled or kept rescheduling, and 28 of those mention rescheduling.
+**Problem.** On the marketplace studied in the [product notes](docs/research/product-notes.md), a pro who cannot make a visit picks a new date alone, without seeing which days the customer accepted, and the customer is told afterwards. In a sample of 110 low-star reviews, read one by one and coded by an agent, 59 describe a pro who did not show up, cancelled or kept rescheduling, and 28 of those mention rescheduling.
 
 **The change.** The pro sees the customer's service window and offers up to three dates with the real reason. The customer picks one, or asks for another pro. A scheduling assistant sits on top of the same API, behind a flag: it can only prepare a change, and the customer confirms it with a tap.
 
 **Metric.** Of the visits a pro tried to move, the share completed within 7 days of the original date. **Guardrail:** the median time from a proposal to a confirmed date. Exact definitions are in [section 2 of the system design](docs/system-design.md#2-context-and-goal), and both queries in [`docs/metrics/reschedule-handshake.sql`](docs/metrics/reschedule-handshake.sql), with their results on the seed in [`docs/evidence/18/metric.md`](docs/evidence/18/metric.md).
 
-**Shipped.** All seven tickets are merged and closed, and so are three app-only tickets added before the demo: #60, #62 and #64.
+**Shipped.** All seven tickets are merged and closed, and so are four added before the demo: #60, #62, #64 and #71.
 
 | Ticket | What | Status |
 | --- | --- | --- |
@@ -32,6 +38,7 @@ Patchwell is a fictional brand. The product is a demo, built in a stack I had ne
 | [#60](https://github.com/isaimartinez/patchwell/issues/60) | Demo-day fixes: the pro's picker keeps its days still after a failure, the list refreshes on each return, and "You're offline" only when the device is offline | Merged: [#61](https://github.com/isaimartinez/patchwell/pull/61) app |
 | [#62](https://github.com/isaimartinez/patchwell/issues/62) | The app looks like Glass on wide screens: one centered column over the brand's wash, rows with no outline and a date tile, and glass for the back button and the links | Merged: [#63](https://github.com/isaimartinez/patchwell/pull/63) app |
 | [#64](https://github.com/isaimartinez/patchwell/issues/64) | The assistant up front on the customer's list, with line icons, initials avatars and a card per person on the picker | Merged: [#65](https://github.com/isaimartinez/patchwell/pull/65) the assistant up front, [#66](https://github.com/isaimartinez/patchwell/pull/66) icons, initials and picker cards |
+| [#71](https://github.com/isaimartinez/patchwell/issues/71) | The demo's next level, from an audit: both sides of a visit at once, a desktop layout, an assistant that knows what was turned down, and what needs an answer first | Merged: [#72](https://github.com/isaimartinez/patchwell/pull/72) and [#74](https://github.com/isaimartinez/patchwell/pull/74) to [#78](https://github.com/isaimartinez/patchwell/pull/78) app, [#79](https://github.com/isaimartinez/patchwell/pull/79) the assistant, [#80](https://github.com/isaimartinez/patchwell/pull/80) browser basics, [#81](https://github.com/isaimartinez/patchwell/pull/81) a fix to `/both`, [#82](https://github.com/isaimartinez/patchwell/pull/82) the entry, [#83](https://github.com/isaimartinez/patchwell/pull/83) an hourly outage, [#84](https://github.com/isaimartinez/patchwell/pull/84) what needs an answer first, [#87](https://github.com/isaimartinez/patchwell/pull/87) changes from another device in about 10 seconds, [#88](https://github.com/isaimartinez/patchwell/pull/88) the `/howto` page |
 
 The [system design](docs/system-design.md) has the rules, states, API contract and flows ([also as a page](docs/system-design.html)). Its architecture:
 
@@ -163,6 +170,12 @@ flowchart TB
 | [#63](https://github.com/isaimartinez/patchwell/pull/63) | #62, Glass on wide web | [Before and after, both brands, at 1440 and 375 px](https://github.com/isaimartinez/patchwell/pull/63#issuecomment-7918272684) | Not run, to save time before the demo. Unverified by a reviewer |
 | [#65](https://github.com/isaimartinez/patchwell/pull/65) | #64, the assistant up front | [The list's composer and the chat in the browser](https://github.com/isaimartinez/patchwell/pull/65#issuecomment-7923375406) | Not run, to save time before the demo. Unverified by a reviewer |
 | [#66](https://github.com/isaimartinez/patchwell/pull/66) | #64, icons and avatars | [Both brands, at 1440 and 375 px](https://github.com/isaimartinez/patchwell/pull/66#issuecomment-7924267494) | Not run, to save time before the demo. Unverified by a reviewer |
+| [#72](https://github.com/isaimartinez/patchwell/pull/72), [#74](https://github.com/isaimartinez/patchwell/pull/74), [#75](https://github.com/isaimartinez/patchwell/pull/75), [#76](https://github.com/isaimartinez/patchwell/pull/76) | #71, the tray, the glass, the confirmed moment and `/both` | Both brands, at 1440 and 375 px: [tray](docs/evidence/71/ui-pr1.md), [glass](docs/evidence/71/ui-pr2.md), [confirmed moment](docs/evidence/71/ui-pr3.md), [`/both`](docs/evidence/71/ui-pr4.md) | 3 reviewers, on the four together |
+| [#77](https://github.com/isaimartinez/patchwell/pull/77), [#78](https://github.com/isaimartinez/patchwell/pull/78) | #71, the desktop layout and the strip of days | [Layout](docs/evidence/71/ui-pr5.md) and [strip](docs/evidence/71/ui-pr6.md) in the browser | 2 reviewers, then 1 |
+| [#79](https://github.com/isaimartinez/patchwell/pull/79) | #71, the assistant | [24 conversations, three times each, on the real model](docs/evidence/71/evals.md): the first run missed the bar, the second passed | 1 reviewer |
+| [#80](https://github.com/isaimartinez/patchwell/pull/80), [#81](https://github.com/isaimartinez/patchwell/pull/81), [#82](https://github.com/isaimartinez/patchwell/pull/82) | #71, browser basics, a fix to `/both` and the entry | [Browser basics](docs/evidence/71/ui-pr8.md), [`/both`](docs/evidence/71/both-history.md), [entry](docs/evidence/71/entry.md) | 1 reviewer each |
+| [#83](https://github.com/isaimartinez/patchwell/pull/83) | #71, the hourly outage | [The live API asked every 5 seconds, past the hour](docs/evidence/71/hourly-outage.md) | None: one setting |
+| [#84](https://github.com/isaimartinez/patchwell/pull/84), [#87](https://github.com/isaimartinez/patchwell/pull/87) | #71, what needs an answer first, and changes from another device | [The list](docs/evidence/71/answer-first.md), [two separate browsers](docs/evidence/71/polling.md) | 1 reviewer each |
 
 The files behind them are in [`docs/evidence/`](docs/evidence/), a folder per ticket: requests and responses, screenshots, tests seen failing, and the timeline.
 
@@ -176,14 +189,14 @@ The top three of the [agent log](docs/agent-log.md):
 
 ## 6. Numbers
 
-On `main` at `2a5bc55` (2026-12-21), with the seven tickets, #12 to #18, and #60, #62 and #64 merged. Nothing here is estimated: [`scripts/numbers.py`](scripts/numbers.py) computes each one, and running it again gives the current values.
+On `main` at `5b0154e` (2026-12-21), with the seven tickets, #12 to #18, and #60, #62, #64 and #71 merged. Nothing here is estimated: [`scripts/numbers.py`](scripts/numbers.py) computes each one, and running it again gives the current values.
 
 | | |
 | --- | --- |
-| Time on tickets, from `docs/evidence/*/timeline*.md` | 33.2 h summed over 93 rows of agent steps. That sum includes two long waits the script counts as steps: 571 minutes of #16, "waiting for #15", while #16 was paused, and 813 minutes of #46, "owner answer on the scroll". Without them it is about 10.1 h. It leaves out one row with no end time (#14's push of part A). Wall clock, first start to last end: 0.8 h for #12, 1.0 h for #13, 1.3 h for #14, 1.4 h for #15, 11.0 h for #16 and 14.0 h for #46, each with its wait, 4.6 h for #17 and 0.9 h for #60. The owner's plan approvals: 3.7 h over 8 rows. #18, #62 and #64 have no timeline file, so their time is not counted |
-| Pull requests merged | 53 merge commits on `main` (#1 to #66). GitHub lists 55 as merged: [#33](https://github.com/isaimartinez/patchwell/pull/33) and [#57](https://github.com/isaimartinez/patchwell/pull/57) were merged into their stacked base branches and reached `main` through #39 and #58, so they have no merge commit of their own on `main` |
-| Tests | API: 712 passing and 21 skipped on SQLite, all of them race tests in `tests/Race`, which run on PostgreSQL in CI. App: 510 passing |
-| Commits co-authored by Claude | 268 of 269 non-merge commits (the script rounds it to 100%). The other one is GitHub's initial commit |
+| Time on tickets, from `docs/evidence/*/timeline*.md` | 33.2 h summed over 93 rows of agent steps. That sum includes two long waits the script counts as steps: 571 minutes of #16, "waiting for #15", while #16 was paused, and 813 minutes of #46, "owner answer on the scroll". Without them it is about 10.1 h. It leaves out one row with no end time (#14's push of part A). Wall clock, first start to last end: 0.8 h for #12, 1.0 h for #13, 1.3 h for #14, 1.4 h for #15, 11.0 h for #16 and 14.0 h for #46, each with its wait, 4.6 h for #17 and 0.9 h for #60. The owner's plan approvals: 3.7 h over 8 rows. #18, #62, #64 and #71 have no timeline file, so their time is not counted |
+| Pull requests merged | 66 merge commits on `main` (#1 to #88). GitHub lists 74 as merged. The other 8 were in a stack and reached `main` inside another pull request, so they have no merge commit of their own there: #33 through #39, #57 through #58, and #72 and #74 to #78 through #80 |
+| Tests | API: 734 passing and 21 skipped on SQLite, all of them race tests in `tests/Race`, which run on PostgreSQL in CI. App: 641 passing |
+| Commits co-authored by Claude | 312 of 313 non-merge commits (the script rounds it to 100%). The other one is GitHub's initial commit |
 
 The timelines cover the tickets only, from #12 on. Research and design before that were not timed.
 
@@ -198,7 +211,7 @@ At `a99f0e6`, 2026-12-21 20:10 UTC, and still growing while sessions run. [`scri
 | At API list prices | About $722. **An estimate, not a bill**: what the same tokens would cost at Anthropic's published API prices, with cache writes at 1.25x and 2x the input price. It is not what was paid |
 | Agent time | 38.7 h of active agent time: 23.8 h in the main sessions and 14.9 h in subagents, which run in parallel, so they add up to more than the clock. 16.3 h of clock time had at least one agent working. A pause longer than 5 minutes counts as idle; with a 2-minute cut (`--idle 120`) the figures are 29.9 h and 14.4 h |
 | The owner's messages | 203, typed or a reply button. Briefs one session sent another are not counted |
-| The assistant's model | About $0.08 for the real evals on Claude Haiku 5.5 ([`docs/evidence/16/evals.md`](docs/evidence/16/evals.md)). The live demo's calls to it are not counted |
+| The assistant's model | For the real evals on Claude Haiku 5.5, about $0.08 in #16 ([`docs/evidence/16/evals.md`](docs/evidence/16/evals.md)) and $0.136 in #71 ([`docs/evidence/71/evals.md`](docs/evidence/71/evals.md)). The live demo's calls to it are not counted |
 
 To rerun it, on the machine where the sessions ran: `python3 -I scripts/usage.py`, or with `--idle 120`.
 
@@ -227,10 +240,10 @@ Checked on 2026-12-17 from a fresh clone of `main` on macOS, with PHP from Larav
 
 ## 8. What comes next, and what was cut
 
-**Next.** The seven tickets are done, and so are #60, #62 and #64. What is still open, with no ticket yet, is in [`docs/STATUS.md`](docs/STATUS.md):
+**Next.** The seven tickets are done, and so are #60, #62, #64 and #71. What is still open, with no ticket yet, is in [`docs/STATUS.md`](docs/STATUS.md):
 
 - The Glass follow-ups: night mode is off until every screen reads its colors from the theme, there is no glass blur on iOS and Android (they show a solid surface instead), and the move, reschedule and assistant screens only got what the shared parts changed.
-- Checks not made yet: Android, a real phone, haptics, #18's rows on the live demo, and the app on iOS since #62 and #64.
+- Checks not made yet: Android, a real phone, haptics, Safari and Firefox, #18's rows on the live demo, and the app on iOS since #62.
 - The metric was run on the seed only, so its numbers are the seed's, not a real market's ([evidence](docs/evidence/18/metric.md)).
 
 **Cut on purpose** ([section 2 of the design](docs/system-design.md#2-context-and-goal)):

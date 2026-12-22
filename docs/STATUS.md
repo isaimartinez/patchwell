@@ -2,9 +2,9 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 4 and 5. Phases 0 to 3 are done: all seven tickets, #12 to #18, are merged and closed. Three more before the demo are merged and closed too: #60 (app fixes), #62 (Glass on wide web) and #64 (the assistant up front, and icons). The only open issue is #67, this status update. The README is written, the video script is written (#43) and not recorded yet, and the demo is live on AWS, deployed from `main`.
-**Last updated:** 2026-12-21, on `main` at `2a5bc55`. Checked with `gh pr list --state all`, `gh issue list --state all`, `gh run list --branch main` and the code on that commit. The Deploy workflow passed on `2a5bc55`.
-**Demo:** shown on Tuesday 2026-12-22. The minimum demo deadline, Sunday 2026-12-20, was met with #12 and #13 on 2026-12-18.
+**Current phase:** 4 and 5. Phases 0 to 3 are done: all seven tickets, #12 to #18, are merged and closed. Four more before the demo are merged and closed too: #60 (app fixes), #62 (Glass on wide web), #64 (the assistant up front, and icons) and #71 (the demo's next level). No issue is open. The README is written, the video script is written (#43) and not recorded yet, and the demo is live on AWS, deployed from `main`.
+**Last updated:** 2026-12-21, on `main` at `5b0154e`. Checked with `gh pr list --state all`, `gh issue list --state all`, `gh run list --branch main` and the code on that commit.
+**Demo:** live for anyone to open. The minimum demo deadline, Sunday 2026-12-20, was met with #12 and #13 on 2026-12-18.
 
 ## Done
 - Repository created. Fictional brand chosen: **Patchwell**.
@@ -59,7 +59,7 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   No GIF for any of the three. Reduced motion in the browser is unverified for #60, #62 and #64 (Jest covers it). The Deploy workflow passed on `2a5bc55`, after #66.
 
-- #71 "The next level of the demo", from the two plans the owner approved on 2026-12-21 (`docs/plans/71-plan.md`, `docs/plans/71-plan-web.md`), as #72 to #80, all merged on 2026-12-21, with evidence in `docs/evidence/71/`: the assistant's tray says which visit it is about (#72), glass that really blurs on web (#74), the confirmed moment stitches the new date (#75), `/both` shows the pro and the customer at once (#76), the list and the visit side by side from 1024 px (#77), the date in large with the days in a strip (#78), an assistant that knows what is waiting and what was turned down (#79, 24 eval conversations), and a session, titles and icons for the browser's tabs (#80). #73 fixes the `plist` advisory that failed "Mobile checks".
+- #71 "The next level of the demo", from the two plans the owner approved on 2026-12-21 (`docs/plans/71-plan.md`, `docs/plans/71-plan-web.md`), as #72 to #80, all merged on 2026-12-21, with evidence in `docs/evidence/71/`: the assistant's tray says which visit it is about (#72), glass that really blurs on web (#74), the confirmed moment stitches the new date (#75), `/both` shows the pro and the customer at once (#76), the list and the visit side by side from 1024 px (#77), the date in large with the days in a strip (#78), an assistant that knows what is waiting and what was turned down (#79, 24 eval conversations), and a session, titles and icons for the browser's tabs (#80). #73 fixes the `plist` advisory that failed "Mobile checks", #86 does the same for `league/commonmark` and "API checks", #85 is wording only, and #88 adds how the demo was built, at `/howto` on each brand's address (`docs/howto/`).
 
   The Deploy workflow passed on `79beb39`. A rehearsal on the live demo that evening went through an offer and its answer, a pro's move and the assistant. It found that one side of `/both` took the other side back, fixed in #81 (`docs/evidence/71/both-history.md`) and seen fixed on the live demo in both brands after its deploy, on `3689bf7`.
 
@@ -73,7 +73,7 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   A merge waited for the whole deploy of the one before it. The pull request that adds this line lets a newer merge cancel an older one until it starts to change AWS (`docs/deploy.md`). Two merges in a row on `main` are unverified.
 
-  Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. No GIF of `/both` in the README. The owner has not read the replies of the last eval run.
+  Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The owner has not read the replies of the last eval run.
 
 ## Pending
 - Glass follow-ups, still open after #62 and #64:
@@ -130,7 +130,7 @@ These were the input for the system design. If they differ, the design wins.
 - What the customer sees when a pro moves a visit is unverified: it is described in the pro help center, but no screen was found.
 - There is no app icon or launch image yet. Since #14 the launch screen is the brand's day background, not white (`app.config.ts`). The iOS project generated for Quillmoor holds that color (`docs/evidence/14/ios.md`). Seeing it on screen is unverified.
 - On web, a visit that failed while its tab was in the background showed "You're offline" until the tab came back. Found in #14 (`docs/evidence/14/ui.md`). Fixed in #60: the screens say offline only when the device is offline, and keep their loading blocks while a background tab holds a retry (`docs/evidence/60/ui.md`).
-- An old `dates_offered` notice still reads as open after the pro withdrew (`docs/evidence/17/ui-d.md`). The notice's words are written by the API when it is made, so it needs an API change. Left out of #60 for the demo; it has no ticket yet.
+- An old `dates_offered` notice still reads as open after the pro withdrew (`docs/evidence/17/ui-d.md`). The notice's words are written by the API when it is made, so it needs an API change. Left out of #60 for the demo; it has no ticket yet. Since #84 the app does not draw that notice while its visit is on the list, so nobody sees it there; the API still returns it.
 - `main` has no branch protection on GitHub (checked with `gh api` on 2026-12-18). The rules in this repo stop agents, not people. Turning it on is up to the project owner.
 - Found on the iOS Simulator, fixed in #46 (PR #51) and checked there on the iOS Simulator (`docs/evidence/46/ios.md`):
   - #16: with the keyboard open, the first tap on a chat button only closed the keyboard (`docs/evidence/16/ios.md`, finding 1). Fixed: the chat's `ScrollView` sets `keyboardShouldPersistTaps="handled"`, and a tap on empty space still closes the keyboard.
@@ -141,5 +141,5 @@ These were the input for the system design. If they differ, the design wins.
 
 ## Next step
 1. Check #18 on the live demo after the next nightly reset: the reminder around 21:00 UTC and the expiry around the following reset.
-2. Record the video before Tuesday 2026-12-22.
+2. Record the video.
 3. The Glass follow-ups, as time allows.
