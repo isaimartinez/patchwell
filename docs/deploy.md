@@ -83,8 +83,18 @@ Agents never create accounts, keys or roles. These steps are the owner's.
 
 `.github/workflows/deploy.yml`:
 
-1. On every pull request: build the API image on an ARM runner, start it against PostgreSQL as in production, sign in as the seeded customer and list visits (`scripts/deploy-smoke.sh`), check that the scheduler lists the nightly reset and that an error shows no stack trace. Type-check, test and synthesize `infra/`.
-2. On a merge to `main` (or a manual run allowed by the `production` environment): build the web app once per brand in `PATCHWELL_BRANDS` with `EXPO_PUBLIC_API_URL=/api/v1`, assume the deploy role through OIDC, and run `cdk deploy`. CDK builds and pushes the image, updates the task and uploads each web build. Then the smoke script runs against the live address.
+1. On every pull request: build the API image on an ARM runner, start it against PostgreSQL as in production, sign in as the seeded customer and list visits (`scripts/deploy-smoke.sh`), check that the scheduler lists the nightly reset and that an error shows no stack trace. Type-check, test and synthesize `infra/`. Build the web app once per brand in `PATCHWELL_BRANDS` with `EXPO_PUBLIC_API_URL=/api/v1`.
+2. On a merge to `main` (or a manual run allowed by the `production` environment): the same checks and web build, and then the `Deploy to AWS` job takes that build, assumes the deploy role through OIDC, and runs `cdk deploy`. CDK builds and pushes the image, updates the task and uploads each web build. Then the smoke script runs against the live address.
+
+With two merges close together, the newer one wins (#71):
+
+| The older run is | What happens to it |
+| --- | --- |
+| Checking or building | Cancelled at once |
+| Waiting for another deploy to finish | It may still run first. If the newer one reaches the wait before that, the older one is dropped |
+| Changing AWS | It finishes, and the newer one goes next. Cutting it would leave CloudFormation working on its own, with nobody to check the result |
+
+A cancelled run shows as cancelled on its commit. That is not a failure: the newer commit has its changes.
 
 ECS starts the new task before it stops the old one. The new `web` container runs `migrate --force --isolated`, so two tasks never migrate at once. If the new task never becomes healthy, ECS rolls back to the last task that was.
 
