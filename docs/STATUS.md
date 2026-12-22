@@ -59,7 +59,7 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   No GIF for any of the three. Reduced motion in the browser is unverified for #60, #62 and #64 (Jest covers it). The Deploy workflow passed on `2a5bc55`, after #66.
 
-- #71 "The next level of the demo", from the two plans the owner approved on 2026-12-21 (`docs/plans/71-plan.md`, `docs/plans/71-plan-web.md`), as #72 to #80, all merged on 2026-12-21, with evidence in `docs/evidence/71/`: the assistant's tray says which visit it is about (#72), glass that really blurs on web (#74), the confirmed moment stitches the new date (#75), `/both` shows the pro and the customer at once (#76), the list and the visit side by side from 1024 px (#77), the date in large with the days in a strip (#78), an assistant that knows what is waiting and what was turned down (#79, 24 eval conversations), and a session, titles and icons for the browser's tabs (#80). #73 fixes the `plist` advisory that failed "Mobile checks".
+- #71 "The next level of the demo", from the two plans the owner approved on 2026-12-21 (`docs/plans/71-plan.md`, `docs/plans/71-plan-web.md`), as #72 to #80, all merged on 2026-12-21, with evidence in `docs/evidence/71/`: the assistant's tray says which visit it is about (#72), glass that really blurs on web (#74), the confirmed moment stitches the new date (#75), `/both` shows the pro and the customer at once (#76), the list and the visit side by side from 1024 px (#77), the date in large with the days in a strip (#78), an assistant that knows what is waiting and what was turned down (#79, 24 eval conversations), and a session, titles and icons for the browser's tabs (#80). #73 fixes the `plist` advisory that failed "Mobile checks", #86 does the same for `league/commonmark` and "API checks", #85 is wording only, and #88 adds how the demo was built, at `/howto` on each brand's address (`docs/howto/`).
 
   The Deploy workflow passed on `79beb39`. A rehearsal on the live demo that evening went through an offer and its answer, a pro's move and the assistant. It found that one side of `/both` took the other side back, fixed in #81 (`docs/evidence/71/both-history.md`) and seen fixed on the live demo in both brands after its deploy, on `3689bf7`.
 
@@ -69,9 +69,7 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   On the phone's list, a visit that needs an answer was under its old notices. #84 puts it first, with its button (`docs/evidence/71/answer-first.md`).
 
-  Between two devices a change showed only after a refresh. #87 asks again every 10 seconds for what is in view (`docs/evidence/71/polling.md`).
-
-  #85 is wording only, #86 takes the fixed `league/commonmark` release, and #88 adds how the demo was built, at `/howto` on each brand's address (`docs/howto/`).
+  Between two devices a change showed only after a refresh. The pull request that adds this line asks again every 10 seconds for what is in view (`docs/evidence/71/polling.md`).
 
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The owner has not read the replies of the last eval run.
 
