@@ -41,6 +41,14 @@ export const pickCheckFrom = 0.6;
 export const travel = { rise: 8, drop: 4 } as const;
 
 /**
+ * A row whose date just moved stays lit this long. It is a rest and not a movement, so the limits of
+ * `duration` are for the fades on each side of it.
+ */
+export const litFor = 1400;
+/** The whole moment on the list, with room for its last frames: after it, the row is a plain one. */
+export const movedFor = duration.confirm + litFor + duration.confirm;
+
+/**
  * A card or list item leaves: it fades out in `quick` with `easing.exit`, on the UI thread, as a
  * Reanimated `exiting` animation. Taps already reach what is left on screen.
  */

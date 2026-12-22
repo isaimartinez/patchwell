@@ -17,6 +17,7 @@ import { AnswerCard, needsAnswer, VisitRow } from '@/components/visit-row';
 import { couldNotRefresh, queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
 import { colors, space, type } from '@/theme/tokens';
+import { useDateMoves } from '@/visits/use-date-moves';
 
 const empty: Record<Role, { title: string; body: string }> = {
   customer: {
@@ -88,6 +89,7 @@ export function VisitList({
   const online = useOnline();
   const visits = useVisits();
   const { rows } = visits;
+  const dateMoves = useDateMoves(rows);
   const toAnswer = rows.filter(needsAnswer);
   // With rows loaded, a failed refresh or next page keeps them and says so, over or under them.
   const refreshFailed = rows.length > 0 && couldNotRefresh(visits);
@@ -165,6 +167,7 @@ export function VisitList({
                   visit={visit}
                   role={role}
                   current={String(visit.id) === open}
+                  was={dateMoves.get(String(visit.id))}
                   onPress={() => openRow(visit)}
                 />
               )}
@@ -233,6 +236,7 @@ export function VisitList({
               visit={item}
               role={role}
               current={String(item.id) === open}
+              was={dateMoves.get(String(item.id))}
               onPress={() => openRow(item)}
             />
           </Enter>

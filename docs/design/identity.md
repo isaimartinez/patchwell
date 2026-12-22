@@ -265,10 +265,12 @@ The boards are plain HTML. identity.html samples the `motion.ts` springs into a 
 | Status changes | The new label fades in. `state`, `easing.standard` | Same, with `reducedFade` |
 | Error appears | Message fades in and drops 4 px. `state`, `easing.enter`. No shaking | Message fades in. `reducedFade` |
 | Visit moved | The stitch draws left to right, from the old date to the new one, in `state`. The new date fills in `quick`, starting at 150. Total `confirm` | The stitch is already drawn. The new date fades in. `reducedFade` |
+| A visit on the list moved | The old day rises 8 px and fades out in `quick`. The new day rises into its place in `quick`, starting at 150, while its tile fills with `primary` and its row with `primarySoft`. Total `confirm`. It stays lit for `litFor` (1.4 s), then fades back in `state` | The old day is already gone. The new day and the light fade in and out. `reducedFade` |
 | Loading | Still placeholder blocks in `divider`, radius 8, no pulse. Content fades in over `quick` | Same, with `reducedFade` |
 | Glass layers | They stay in place while content scrolls beneath. Their blur never animates | Same |
 
 - **The stitch plays only after the API returns the moved visit.** It is the visual form of "a success message needs proof". The entry's sample dates (Wide web) are the one exception: they are no one's visit.
+- **The list plays a move once, for whoever is looking.** It compares the day it showed with the day the API sends now, so it plays for the other person's change too. A change that lands while another screen covers the list, or with the app in the background, is drawn plainly: to play it later, the row would first have to go back to the old day. `litFor` is a rest, not a movement: the 300 ms limit is for the fades on each side of it.
 - **The stitch:** 8 px dashes with 6 px gaps, 3 px thick, in `primary`, held between two solid 8 px dots, one at each end.
 - **Haptics** (iOS and Android): selection when picking a date, success with the stitch, error when a change fails.
 
