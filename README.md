@@ -34,7 +34,7 @@ The top three of the [agent log](docs/agent-log.md):
 
 ## How it was built
 
-Laravel was new to me. Agents research, plan, code, test and review. I approve each plan and merge each pull request, and a hook blocks an agent that tries to merge.
+Agents research, plan, code, test and review. I approve each plan and merge each pull request, and a hook blocks an agent that tries to merge.
 
 | To see | Read |
 | --- | --- |
@@ -43,7 +43,7 @@ Laravel was new to me. Agents research, plan, code, test and review. I approve e
 | Every ticket and pull request, with its evidence | [docs/pull-requests.md](docs/pull-requests.md) |
 | Time, tests, tokens and cost | [docs/numbers.md](docs/numbers.md) |
 | Where the code goes, and why | [docs/code-system.md](docs/code-system.md) |
-| The stack | [ADR 0001](docs/adr/0001-stack-and-structure.md), and [Laravel for a Node developer](docs/laravel-notes.md) |
+| The stack | [ADR 0001](docs/adr/0001-stack-and-structure.md), and the [Laravel notes](docs/laravel-notes.md) |
 | How it is hosted on AWS | [docs/deploy.md](docs/deploy.md) |
 
 ## Run it locally

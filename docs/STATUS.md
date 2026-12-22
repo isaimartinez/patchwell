@@ -13,7 +13,7 @@ Every session starts by reading this file and `CLAUDE.md`.
 - Initiative picked on 2026-12-17: **the reschedule handshake** (option A in the notes).
 - Visual identity: **Glass**, with a day and a night theme, in `docs/design/identity.md` (#23). It replaced the first identity, Mend (#4).
 - Phase 1, each in its own pull request, all merged on 2026-12-17:
-  - #5: ADR 0001, the stack, and Laravel notes for a Node developer.
+  - #5: ADR 0001, the stack, and the Laravel notes.
   - #6: system design, **approved by the project owner on 2026-12-17**, also as a page in `docs/system-design.html`.
   - #7: Laravel API scaffold with CI. No features.
   - #8: Expo app scaffold with CI. No features. Opened on web only, so iOS and Android are unverified.
@@ -71,9 +71,9 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   Between two devices a change showed only after a refresh. #87 asks again every 10 seconds for what is in view (`docs/evidence/71/polling.md`). #84 and #87 were checked live on `2920531`.
 
-  A merge waited for the whole deploy of the one before it. The pull request that adds this line lets a newer merge cancel an older one until it starts to change AWS (`docs/deploy.md`). Two merges in a row on `main` are unverified.
+  A merge waited for the whole deploy of the one before it. #89 lets a newer merge cancel an older one until it starts to change AWS (`docs/deploy.md`). Seen on `main` on 2026-12-21: the merge of #90 cancelled the deploy of #89, and carried both to the live demo.
 
-  Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The owner has not read the replies of the last eval run.
+  Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The "Person read" column of the last eval run is empty.
 
 ## Pending
 - Glass follow-ups, still open after #62 and #64:
