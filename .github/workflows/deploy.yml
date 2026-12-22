@@ -1,8 +1,12 @@
 name: Deploy
 
-# The public demo on AWS (docs/deploy.md). Pull requests build and try the API image and check the
-# infrastructure code. A merge to main deploys. A manual run deploys the branch it is started on,
-# and only branches allowed by the `production` environment can deploy.
+# The public demo on AWS (docs/deploy.md). Pull requests build the web app, build and try the API
+# image and check the infrastructure code. A merge to main deploys. A manual run deploys the branch
+# it is started on, and only branches allowed by the `production` environment can deploy.
+#
+# A newer merge cancels what an older one is still building or checking. The job that changes AWS is
+# never cut: CloudFormation would go on without us, and nobody would check the result. It finishes,
+# and of the ones that wait for it only the newest runs. That is why each job has its own group.
 
 on:
   pull_request:
@@ -13,10 +17,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 env:
   # One web address per brand: the folders in apps/mobile/brands/ (#14).
   PATCHWELL_BRANDS: patchwell,quillmoor
@@ -26,6 +26,9 @@ jobs:
     name: API image
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
+    concurrency:
+      group: deploy-image-${{ github.ref }}
+      cancel-in-progress: true
     services:
       postgres:
         image: postgres:17
@@ -86,6 +89,9 @@ jobs:
     name: Infra checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: deploy-infra-${{ github.ref }}
+      cancel-in-progress: true
     defaults:
       run:
         working-directory: infra
@@ -107,12 +113,48 @@ jobs:
           PATCHWELL_WEB_DIST="$RUNNER_TEMP/web" npm run synth
       - run: npm audit --omit=dev --audit-level=high
 
+  web:
+    name: Web build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-web-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - name: Build the web app once per brand
+        working-directory: apps/mobile
+        run: |
+          npm ci
+          for brand in ${PATCHWELL_BRANDS//,/ }; do
+            EXPO_PUBLIC_BRAND="$brand" EXPO_PUBLIC_API_URL=/api/v1 \
+              npx expo export --platform web --output-dir "dist-brands/$brand"
+            # How it was built, at /howto on each address (#71).
+            cp -R ../../docs/howto "dist-brands/$brand/howto"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: apps/mobile/dist-brands
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+
   deploy:
     name: Deploy to AWS
     if: github.event_name != 'pull_request'
-    needs: [image, infra]
+    needs: [image, infra, web]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
+    # One at a time for every branch, since there is one stack.
+    concurrency:
+      group: deploy-aws
+      cancel-in-progress: false
     environment:
       name: production
       url: ${{ steps.urls.outputs.patchwell }}
@@ -125,18 +167,16 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: |
-            apps/mobile/package-lock.json
-            infra/package-lock.json
-      - name: Build the web app once per brand
-        working-directory: apps/mobile
+          cache-dependency-path: infra/package-lock.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: web-dist
+      - name: Each brand's web build is there
         run: |
-          npm ci
           for brand in ${PATCHWELL_BRANDS//,/ }; do
-            EXPO_PUBLIC_BRAND="$brand" EXPO_PUBLIC_API_URL=/api/v1 \
-              npx expo export --platform web --output-dir "dist-brands/$brand"
-            # How it was built, at /howto on each address (#71).
-            cp -R ../../docs/howto "dist-brands/$brand/howto"
+            test -s "web-dist/$brand/index.html"
+            test -s "web-dist/$brand/howto/index.html"
           done
       - uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -145,7 +185,7 @@ jobs:
       - name: cdk deploy
         working-directory: infra
         env:
-          PATCHWELL_WEB_DIST: ${{ github.workspace }}/apps/mobile/dist-brands
+          PATCHWELL_WEB_DIST: ${{ github.workspace }}/web-dist
           PATCHWELL_MODEL_KEY_PARAMETER: ${{ vars.PATCHWELL_MODEL_KEY_PARAMETER }}
         run: |
           npm ci
