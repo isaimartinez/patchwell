@@ -30,7 +30,7 @@ import {
   visit,
 } from '@/testing/fake-api';
 
-// The pro's side of the visit screen (#17): the way into "When can you come?", rows 3, 5, 6, 9
+// The pro's side of the visit screen (#17): the way into "Change the date", rows 3, 5, 6, 9
 // and 11, and taking the dates back.
 
 jest.mock('expo-haptics', () => ({
@@ -57,7 +57,7 @@ const cantMake = 'I can’t make Thursday, January 14';
 const stitch = 'Moved from Thursday, January 14 to Friday, January 15';
 const closedLabel = 'Changes closed at 12:00 pm on Thursday, January 14. Support can still help.';
 
-it('offers "I can’t make …" while the pro can move it inside the window, and opens "When can you come?"', async () => {
+it('offers "I can’t make …" while the pro can move it inside the window, and opens "Change the date"', async () => {
   await openVisit(dana, proVisit({ allowed_actions: ['move_inside_window'] }));
 
   const button = await screen.findByRole('button', { name: cantMake });
@@ -66,7 +66,7 @@ it('offers "I can’t make …" while the pro can move it inside the window, and
   await fireEvent.press(button);
 
   expect(screen).toHavePathname('/visits/v1/reschedule');
-  expect(await screen.findByRole('heading', { name: 'When can you come?' })).toBeOnTheScreen();
+  expect(await screen.findByRole('heading', { name: 'Change the date' })).toBeOnTheScreen();
 });
 
 it('offers it too when the pro can only offer other dates', async () => {

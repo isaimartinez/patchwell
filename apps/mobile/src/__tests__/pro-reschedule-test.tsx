@@ -25,7 +25,7 @@ import {
   visit,
 } from '@/testing/fake-api';
 
-// "When can you come?" (#17, step 10): the pro moves the visit to a day inside the customer's window.
+// "Change the date" (#17, step 10): the pro moves the visit to a day inside the customer's window.
 
 let mockReducedMotion = false;
 jest.mock('@/theme/reduced-motion', () => ({ useReducedMotion: () => mockReducedMotion }));
@@ -113,14 +113,14 @@ function serve({
   return api;
 }
 
-/** Opens the visit, then "When can you come?" from its "I can't make …", as the pro would. */
+/** Opens the visit, then "Change the date" from its "I can't make …", as the pro would. */
 async function openPicker(routes: Routes = {}) {
   const api = serve(routes);
   await renderRouter('./src/app', { initialUrl: '/visits/v1' });
   await fireEvent.press(
     await screen.findByRole('button', { name: 'I can’t make Thursday, January 14' }),
   );
-  await screen.findByRole('heading', { name: 'When can you come?' });
+  await screen.findByRole('heading', { name: 'Change the date' });
   return api;
 }
 
@@ -128,7 +128,7 @@ async function openPicker(routes: Routes = {}) {
 async function openLink(routes: Routes = {}) {
   const api = serve(routes);
   await renderRouter('./src/app', { initialUrl: '/visits/v1/reschedule' });
-  await screen.findByRole('heading', { name: 'When can you come?' });
+  await screen.findByRole('heading', { name: 'Change the date' });
   return api;
 }
 
@@ -188,21 +188,36 @@ it('lists the days inside Morgan’s window, the reasons the API sent and the no
   expect(optionReads(calls)).toHaveLength(1);
 });
 
+it('asks what happened first, above every day, and leaves the note for last (#71)', async () => {
+  await openPicker();
+  await screen.findByText(otherHint);
+
+  const parts = screen.getAllByLabelText(
+    /^(What happened\?|Inside Morgan’s window|Other days|Note for Morgan \(optional\))$/,
+  );
+  expect(parts.map((part) => part.props['aria-label'])).toEqual([
+    'What happened?',
+    'Inside Morgan’s window',
+    'Other days',
+    'Note for Morgan (optional)',
+  ]);
+});
+
 it('names what is missing on the button, one step at a time, then the move', async () => {
   await openPicker();
   await screen.findByText(hint);
 
+  expect(send()).toHaveAccessibleName('Pick a reason first');
+  expect(send()).toBeDisabled();
+
+  await fireEvent.press(radio('Other'));
+  expect(radio('Other')).toBeChecked();
   expect(send()).toHaveAccessibleName('Pick a date first');
   expect(send()).toBeDisabled();
 
   await fireEvent.press(radio('Friday, January 15'));
   expect(radio('Friday, January 15')).toBeChecked();
   expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
-  expect(send()).toHaveAccessibleName('Pick a reason first');
-  expect(send()).toBeDisabled();
-
-  await fireEvent.press(radio('Other'));
-  expect(radio('Other')).toBeChecked();
   expect(screen.getByLabelText('Note for Morgan')).toBeOnTheScreen();
   expect(send()).toHaveAccessibleName('Add a note first');
   expect(send()).toBeDisabled();
@@ -1058,6 +1073,30 @@ it('after a failure, the next send clears the sentence, whatever its answer says
   // The 422 has no sentence of its own: only the field's message, and the old sentence is gone.
   expect(await screen.findByText(message)).toBeOnTheScreen();
   expect(screen.queryByText(takenFriday)).toBeNull();
+});
+
+it('says the API’s reason error in the bar, so it never moves the days under it (#71)', async () => {
+  const message = 'Pick one of the reasons.';
+  await openPicker({
+    move: {
+      ...problem(422, 'validation_failed', 'Some of the data is not valid.'),
+      body: {
+        title: 'Some of the data is not valid.',
+        status: 422,
+        code: 'validation_failed',
+        errors: { reason: [message] },
+      },
+    },
+  });
+  await screen.findByText(hint);
+  await fillIn('Bad weather');
+  await fireEvent.press(send());
+
+  const bar = within(screen.getByTestId('reschedule-bar'));
+  expect(await bar.findByText(message)).toBeOnTheScreen();
+  expect(screen.getAllByText(message)).toHaveLength(1);
+  await fireEvent.press(radio('Health'));
+  expect(bar.getByText(message)).toBeOnTheScreen();
 });
 
 it('the bar never gets shorter, so nothing it drops moves the days', async () => {

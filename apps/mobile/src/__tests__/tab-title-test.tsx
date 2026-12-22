@@ -22,7 +22,7 @@ it.each([
   [['visits'], `Your visits · ${name}`],
   [['visits', '[id]'], `Visit · ${name}`],
   [['visits', '[id]', 'move'], `Pick a new date · ${name}`],
-  [['visits', '[id]', 'reschedule'], `When can you come? · ${name}`],
+  [['visits', '[id]', 'reschedule'], `Change the date · ${name}`],
   [['visits', '[id]', 'assistant'], `Assistant · ${name}`],
   [['+not-found'], name],
 ])('names the tab of %j (#71)', (route, title) => {

@@ -23,7 +23,7 @@ On 2026-12-21, in the desktop app's browser, on a local seeded API with the real
 | Keyboard: Tab reaches the first day, Enter sends it | Pass |
 | Quillmoor on `/both`, two days (`pr9/05-quillmoor-both.jpg`) | Pass |
 
-Only in Jest: no answer, too many messages, the assistant not available, offline, a day that filled up meanwhile, and `offered_days` missing, null or empty. The sentence that only lists the days did not come up in these five replies: its removal is checked only by tests, with the reply the owner saw on the live demo.
+Only in Jest: no answer, too many messages, the assistant not available, offline, a day that filled up meanwhile, and `offered_days` missing, null or empty. The sentence that only lists the days did not come up in these five replies. It did on the live demo (`91787c5`, 2026-12-21, as Morgan): four chips and the short text, without the list.
 
 Unverified: a screen reader, reduced motion in the browser (the chips and their entrance are parts that already follow it), iOS and Android.
 
