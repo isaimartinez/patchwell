@@ -198,10 +198,16 @@ export default function RescheduleScreen() {
     else if (noteError) failure = null;
     else if (change.mutation.isError) failure = stillStandsForPro(now);
   }
-  // Each of these stays true after a new pick, so the sentence stays until the next send (#60).
-  const [lastFailure, setLastFailure] = useState<string | null>(null);
-  if (failure !== null && failure !== lastFailure) setLastFailure(failure);
-  const said = busy ? null : (failure ?? lastFailure);
+  // Each of these stays true after a new pick, so the sentence stays until the next send, and the
+  // button does not jump under the next tap (#60). It names the date that stands, so it goes if
+  // that date changes (#71).
+  const stands = now?.scheduled_date.date ?? null;
+  const [last, setLast] = useState<{ sentence: string; stands: string | null } | null>(null);
+  if (failure !== null && (failure !== last?.sentence || stands !== last.stands)) {
+    setLast({ sentence: failure, stands });
+  }
+  const kept = last?.stands === stands ? last.sentence : null;
+  const said = busy ? null : (failure ?? kept);
 
   const trimmed = note.trim();
   // The API says which reasons need a note; the button asks for it before the API has to.
@@ -258,7 +264,7 @@ export default function RescheduleScreen() {
   const onSend = () => {
     if (!first || !reason || missing) return;
     setClosed(null);
-    setLastFailure(null);
+    setLast(null);
     const intent = { days, inside: !offering, reason, note: trimmed === '' ? null : trimmed };
     sending.current = intent;
     setSent(intent);

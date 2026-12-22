@@ -131,8 +131,16 @@ export default function AssistantScreen() {
   const [failure, setFailure] = useState<{ tone: Tone; text: string } | null>(null);
   const [sheet, setSheet] = useState(false);
   // The days the newest reply offers, under its message until the next answer (#71).
-  const [choice, setChoice] = useState<{ key: string; days: OfferedDays } | null>(null);
+  const [reply, setReply] = useState<{
+    key: string;
+    days: OfferedDays;
+    offer: string | null;
+  } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  // The offer that was open when the assistant last answered: it spoke about it, so its days are
+  // not asked again under that. And how many entries were in the chat when its days showed up (#71).
+  const [answeredOffer, setAnsweredOffer] = useState<string | null>(null);
+  const [offerAt, setOfferAt] = useState(0);
   // "Write something else", or words already started: the composer is there while the days wait.
   const [writing, setWriting] = useState((ask ?? '') !== '');
   const count = useRef(0);
@@ -144,12 +152,38 @@ export default function AssistantScreen() {
   const handed = (chat.data?.handed_off ?? false) || handedHere;
   const allowed = visit.data?.allowed_actions.includes('message_assistant') ?? false;
 
+  // While the pro's offer is open, its days are the only ones the API takes, so the chat shows them
+  // to tap (#71). They come at the end of what was said by then.
+  const proposal = visit.data?.allowed_actions.includes('accept_proposal')
+    ? visit.data.proposal
+    : null;
+  const offerId = proposal?.id ?? null;
+  const [seenOffer, setSeenOffer] = useState(offerId);
+  if (offerId !== seenOffer) {
+    setSeenOffer(offerId);
+    setOfferAt(added.length);
+  }
+  const offer = allowed && currentId === null && offerId !== answeredOffer ? proposal : null;
+  // Days from before an offer opened or closed are no longer the ones that can be picked.
+  const choice = reply?.offer === offerId ? reply : null;
+  const daysWait = choice !== null || offer !== null;
+
+  /** Words in the composer keep it in sight, whatever days show up. */
+  const write = (words: string) => {
+    setText(words);
+    setWriting(true);
+  };
   const append = (...entries: Entry[]) => setAdded((list) => [...list, ...entries]);
   const settle = (draft: ChangeDraft, outcome: Outcome) => {
     setOutcomes((all) => ({ ...all, [draft.id]: outcome }));
     setCurrent(null);
     // An older message that failed said "Nothing has changed", which may stop being true here (#71).
     setFailure(null);
+    // The offer is still open, so its days are asked for again, after what just happened.
+    if (outcome.kind !== 'confirmed') {
+      setAnsweredOffer(null);
+      setOfferAt(added.length);
+    }
   };
 
   const confirm = useChange(
@@ -241,7 +275,8 @@ export default function AssistantScreen() {
         setHandedHere(true);
       }
       const days = answer.offered_days;
-      setChoice(days && days.options.length > 0 ? { key: replyKey, days } : null);
+      setReply(days && days.options.length > 0 ? { key: replyKey, days, offer: offerId } : null);
+      setAnsweredOffer(offerId);
       setPicked(null);
       // A message already started stays in sight.
       setWriting(text !== '');
@@ -251,7 +286,8 @@ export default function AssistantScreen() {
     onError: (error, { body, key, tapped }) => {
       setPicked(null);
       if (error instanceof ApiError && error.status === 503) {
-        setChoice(null);
+        setReply(null);
+        setAnsweredOffer(offerId);
         append({ kind: 'down', key: nextKey('down') });
         // The assistant may have been switched off: the visit's actions say whether it still can be
         // written to, and the screen follows them.
@@ -313,19 +349,6 @@ export default function AssistantScreen() {
       ]
     : [];
   const written = [...loaded, ...added].some((entry) => entry.kind === 'message');
-  // While the pro's offer is open, its days are the only ones the API takes, so the chat shows them
-  // to tap until the assistant says something newer (#71).
-  const proposal = visit.data?.allowed_actions.includes('accept_proposal')
-    ? visit.data.proposal
-    : null;
-  const newer = added.some(
-    (entry) =>
-      entry.kind === 'draft' ||
-      entry.kind === 'down' ||
-      (entry.kind === 'message' && entry.from === 'assistant'),
-  );
-  const offer = allowed && currentId === null && !newer ? proposal : null;
-  const daysWait = choice !== null || offer !== null;
   const seenDrafts = new Set(
     [...loaded, ...added].flatMap((entry) => (entry.kind === 'draft' ? [entry.draft.id] : [])),
   );
@@ -474,6 +497,25 @@ export default function AssistantScreen() {
           <View key={entry.key}>{content}</View>
         );
       });
+    // One list, so what is on screen keeps its place and plays no motion when the days join it.
+    const happened = shown(added, true);
+    if (offer) {
+      const Wrap = offerAt > 0 ? Enter : View;
+      happened.splice(
+        offerAt,
+        0,
+        <Wrap key={`offer-${offer.id}`} style={styles.column}>
+          <ChatBubble from="assistant">
+            {`${offer.title}. ${
+              offer.options.length > 1
+                ? 'Which of these days works for you?'
+                : 'Does this day work for you?'
+            }`}
+          </ChatBubble>
+          <DayChoices days={offer.options} picked={picked} disabled={!canSend} onPick={pickDay} />
+        </Wrap>,
+      );
+    }
     body = (
       <Enter kind="fade" style={styles.column}>
         <Text style={[styles.small, { color: colors.textMuted }]}>
@@ -484,23 +526,11 @@ export default function AssistantScreen() {
           <View style={styles.column}>
             <ChatBubble from="assistant">{greeting}</ChatBubble>
             {/* A tap writes the words in; the customer still sends them (#64). */}
-            <Suggestions onPick={setText} disabled={!online} />
+            <Suggestions onPick={write} disabled={!online} />
           </View>
         ) : null}
         {shown(loaded, false)}
-        {offer ? (
-          <View style={styles.column}>
-            <ChatBubble from="assistant">
-              {`${offer.title}. ${
-                offer.options.length > 1
-                  ? 'Which of these days works for you?'
-                  : 'Does this day work for you?'
-              }`}
-            </ChatBubble>
-            <DayChoices days={offer.options} picked={picked} disabled={!canSend} onPick={pickDay} />
-          </View>
-        ) : null}
-        {shown(added, true)}
+        {happened}
         {/* It fades out as the reply arrives. */}
         {send.isPending ? (
           <Enter exit testID="working-enter">
@@ -597,10 +627,7 @@ export default function AssistantScreen() {
                   }
                   editable={online}
                   canSend={canSend}
-                  onChange={(next) => {
-                    setText(next);
-                    setWriting(true);
-                  }}
+                  onChange={write}
                   onSend={submit}
                 />
               )}

@@ -16,6 +16,7 @@ On 2026-12-21, in the desktop app's browser, on a local seeded API with the real
 | `/both`: the tray is about Saturday 26, the visit that waits (`pr11/01-tray-about-the-offer.jpg`) | Pass |
 | The chat opens with the two days offered (`pr11/02-chat-offer-days.jpg`) | Pass |
 | A tap: the day "Picked", the other locked (`pr11/03-day-picked.jpg`). Then the draft card, "Move to Monday" and "Done", and the pro's side shows it | Pass |
+| "Not this": the visit did not move, and the days come back after it (`pr11/09-days-back.jpg`) | Pass |
 | The picker with 12 days on `/both`: the button in view with nothing scrolled (`pr11/04-picker-both.jpg`) | Pass |
 | 390 x 844, at the end of the scroll: a server failure, then another day picked. The days stay at the same pixel, and the button is in view (`pr11/05-picker-failure-390.jpg`). Sent again, it moves | Pass |
 | 1440 px (`pr11/06-picker-wide.jpg`) | Pass |
@@ -37,4 +38,16 @@ The three questions of "What comes first", with nothing scrolled:
 
 ## Seen failing
 
-The new tests failed before the change. Then seven rules were broken one at a time, and each failed a test: the old sentence, the days after a newer reply, the days with a draft waiting, a message being written, the tray's order, the tray's suggestions, and the failure kept after a new pick. An eighth, clearing the sentence on send, failed nothing: it did nothing, so it was removed.
+The new tests failed before the change. Then sixteen rules were broken one at a time, and each failed a test. Two had none at first: one got its test (the days are asked once), and the other, clearing the sentence on send, did nothing, so it was removed.
+
+## Review
+
+One separate reviewer, for correctness only. Five findings, none that could lose or double a change, all fixed:
+
+- After "Not this", the pro's days did not come back, and the customer had to write one.
+- An offer that arrived after a reply was not shown, and the days from before it could still be tapped.
+- A suggestion already in the composer was hidden when an offer arrived.
+- The failure kept in the bar could name a date that no longer stands, on both date screens.
+- One test did not check the order its name claims.
+
+**Left, from before this change:** if a move gets no answer and the open days then come back empty, the customer's picker says there are none and has no button to send it again.

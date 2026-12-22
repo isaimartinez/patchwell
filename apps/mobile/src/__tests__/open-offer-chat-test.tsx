@@ -9,6 +9,7 @@ import {
   conversation,
   fakeApi,
   morgan,
+  openDays,
   openProposal,
   problem,
   proposal,
@@ -48,6 +49,7 @@ async function openChat({
     'GET /visits/v1': ok(now),
     'GET /visits/v1/assistant/messages': ok(chat),
     'POST /visits/v1/assistant/messages': send,
+    'POST /change-drafts/d1/discard': ok(changeDraft({ status: 'discarded' })),
     'POST /change-drafts/d1/confirm': ok(
       visit({ scheduled_date: { date: '2027-01-16', label: 'Saturday, January 16' } }),
     ),
@@ -161,6 +163,7 @@ it('with an earlier chat, puts the days after it', async () => {
   });
 
   expect(screen.getByText('Hi, Morgan.')).toBeOnTheScreen();
+  expect(positionOf(question)).toBeGreaterThan(positionOf('Hi, Morgan.'));
   expect(days()).toBeOnTheScreen();
 });
 
@@ -194,4 +197,72 @@ it('once a change is confirmed, no longer says that nothing has changed', async 
 
   await waitFor(() => expect(screen.queryByTestId('draft-card')).toBeNull());
   expect(screen.queryByText(/Nothing has changed/)).toBeNull();
+});
+
+/** The texts of the chat from the top, to check what comes after what. */
+const positionOf = (text: string) => JSON.stringify(screen.toJSON()).indexOf(text);
+const question = 'Which of these days works for you?';
+
+it('brings the days back, after what was said, when the change is turned down', async () => {
+  await openChat();
+  await fireEvent.press(chip());
+  await screen.findByTestId('draft-card');
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Not this' }));
+
+  await screen.findByText(/You turned this change down/);
+  expect(chip('Monday, January 18')).toBeEnabled();
+  expect(other()).toBeEnabled();
+  expect(positionOf(question)).toBeGreaterThan(positionOf('You turned this change down'));
+});
+
+it('shows an offer that arrives after the assistant spoke, and takes away the days from before', async () => {
+  const before = openDays().slice(2);
+  await openChat({
+    now: withAssistant(),
+    send: ok<AssistantReply>({
+      reply: 'Dana is free that day.',
+      draft: null,
+      handed_off: false,
+      offered_days: { reply: 'Dana is free that day.', options: before },
+    }),
+  });
+  await fireEvent.changeText(composer()!, 'Is Tuesday free?');
+  await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+  await screen.findByRole('button', { name: before[0]!.label });
+
+  await act(async () => queryClient.setQueryData(['visit', 'v1'], offered()));
+
+  await waitFor(() => expect(screen.queryByRole('button', { name: before[0]!.label })).toBeNull());
+  expect(screen.getAllByLabelText('Days you can pick')).toHaveLength(1);
+  expect(chip()).toBeEnabled();
+  expect(positionOf(question)).toBeGreaterThan(positionOf('Dana is free that day.'));
+});
+
+it('keeps a suggestion that was tapped in sight when the offer arrives', async () => {
+  await openChat({ now: withAssistant() });
+  await fireEvent.press(screen.getByRole('button', { name: 'Another day' }));
+
+  await act(async () => queryClient.setQueryData(['visit', 'v1'], offered()));
+
+  await screen.findByLabelText('Days you can pick');
+  expect(composer()).toHaveProp('value', 'Move it to another day');
+});
+
+it('asks once: a reply that offers the days itself takes the place of the first question', async () => {
+  await openChat({
+    send: ok<AssistantReply>({
+      reply: 'Dana has Saturday or Monday.',
+      draft: null,
+      handed_off: false,
+      offered_days: { reply: 'Dana has two days.', options: proposal().options },
+    }),
+  });
+  await fireEvent.press(other()!);
+  await fireEvent.changeText(composer()!, 'Which days are there?');
+  await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+
+  await screen.findByText('Dana has two days.');
+  expect(screen.getAllByLabelText('Days you can pick')).toHaveLength(1);
+  expect(screen.queryByText(new RegExp(question.replace('?', '\\?')))).toBeNull();
 });

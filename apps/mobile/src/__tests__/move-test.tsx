@@ -284,6 +284,25 @@ it('after a taken day, says so right above the button the customer just tapped',
   expect(move()).toHaveAccessibleName('Move to Monday, January 18');
 });
 
+it('drops the sentence about a date that no longer stands (#71)', async () => {
+  await openPicker({
+    move: conflict('option_unavailable', 'That day is no longer open.', movable()),
+  });
+  await screen.findByText(intro);
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+  await screen.findByText(taken);
+  await pick('Monday, January 18');
+
+  const friday = { date: '2027-01-15', label: 'Friday, January 15' };
+  await act(async () =>
+    queryClient.setQueryData(['visit', 'v1'], movable({ scheduled_date: friday })),
+  );
+
+  await screen.findByText(/Friday, January 15 stays booked until you move it/);
+  expect(screen.queryByText(taken)).toBeNull();
+});
+
 it('with reduced motion, the sentence above the button only fades in', async () => {
   mockReducedMotion = true;
   await openPicker({
