@@ -65,7 +65,9 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   The entry on a wide web window was still one phone-wide column. #82 gives it a panel that says what the demo is, with the people beside it, from a design the owner approved on 2026-12-21 (`docs/evidence/71/entry.md`), seen live in both brands on `842f3f2`.
 
-  That check met the live API down for over a minute. The likely cause stops the whole API about once an hour, and the pull request that adds this line fixes it (`docs/evidence/71/hourly-outage.md`). Whether it held on the live demo is unverified until an hour after its deploy.
+  That check met the live API down for over a minute. The likely cause stops the whole API about once an hour, and #83 fixes it (`docs/evidence/71/hourly-outage.md`). It held: the live API was asked every 5 s until 02:00 UTC, 82 minutes after its deploy, with no failed answer.
+
+  On the phone's list, a visit that needs an answer was under its old notices. The pull request that adds this line puts it first, with its button (`docs/evidence/71/answer-first.md`).
 
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. No GIF of `/both` in the README. The owner has not read the replies of the last eval run.
 

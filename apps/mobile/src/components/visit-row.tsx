@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { Role, Visit } from '@/api/types';
+import type { Proposal, Role, Visit } from '@/api/types';
+import { Button } from '@/components/action-button';
 import { Enter } from '@/components/enter';
 import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-card';
@@ -157,7 +158,50 @@ export function VisitRow({
   );
 }
 
+/**
+ * A visit the customer has to answer, first on the phone's list (#71): what happened and until when,
+ * in the API's words, over the button that opens it. The top of the card opens it too, like a row.
+ */
+export function AnswerCard({
+  visit,
+  proposal,
+  onOpen,
+}: {
+  visit: Visit;
+  proposal: Proposal;
+  onOpen: () => void;
+}) {
+  return (
+    <View testID="answer-card" style={styles.card}>
+      <PressableScale
+        testID="visit-row"
+        accessibilityRole="button"
+        accessibilityLabel={`${visit.service}, ${visit.scheduled_date.label}. ${proposal.title}`}
+        onPress={onOpen}
+        style={(pressed) => [styles.top, pressed && styles.pressed]}
+      >
+        <DateTile iso={visit.scheduled_date.date} current={false} />
+        <View style={styles.text}>
+          <Text style={styles.service}>{headingDate(proposal.title)}</Text>
+          <Text style={styles.who}>{visit.service}</Text>
+          <VisitTag visit={visit} />
+        </View>
+      </PressableScale>
+      <Text style={styles.who}>{proposal.expires_label}</Text>
+      <Button label="Choose a date" variant="main" onPress={onOpen} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  card: {
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    boxShadow: elevation.card,
+  },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.lg, borderRadius: radius.md },
   // A solid card: no outline, set apart by tone and the card shadow (identity.md).
   row: {
     flexDirection: 'row',

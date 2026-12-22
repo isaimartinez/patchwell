@@ -265,9 +265,9 @@ describe('visits on a wide web window (#71)', () => {
   });
 });
 
-it('on a narrow window the list is the whole screen, ungrouped, as before', async () => {
+it('on a narrow window with nothing to answer, the list is the whole screen, ungrouped', async () => {
   onWeb(1023);
-  await open('/visits');
+  await open('/visits', morgan, { 'GET /visits': page([first, past]) });
 
   expect(screen.queryByTestId('visit-side')).toBeNull();
   expect(screen.queryByText('Coming up')).toBeNull();

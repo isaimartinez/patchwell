@@ -104,7 +104,8 @@ it('marks a visit with an open proposal in the words the API sent', async () => 
 
   expect(await screen.findByText('Waiting for you')).toBeOnTheScreen();
   expect(screen.queryByText('Confirmed')).toBeNull();
-  expect(screen.getByText('With Dana R.')).toBeOnTheScreen();
+  // Its card says who asks, in the proposal's title (#71).
+  expect(screen.getByText('Dana can’t make Thursday, January\u00A014')).toBeOnTheScreen();
 });
 
 it('shows "Looking for a pro" on a visit whose customer asked for another pro', async () => {
@@ -246,18 +247,18 @@ const drawn = () =>
 
 const movedTitle = 'Dana moved your visit to Friday, January 15';
 const movedBody = 'It’s still inside your window. Bad weather.';
-const offeredTitle = 'Dana can’t make Thursday, January 14';
 
-it('shows the customer’s notices above the visits, newest first as the API sent them, each tagged "Notice"', async () => {
+it('shows the customer’s news above the other visits, newest first as the API sent them, each tagged "Notice"', async () => {
+  const keptTitle = 'Dana can make it after all';
   const { calls } = fakeApi({
     'GET /visits': page([visit()]),
     'GET /notifications': notices([
       notification(),
       notification({
         id: 'n0',
-        code: 'dates_offered',
-        title: offeredTitle,
-        body: 'Pick one of two dates by Tuesday, January 12, 3:00 pm.',
+        code: 'pro_kept_date',
+        title: keptTitle,
+        body: 'Thursday, January 14 stands.',
         created_at: '2027-01-10T18:00:00Z',
       }),
     ]),
@@ -266,10 +267,11 @@ it('shows the customer’s notices above the visits, newest first as the API sen
 
   expect(await screen.findByRole('heading', { name: movedTitle })).toBeOnTheScreen();
   expect(screen.getByText(movedBody)).toBeOnTheScreen();
-  expect(screen.getByRole('heading', { name: offeredTitle })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: '1 earlier notice' }));
+  expect(screen.getByRole('heading', { name: keptTitle })).toBeOnTheScreen();
   expect(screen.getAllByText('Notice')).toHaveLength(2);
-  expect(drawn().indexOf(movedTitle)).toBeLessThan(drawn().indexOf(offeredTitle));
-  expect(drawn().indexOf(offeredTitle)).toBeLessThan(drawn().indexOf('Thursday, January 14'));
+  expect(drawn().indexOf(movedTitle)).toBeLessThan(drawn().indexOf(keptTitle));
+  expect(drawn().indexOf(keptTitle)).toBeLessThan(drawn().indexOf('Thursday, January 14'));
   expect(calls.filter((call) => call.path.startsWith('/notifications'))).toHaveLength(1);
 });
 
@@ -340,16 +342,19 @@ const otherVisit = () =>
     'pro',
   );
 
-it('shows the customer the reminder above the visit that waits for an answer', async () => {
+it('shows the customer the visit that waits for an answer, in place of its reminder (#71)', async () => {
   const reminder = deadlineNotices.answerReminder();
-  fakeApi({ 'GET /visits': page([openProposal()]), 'GET /notifications': notices([reminder]) });
+  fakeApi({
+    'GET /visits': page([openProposal()]),
+    'GET /notifications': notices([reminder, notification()]),
+  });
   await openList(morgan);
 
-  expect(await screen.findByRole('heading', { name: reminder.title })).toBeOnTheScreen();
-  expect(screen.getByText(reminder.body)).toBeOnTheScreen();
-  expect(screen.getByText('Notice')).toBeOnTheScreen();
-  expect(drawn().indexOf(reminder.title)).toBeLessThan(drawn().indexOf('Thursday, January 14'));
-  expect(screen.getByText('Waiting for you')).toBeOnTheScreen();
+  expect(await screen.findByText('Waiting for you')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Choose a date' })).toBeOnTheScreen();
+  // The same answer brought both, so the reminder had its chance to be drawn.
+  expect(await screen.findByRole('heading', { name: movedTitle })).toBeOnTheScreen();
+  expect(screen.queryByText(reminder.title)).toBeNull();
 });
 
 it('row 8: tells the customer time ran out, over a row that looks for a pro', async () => {

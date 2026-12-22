@@ -1,0 +1,219 @@
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+
+import type { Notification, User, Visit } from '@/api/types';
+import { queryClient } from '@/query';
+import { setSession } from '@/session';
+import {
+  dana,
+  deadlineNotices,
+  fakeApi,
+  morgan,
+  movable,
+  movedByCustomer,
+  notification,
+  openProposal,
+  problem,
+  proposal,
+  proVisit,
+  type Reply,
+  visit,
+  withdrawn,
+} from '@/testing/fake-api';
+import { backToPhone, onWeb } from '@/testing/window';
+
+// What needs an answer comes before what is only news, on the visit list (#71).
+
+afterEach(backToPhone);
+
+const page = (data: unknown[]) => ({ status: 200, body: { data, meta: { next_cursor: null } } });
+const later = movable({
+  id: 'v2',
+  service: 'Hedge trimming',
+  scheduled_date: { date: '2027-01-08', label: 'Friday, January 8' },
+});
+const past = visit({
+  id: 'v3',
+  service: 'Leaf cleanup',
+  scheduled_date: { date: '2027-01-04', label: 'Monday, January 4' },
+  status: 'completed',
+  notice: { code: 'completed', label: 'Done' },
+  allowed_actions: [],
+});
+
+const offered = (visitId = 'v1') =>
+  notification({
+    id: `offered-${visitId}`,
+    code: 'dates_offered',
+    title: 'Dana can’t make it',
+    body: 'Pick one of two dates by Tuesday, January 12, 3:00 pm.',
+    visit_id: visitId,
+  });
+const reminder = deadlineNotices.answerReminder();
+const news = (n: number) =>
+  notification({ id: `news-${n}`, code: 'pro_kept_date', title: `News ${n}`, visit_id: 'v2' });
+
+async function openList(
+  visits: Visit[] | Reply,
+  notices: Notification[] = [],
+  user: User = morgan,
+  url = '/visits',
+) {
+  setSession({ token: 'tok', user });
+  fakeApi({
+    'GET /visits': Array.isArray(visits) ? page(visits) : visits,
+    'GET /visits/v1': { status: 200, body: { data: openProposal() } },
+    'GET /visits/v2': { status: 200, body: { data: later } },
+    'GET /notifications': page(notices),
+  });
+  await renderRouter('./src/app', { initialUrl: url });
+}
+
+/** Every heading on the list, from the top. */
+const order = () =>
+  screen
+    .getAllByRole('heading')
+    .map((node) => [node.props.children as unknown].flat().join('').replace(/\s+/g, ' '));
+
+describe('on a phone', () => {
+  it('puts the visit that waits for an answer first, over the news and the other visits', async () => {
+    await openList([later, openProposal(), past], [news(1)]);
+
+    await screen.findByRole('heading', { name: 'News 1' });
+    expect(order()).toEqual(['Your visits', 'Needs your answer', 'News 1', 'Coming up', 'Earlier']);
+  });
+
+  it('says until when, and its button opens the visit', async () => {
+    await openList([later, openProposal()]);
+
+    const card = within(await screen.findByTestId('answer-card'));
+    expect(card.getByText(/Dana can’t make Thursday/)).toBeOnTheScreen();
+    expect(card.getByText('Answer by Tuesday, January 12, 3:00 pm.')).toBeOnTheScreen();
+    expect(card.getByText('Waiting for you')).toBeOnTheScreen();
+    await fireEvent.press(card.getByRole('button', { name: 'Choose a date' }));
+
+    expect(screen).toHavePathname('/visits/v1');
+  });
+
+  it('draws that visit once, and keeps its row as a way in', async () => {
+    await openList([later, openProposal()]);
+    await screen.findByTestId('answer-card');
+
+    const rows = screen.getAllByTestId('visit-row');
+    expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
+      'Lawn mowing, Thursday, January 14. Dana can’t make Thursday, January 14',
+      'Hedge trimming, Friday, January 8',
+    ]);
+    await fireEvent.press(rows[0]!);
+    expect(screen).toHavePathname('/visits/v1');
+  });
+
+  it('reads the API’s action, not the proposal: past its deadline, nothing asks', async () => {
+    await openList([
+      visit({ proposal: proposal(), allowed_actions: ['request_person'] }),
+      openProposal({ id: 'v2', allowed_actions: ['request_person'] }),
+    ]);
+
+    await screen.findAllByTestId('visit-row');
+    expect(screen.queryByTestId('answer-card')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Needs your answer' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Coming up' })).toBeNull();
+  });
+});
+
+describe('a notice that asks for an answer', () => {
+  it.each([
+    ['waits, since its card says it better', openProposal()],
+    ['was answered', movedByCustomer()],
+    ['had its dates withdrawn', withdrawn()],
+  ])('is not drawn when its visit %s', async (_, now) => {
+    await openList([now], [offered(), reminder, news(1)]);
+
+    await screen.findByRole('heading', { name: 'News 1' });
+    await screen.findAllByTestId('visit-row');
+    expect(screen.queryByText('Dana can’t make it')).toBeNull();
+    expect(screen.queryByText(reminder.title)).toBeNull();
+    // Nor is it counted as an earlier one.
+    expect(screen.queryByRole('button', { name: /earlier notice/ })).toBeNull();
+  });
+
+  it('is kept in view when its visit is not among the ones loaded', async () => {
+    await openList([later], [news(1), news(2), offered('v9')]);
+
+    expect(await screen.findByRole('heading', { name: 'Dana can’t make it' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '1 earlier notice' })).toBeOnTheScreen();
+  });
+
+  it('waits for the visits, so it never shows and then goes', async () => {
+    await openList('never', [offered(), news(1)]);
+
+    expect(await screen.findByRole('heading', { name: 'News 1' })).toBeOnTheScreen();
+    expect(screen.queryByText('Dana can’t make it')).toBeNull();
+  });
+
+  it('is drawn when the visits could not load', async () => {
+    await openList(problem(403, 'forbidden', 'No'), [offered()]);
+
+    expect(await screen.findByText(/We couldn’t load your visits/)).toBeOnTheScreen();
+    expect(screen.getByRole('heading', { name: 'Dana can’t make it' })).toBeOnTheScreen();
+  });
+
+  it('is drawn when its visit could not be refreshed, and the row is from before the offer', async () => {
+    await openList([visit()]);
+    await screen.findAllByTestId('visit-row');
+    fakeApi({
+      'GET /visits': problem(429, 'too_many_requests', 'Slow down'),
+      'GET /notifications': page([offered()]),
+    });
+
+    await act(async () => void queryClient.refetchQueries());
+
+    expect(await screen.findByText('We couldn’t refresh your visits.')).toBeOnTheScreen();
+    expect(await screen.findByRole('heading', { name: 'Dana can’t make it' })).toBeOnTheScreen();
+  });
+});
+
+describe('the news', () => {
+  it('shows the newest, and the earlier ones behind one button', async () => {
+    await openList([proVisit()], [news(3), news(2), news(1)], dana);
+
+    expect(await screen.findByRole('heading', { name: 'News 3' })).toBeOnTheScreen();
+    expect(screen.queryByText('News 2')).toBeNull();
+    const more = screen.getByRole('button', { name: '2 earlier notices' });
+    expect(more).toBeCollapsed();
+    const hidden = { includeHiddenElements: true };
+    expect(within(more).getByTestId('icon-chevron-down', hidden)).toBeTruthy();
+
+    await fireEvent.press(more);
+
+    expect(screen.getByRole('heading', { name: 'News 2' })).toBeOnTheScreen();
+    expect(screen.getByRole('heading', { name: 'News 1' })).toBeOnTheScreen();
+    const less = screen.getByRole('button', { name: 'Hide earlier notices' });
+    expect(less).toBeExpanded();
+    await fireEvent.press(less);
+    expect(screen.queryByText('News 2')).toBeNull();
+  });
+
+  it('has no button with only one', async () => {
+    await openList([proVisit()], [news(1)], dana);
+
+    await screen.findByRole('heading', { name: 'News 1' });
+    expect(screen.queryByRole('button', { name: /earlier/ })).toBeNull();
+  });
+});
+
+it('on a wide window the order is the same, and the visit opens beside the list with no button', async () => {
+  onWeb(1440);
+  await openList([later, openProposal(), past], [news(1)], morgan, '/visits/v2');
+
+  const side = within(screen.getByTestId('visit-side'));
+  await side.findByRole('heading', { name: 'News 1' });
+  await side.findAllByTestId('visit-row');
+  expect(side.getAllByRole('heading').map((node) => String(node.props.children))).toEqual([
+    'Your visits',
+    'Needs your answer',
+    'News 1',
+    'Coming up',
+    'Earlier',
+  ]);
+  expect(side.queryByRole('button', { name: 'Choose a date' })).toBeNull();
+});

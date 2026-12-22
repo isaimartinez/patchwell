@@ -19,6 +19,7 @@ export function Button({
   reason,
   testID,
   icon,
+  expanded,
 }: {
   label: string;
   onPress?: () => void;
@@ -28,7 +29,11 @@ export function Button({
   testID?: string;
   /** Drawn before the label. Decorative: the label says what the button does. */
   icon?: ReactNode;
+  /** For a button that shows or hides something: whether it shows now. */
+  expanded?: boolean;
 }) {
+  // It leads to another screen, or opens and closes something right here.
+  const way = expanded === undefined ? 'chevron-right' : expanded ? 'chevron-up' : 'chevron-down';
   return (
     <View style={styles.wrap}>
       <PressableScale
@@ -37,6 +42,7 @@ export function Button({
         accessibilityLabel={label}
         accessibilityHint={reason}
         accessibilityState={{ disabled }}
+        aria-expanded={expanded}
         disabled={disabled}
         onPress={onPress}
         style={(pressed) => [
@@ -57,7 +63,7 @@ export function Button({
           {label}
         </Text>
         {(variant === 'link' || variant === 'inverse') && (
-          <Icon name="chevron-right" color={disabled ? colors.textMuted : colors.primary} />
+          <Icon name={way} color={disabled ? colors.textMuted : colors.primary} />
         )}
       </PressableScale>
       {reason ? <Text style={styles.reason}>{reason}</Text> : null}
