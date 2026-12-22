@@ -88,6 +88,8 @@ final class VisitResource extends JsonResource
 
         return [
             'from' => $day($move['from']),
+            // What the visit's row says instead of "Confirmed" (#71).
+            'from_label' => 'Moved from '.DateLabels::short(CarbonImmutable::parse($move['from'])),
             'to' => $day($move['to']),
             'by' => $move['by'],
             'reason' => $reason === null ? null : ['code' => $reason->value, 'label' => $reason->label()],

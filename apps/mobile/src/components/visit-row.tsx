@@ -61,6 +61,21 @@ export function tagOf(visit: Visit): { tone: Tone; label: string } {
 }
 
 /**
+ * The tag of a visit's row (#71). A confirmed visit that moved says from where, so the list tells
+ * it apart from one nobody touched. Its own screen draws both dates, and keeps the status.
+ */
+function RowTag({ visit }: { visit: Visit }) {
+  const plain = visit.status === 'scheduled' && (!visit.notice || noticeSentence(visit) !== null);
+  const from = plain ? visit.last_move?.from_label : undefined;
+  if (!from) return <VisitTag visit={visit} />;
+  return (
+    <View style={styles.moved}>
+      <Tag tone={statusTone[visit.status]} label={headingDate(from)} />
+    </View>
+  );
+}
+
+/**
  * The visit's tag. With `fade`, it is a status that changed on screen: each new label fades in
  * ("status" in docs/design/identity.md); without it, the tag is drawn still.
  */
@@ -154,7 +169,7 @@ export function VisitRow({
         <Text style={styles.service}>{visit.service}</Text>
         <Text style={styles.who}>{headingDate(visit.scheduled_date.label)}</Text>
         <Text style={styles.who}>{otherPerson(visit, role)}</Text>
-        <VisitTag visit={visit} />
+        <RowTag visit={visit} />
       </View>
       <Icon name="chevron-right" color={colors.primary} />
     </PressableScale>
@@ -233,6 +248,8 @@ const styles = StyleSheet.create({
   day: { ...type.dateTile, color: colors.text },
   // The fade wraps the tag, and keeps it as wide as its label.
   tag: { alignSelf: 'flex-start' },
+  // One line on a narrow phone: it may run under the chevron, which is level with the lines above.
+  moved: { marginRight: -(size.icon + space.lg) },
   text: { flex: 1, gap: space.xs },
   service: { ...type.bodyStrong, color: colors.text },
   who: { ...type.small, color: colors.textMuted },
