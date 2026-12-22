@@ -13,18 +13,20 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, ApiError, isNetworkError } from '@/api/client';
-import type { AssistantReply, ChangeDraft, Visit } from '@/api/types';
+import type { AssistantReply, ChangeDraft, OfferedDays, ProposalOption, Visit } from '@/api/types';
 import { Button } from '@/components/action-button';
 import { AskPersonSheet } from '@/components/ask-person-sheet';
 import { ChatBlocks } from '@/components/blocks';
 import { ChatBubble, WorkingBubble } from '@/components/chat-bubble';
 import { Composer } from '@/components/composer';
+import { DayChoices } from '@/components/day-choices';
 import { DraftCard, DraftDone } from '@/components/draft-card';
 import { Enter } from '@/components/enter';
 import { OfflineBanner } from '@/components/offline-banner';
 import { LoadFailed, Note, type Tone } from '@/components/screen-state';
 import { Suggestions } from '@/components/suggestions';
 import { TopBar } from '@/components/top-bar';
+import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useReducedMotion } from '@/theme/reduced-motion';
 import { space, type } from '@/theme/tokens';
@@ -128,6 +130,11 @@ export default function AssistantScreen() {
   const [text, setText] = useState(ask ?? '');
   const [failure, setFailure] = useState<{ tone: Tone; text: string } | null>(null);
   const [sheet, setSheet] = useState(false);
+  // The days the newest reply offers, under its message until the next answer (#71).
+  const [choice, setChoice] = useState<{ key: string; days: OfferedDays } | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  // "Write something else": the composer is back while the days wait.
+  const [writing, setWriting] = useState(false);
   const count = useRef(0);
   const nextKey = (prefix: string) => `${prefix}-${(count.current += 1)}`;
   // The draft a tap is answering. After no answer it stays, since the card and composer are locked.
@@ -205,15 +212,17 @@ export default function AssistantScreen() {
   });
 
   const send = useMutation({
-    mutationFn: ({ body }: { body: string; key: string }) => api.sendAssistantMessage(id, body),
+    mutationFn: ({ body }: { body: string; key: string; tapped: boolean }) =>
+      api.sendAssistantMessage(id, body),
     // A message has no key, so it is never sent twice on its own: the customer sends it again.
     retry: false,
     onSuccess: (answer: AssistantReply) => {
       const next: Entry[] = [];
+      const replyKey = nextKey('reply');
       if (answer.reply.trim() !== '') {
         next.push({
           kind: 'message',
-          key: nextKey('reply'),
+          key: replyKey,
           from: 'assistant',
           body: answer.reply,
         });
@@ -229,11 +238,18 @@ export default function AssistantScreen() {
         next.push({ kind: 'handed', key: nextKey('handed') });
         setHandedHere(true);
       }
+      const days = answer.offered_days;
+      setChoice(days && days.options.length > 0 ? { key: replyKey, days } : null);
+      setPicked(null);
+      // A message already started stays in sight.
+      setWriting(text !== '');
       setCurrent(answer.draft && !outcomes[answer.draft.id] ? answer.draft.id : null);
       append(...next);
     },
-    onError: (error, { body, key }) => {
+    onError: (error, { body, key, tapped }) => {
+      setPicked(null);
       if (error instanceof ApiError && error.status === 503) {
+        setChoice(null);
         append({ kind: 'down', key: nextKey('down') });
         // The assistant may have been switched off: the visit's actions say whether it still can be
         // written to, and the screen follows them.
@@ -242,7 +258,8 @@ export default function AssistantScreen() {
       }
       // Not answered: the message goes back to the composer, ready to send again.
       setAdded((list) => list.filter((entry) => entry.key !== key));
-      setText((now) => (now === '' ? body : now));
+      // A day that was tapped is still there to tap.
+      if (!tapped) setText((now) => (now === '' ? body : now));
       setFailure(sendFailure(error));
     },
   });
@@ -257,14 +274,24 @@ export default function AssistantScreen() {
     handoff.mutation.isPending;
   const canSend = online && allowed && !send.isPending && !changeOut;
 
+  const say = (body: string, tapped = false) => {
+    const key = nextKey('mine');
+    setFailure(null);
+    append({ kind: 'message', key, from: 'customer', body });
+    send.mutate({ body, key, tapped });
+  };
   const submit = () => {
     const body = text.trim();
     if (body === '' || !canSend) return;
-    const key = nextKey('mine');
-    setFailure(null);
     setText('');
-    append({ kind: 'message', key, from: 'customer', body });
-    send.mutate({ body, key });
+    say(body);
+  };
+  /** A day tapped in the chat goes out as the customer's message. The draft card still confirms it. */
+  const pickDay = (day: ProposalOption) => {
+    if (!canSend) return;
+    hapticPicked();
+    setPicked(day.id);
+    say(day.label, true);
   };
 
   const back = () => router.dismissTo({ pathname: '/visits/[id]', params: { id } });
@@ -354,6 +381,19 @@ export default function AssistantScreen() {
   const contentOf = (entry: Entry, now: Visit, fresh: boolean): ReactNode => {
     switch (entry.kind) {
       case 'message':
+        if (allowed && entry.key === choice?.key) {
+          return (
+            <View style={styles.column}>
+              <ChatBubble from={entry.from}>{choice.days.reply}</ChatBubble>
+              <DayChoices
+                days={choice.days.options}
+                picked={picked}
+                disabled={!canSend}
+                onPick={pickDay}
+              />
+            </View>
+          );
+        }
         return <ChatBubble from={entry.from}>{entry.body}</ChatBubble>;
       case 'handed':
         return <Note tone="ok">{handedSentence}</Note>;
@@ -514,14 +554,24 @@ export default function AssistantScreen() {
           </ScrollView>
           {chat.data && visit.data && allowed ? (
             <View style={styles.footer}>
-              <Composer
-                value={text}
-                placeholder={written ? 'Write a message' : 'For example: the weekend is better'}
-                editable={online}
-                canSend={canSend}
-                onChange={setText}
-                onSend={submit}
-              />
+              {choice && !writing ? (
+                <Button
+                  label="Write something else"
+                  variant="quiet"
+                  disabled={!online || send.isPending}
+                  onPress={() => setWriting(true)}
+                />
+              ) : (
+                <Composer
+                  focused={choice !== null && writing}
+                  value={text}
+                  placeholder={written ? 'Write a message' : 'For example: the weekend is better'}
+                  editable={online}
+                  canSend={canSend}
+                  onChange={setText}
+                  onSend={submit}
+                />
+              )}
             </View>
           ) : null}
         </KeyboardAvoidingView>

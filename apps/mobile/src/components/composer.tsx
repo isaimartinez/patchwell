@@ -16,6 +16,7 @@ export function Composer({
   placeholder,
   editable,
   canSend,
+  focused = false,
   onChange,
   onSend,
 }: {
@@ -25,6 +26,8 @@ export function Composer({
   editable: boolean;
   /** Off offline, while a message is answered, and while a tap on the draft is out. */
   canSend: boolean;
+  /** Takes the focus as it appears: the customer just asked to write. */
+  focused?: boolean;
   onChange: (text: string) => void;
   onSend: () => void;
 }) {
@@ -35,6 +38,7 @@ export function Composer({
       <TextInput
         accessibilityLabel="Message to the assistant"
         aria-label="Message to the assistant"
+        autoFocus={focused}
         value={value}
         onChangeText={onChange}
         onSubmitEditing={onSend}

@@ -228,6 +228,7 @@ export const size = {
   touch: 48,
   control: 56,
   dateChip: 132,
+  chatDay: 96,
   dateTile: 72,
   /** A day in the strip on a wide web window (#71). */
   dayCell: 112,

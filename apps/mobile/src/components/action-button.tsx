@@ -5,11 +5,12 @@ import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-card';
 import { border, colors, elevation, radius, size, space, type } from '@/theme/tokens';
 
-type Variant = 'main' | 'secondary' | 'link' | 'inverse';
+type Variant = 'main' | 'secondary' | 'link' | 'inverse' | 'quiet';
 
 /**
  * A button that says what it does. A blocked one stays in place, greyed out, with the API's reason
- * under it. `inverse` is the main one on a panel in `primary` (#71).
+ * under it. `inverse` is the main one on a panel in `primary`, and `quiet` is only its label, under
+ * something that matters more (#71).
  */
 export function Button({
   label,
@@ -49,7 +50,8 @@ export function Button({
           styles.base,
           styles[variant],
           pressed && pressedStyles[variant],
-          disabled && (variant === 'link' ? styles.linkDisabled : styles.disabled),
+          disabled &&
+            (variant === 'link' || variant === 'quiet' ? styles.linkDisabled : styles.disabled),
         ]}
       >
         {icon}
@@ -93,6 +95,7 @@ const styles = StyleSheet.create({
   },
   link: { justifyContent: 'space-between', paddingHorizontal: 0, borderRadius: 0 },
   inverse: { backgroundColor: colors.onPrimary, paddingHorizontal: space.xl },
+  quiet: {},
   disabled: { backgroundColor: colors.disabled, borderColor: colors.disabled, boxShadow: 'none' },
   linkDisabled: {},
   label: { ...type.button, color: colors.primary, textAlign: 'center' },
@@ -106,4 +109,5 @@ const pressedStyles = StyleSheet.create({
   secondary: { backgroundColor: colors.primarySoft },
   link: { backgroundColor: colors.primarySoft },
   inverse: { backgroundColor: colors.primarySoft },
+  quiet: { backgroundColor: colors.primarySoft },
 });
