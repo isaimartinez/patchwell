@@ -71,8 +71,6 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   Between two devices a change showed only after a refresh. The pull request that adds this line asks again every 10 seconds for what is in view (`docs/evidence/71/polling.md`).
 
-  On 2026-12-22 `composer audit` started to fail in CI on every branch: a medium advisory on `league/commonmark`, fixed in 2.11.1. The app's own code does not use it. The update is pending.
-
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. No GIF of `/both` in the README. The owner has not read the replies of the last eval run.
 
 ## Pending
