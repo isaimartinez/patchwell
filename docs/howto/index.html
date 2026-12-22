@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>How I built Patchwell with AI</title>
 <!-- Served at /howto by the live demo (docs/deploy.md), so its images use absolute paths. -->
-<meta name="description" content="A case study and how-to on building Patchwell, a demo lawn care marketplace, with AI coding agents in five days. It shows the research, the decisions in order, five versions of the same screen, the full tech stack, the evals of the in-app assistant, what the agents got wrong, and a set of rules to copy. Indigo and pale grey, with app screenshots.">
+<meta name="description" content="A case study and how-to on building Patchwell, a demo lawn care marketplace, with AI coding agents in five days. It shows the research, the decisions in order, five versions of the same screen, the full tech stack, where each kind of file goes, the evals of the in-app assistant, what the agents got wrong, and a set of rules to copy. Indigo and pale grey, with app screenshots.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -113,6 +113,9 @@ td:first-child{font-weight:600}
 .st dt{font-weight:600}
 .st dt code{font:500 14px var(--mono);color:var(--mute);margin-left:6px;white-space:nowrap}
 .st dd{margin:2px 0 0;font-size:15.5px;line-height:1.45;color:var(--mute)}
+/* code system */
+#files code{font:500 14.5px var(--mono);overflow-wrap:anywhere}
+.st.tap dt code{display:block;margin:2px 0 0;white-space:normal;overflow-wrap:anywhere}
 /* assistant */
 .asst{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:48px;align-items:start}
 .asst>div{display:grid;gap:24px}
@@ -122,6 +125,7 @@ ul.t{margin:0;padding-left:1.1em;display:grid;gap:8px;max-width:68ch}
 .err{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .err article{background:var(--card);border-radius:22px;padding:22px;display:grid;gap:10px;align-content:start}
 .err p{font-size:16px;color:var(--mute)}
+.white .err article{background:var(--bg)}
 .err .rule{color:var(--ok);background:var(--okbg);border-radius:12px;padding:10px 14px;font-weight:500}
 /* rules */
 .copy{position:relative}
@@ -139,7 +143,8 @@ footer p{max-width:1180px;margin:auto;font-size:15px}
 @media(max-width:760px){header .top{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.asst{grid-template-columns:minmax(0,1fr)}.asst figure{max-width:270px}
 .ids{grid-template-columns:minmax(0,1fr)}.join{width:0;height:36px;border-top:0;border-left:3px dashed var(--brand);justify-self:center}.st dl{grid-template-columns:minmax(0,1fr)}
 .bar{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.bar i{grid-row:2;grid-column:1/-1;height:16px}}
-@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding-block:16px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.num{font-size:14px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding-block:16px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.num{font-size:14px}
+#files td[data-in]::before{content:attr(data-in);display:inline-block;width:3em;font-weight:600;font-size:15px;color:var(--mute)}}
 @media(max-width:480px){.loop{grid-template-columns:minmax(0,1fr)}}
 figure{margin:0}
 </style>
@@ -158,7 +163,7 @@ figure{margin:0}
 </div></header>
 
 <nav class="scroll" aria-label="Sections"><div>
-<a href="#work">How I work</a><a href="#research">Research</a><a href="#decisions">Decisions</a><a href="#design">Design</a><a href="#stack">Stack</a><a href="#assistant">Assistant</a><a href="#mistakes">Mistakes</a><a href="#cost">Cost</a><a href="#rules">Rules to copy</a>
+<a href="#work">How I work</a><a href="#research">Research</a><a href="#decisions">Decisions</a><a href="#design">Design</a><a href="#stack">Stack</a><a href="#map">Code system</a><a href="#assistant">Assistant</a><a href="#mistakes">Mistakes</a><a href="#cost">Cost</a><a href="#rules">Rules to copy</a>
 </div></nav>
 
 <main>
@@ -232,7 +237,26 @@ figure{margin:0}
   <div class="st" id="st"></div>
 </div></section>
 
-<section class="band white" id="assistant"><div class="in">
+<section class="band white" id="map"><div class="in">
+  <div class="head"><h2>A design system, and a code system next to it</h2>
+  <p class="lead">One file says how the app looks. Another says where each kind of file goes, in the app and in the API. This is the short version. The full one is <a href="https://github.com/isaimartinez/patchwell/blob/main/docs/code-system.md">docs/code-system.md</a>.</p></div>
+  <div class="head"><h3>Where does it go?</h3>
+  <table class="stack"><thead><tr><th>Thing</th><th>In the app</th><th>In the API</th></tr></thead><tbody id="files"></tbody></table></div>
+  <div class="head"><h3>One tap, from the screen to the database and back</h3>
+  <p>The customer picks one of the dates the pro offered.</p></div>
+  <div class="st tap" id="tap"></div>
+  <div class="two">
+    <div><h3>What a tool checks</h3><ul class="t">
+      <li><b>No “any” type</b> in the app’s TypeScript.</li>
+      <li><b>No brand name, color or font</b> in the code. They live in each brand’s folder.</li>
+      <li><b>No environment variable read</b> in the API’s main folder. Only its settings files read them.</li></ul></div>
+    <div><h3>What is only words, for now</h3><ul class="t">
+      <li><b>Which way files may import each other.</b> A screen may use a component, and never the other way around. The app follows this today, but no tool would stop a change that breaks it.</li>
+      <li><b>17 notes on where the code and the map differ,</b> or where the map is not clear. Each has a suggestion. None of the code has been changed for them yet.</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="assistant"><div class="in">
   <div class="head"><h2>The assistant prepares the change. The customer makes it.</h2></div>
   <div class="asst"><div>
     <p>A customer writes “I can’t on Thursday”. The assistant reads the visit, looks for days the pro has open, and shows a card with the exact change. No visit moves until the customer taps confirm.</p>
@@ -250,19 +274,19 @@ figure{margin:0}
   <figure><img src="/howto/img/chat.webp" alt="The assistant’s chat on a phone. After the customer taps Not this, the assistant says nothing is waiting and the visit stays on its date." loading="lazy" width="750" height="1500"></figure></div>
 </div></section>
 
-<section class="band" id="mistakes"><div class="in">
+<section class="band white" id="mistakes"><div class="in">
   <div class="head"><h2>What the agents got wrong, and the rule each mistake left</h2>
   <p class="lead">The project keeps a public log of agent mistakes. These six changed how I work the most.</p></div>
   <div class="err" id="err"></div>
 </div></section>
 
-<section class="band white" id="cost"><div class="in">
+<section class="band" id="cost"><div class="in">
   <div class="head"><h2>What it took</h2></div>
   <div class="figs" id="figs"></div>
   <p class="small">Pull requests and tests: December 21, 20:30. Another 21 tests for two people acting at once run on PostgreSQL. Sessions, tokens and hours: December 21, 14:10, when work was still going on. Of the tokens, 1.56 billion were read again from cache and 7.55 million were written by the models. At list prices all of them would cost about $722. That is an estimate, not what I paid. Agents often ran in parallel, so their 38.7 hours fit into 16.3 hours of clock time.</p>
 </div></section>
 
-<section class="band" id="rules"><div class="in">
+<section class="band white" id="rules"><div class="in">
   <div class="head"><h2>Rules to copy into your own project</h2>
   <p class="lead">Start with these in the file your agent reads first. Then add one line each time something goes wrong.</p></div>
   <pre id="code"># Only a human does these
@@ -375,6 +399,23 @@ put('st',[
 ['Quality',[['Pest','5.4','API tests, run on SQLite and on PostgreSQL.'],['Jest and Testing Library','30.5','App tests.'],['Larastan and Pint','','PHP types and format. They catch what I could miss in a new language.'],['ESLint and Prettier','','The same for the app.'],['GitHub Actions','','Four workflows: API, Mobile, Repo and Deploy.'],['One gate script','','Runs the checks locally before anything is pushed.']]],
 ['Agents',[['Claude Code','','Where all the sessions ran.'],['Claude Opus 5.5','','Gave all but 50 of the first 8,492 responses. The last audit used Opus 5.6.'],['Eight skills','','One per step of the workflow, and one that runs them in order.'],['Six subagents','','A planner, two builders and three reviewers.'],['A guard hook','','Reads each shell command and blocks merges and pushes to main.'],['Chrome and the iOS Simulator','','Where agents check the screens and take the screenshots.']]]],
 ([g,a])=>`<section><h3>${g}</h3><dl>${a.map(([n,v,t])=>`<div><dt>${n}${v?`<code>${v}</code>`:''}</dt><dd>${t}</dd></div>`).join('')}</dl></section>`);
+
+put('files',[
+['A screen','<code>src/app</code>. The path of the file is its address',''],
+['A part of a screen','<code>src/components</code>',''],
+['A request','<code>src/api/client.ts</code>, the only way to the API','<code>routes/api.php</code> and a controller'],
+['Data','The query cache for what the API sent. The screen keeps only what the person is doing','<code>app/Models</code> and the database'],
+['A business rule','None. The app asks what is allowed','<code>app/Actions</code>, or <code>app/Visits</code> when several share it'],
+['Who may do it','None','<code>app/Policies</code>'],
+['A setting','<code>src/theme</code>','<code>config/patchwell.php</code>'],
+['A brand’s name, colors and fonts','Its folder in <code>brands</code>','']],
+([n,a,b])=>`<tr><td>${n}</td><td data-in="App">${a}</td>${b?`<td data-in="API">${b}</td>`:'<td></td>'}</tr>`);
+
+put('tap',[
+['The tap',[['The screen','visits/[id]/index.tsx','Draws the dates, because the API said the customer may accept one.'],['The change','use-change.ts','Makes one key for this tap, so a repeated request cannot move the visit twice.'],['The request','api/client.ts','Sends it with the person’s token.'],['No answer?','api/retry.ts','Tries twice more, with the same key.']]],
+['In the API',[['The checks at the door','ProposalPolicy.php','A stranger gets “not found”. The pro cannot accept their own dates.'],['The body','AcceptProposalRequest.php','The date must be one of the dates offered.'],['The rule','AcceptProposal.php','Closes the proposal, moves the visit, frees the other days, records the event and tells the pro. All of it, or nothing.'],['The answer','VisitResource.php','The moved visit, with what it allows now.']]],
+['And back',[['The moved visit','visit-head.tsx','Shows “Done.” and the stitch, only after the API has answered.'],['The pro’s phone','use-polling.ts','Asks again within 10 seconds and shows the notice.'],['Someone was faster?','ProposalClosed.php','Nothing moves. The answer carries the visit as it is now, and the screen says why.']]]],
+([g,a])=>`<section><h3>${g}</h3><dl>${a.map(([n,f,t])=>`<div><dt>${n}<code>${f}</code></dt><dd>${t}</dd></div>`).join('')}</dl></section>`);
 
 put('ev',[
 ['Dec 20, first run: missed','60/60','55/60','not checked'],

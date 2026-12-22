@@ -6,6 +6,7 @@ A demo lawn care marketplace: a Laravel API and an Expo app, built with agents. 
 | --- | --- |
 | `docs/system-design.md` | The rules, states, API contract and flows. The source of truth for behavior |
 | `docs/design/identity.md` | Colors, type, motion and voice |
+| `docs/code-system.md` | Where each kind of file goes, and which way imports go. Read it before adding a file |
 | `docs/laravel-notes.md` | Laravel explained for a Node developer |
 | `docs/agent-log.md` | What the agents got wrong |
 | `apps/api`, `apps/mobile` | The two apps. Each README has its commands |
