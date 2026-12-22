@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, ApiError } from '@/api/client';
 import type { MoveOption } from '@/api/types';
 import { Button } from '@/components/action-button';
 import { DayBlocks } from '@/components/blocks';
+import { BottomBar, noAnchor } from '@/components/bottom-bar';
 import { Enter } from '@/components/enter';
 import { OfflineBanner } from '@/components/offline-banner';
 import { DayStrip } from '@/components/day-strip';
@@ -15,7 +16,6 @@ import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { hapticPicked } from '@/haptics';
 import { queryClient, useOnline, waitsForSignal } from '@/query';
-import { useReducedMotion } from '@/theme/reduced-motion';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { paneColumn } from '@/theme/use-wide';
@@ -57,8 +57,6 @@ export default function MoveScreen() {
   const sending = useRef<MoveOption | null>(null);
   // The same day, for drawing: after no answer it is the one to send again.
   const [sent, setSent] = useState<MoveOption | null>(null);
-  const reduced = useReducedMotion();
-  const scroll = useRef<ScrollViewInstance>(null);
 
   const navigation = useNavigation();
   const visit = useQuery({ queryKey: ['visit', id], queryFn: () => api.getVisit(id) });
@@ -132,11 +130,11 @@ export default function MoveScreen() {
     else if (move.mutation.isError) failure = stillStands(now);
   }
 
-  // The sentence sits above the button: at the bottom of a long list it would push the button out
-  // of view, so the screen brings both in. With reduced motion it jumps instead of scrolling.
-  useEffect(() => {
-    if (failure) scroll.current?.scrollToEnd({ animated: !reduced });
-  }, [failure, reduced]);
+  // Each of these stays true after a new pick, so the sentence stays until the next send, and the
+  // button does not jump under the next tap (#60).
+  const [lastFailure, setLastFailure] = useState<string | null>(null);
+  if (failure !== null && failure !== lastFailure) setLastFailure(failure);
+  const said = busy ? null : (failure ?? lastFailure);
 
   const onPick = (optionId: string) => {
     if (optionId === picked || locked) return;
@@ -156,6 +154,7 @@ export default function MoveScreen() {
   const text = { color: colors.text };
   const pro = now?.pro?.first_name ?? '';
   let body;
+  let bar = null;
   if (now && notMovable !== null) {
     const blocked = now.blocked_actions.find((action) => action.action === 'change_date');
     body = (
@@ -191,23 +190,22 @@ export default function MoveScreen() {
           disabled={busy || !online || locked}
           onPick={onPick}
         />
-        {/* Why the last tap did not move the visit sits where the customer tapped. */}
-        <View testID="move-footer" style={styles.column}>
-          {failure ? <Note tone="bad">{failure}</Note> : null}
-          <Button
-            label={
-              busy
-                ? 'Moving…'
-                : pickedOption
-                  ? `Move to ${pickedOption.label}`
-                  : 'Pick a date first'
-            }
-            variant="main"
-            disabled={!pickedOption || busy || !online}
-            onPress={onMove}
-          />
-        </View>
       </Enter>
+    );
+    // Under the scroll, so the button is in view however many days there are, and why the last tap
+    // did not move the visit sits with it (#71).
+    bar = (
+      <BottomBar testID="move-bar">
+        {said ? <Note tone="bad">{said}</Note> : null}
+        <Button
+          label={
+            busy ? 'Moving…' : pickedOption ? `Move to ${pickedOption.label}` : 'Pick a date first'
+          }
+          variant="main"
+          disabled={!pickedOption || busy || !online}
+          onPress={onMove}
+        />
+      </BottomBar>
     );
   } else if (waitsForSignal(options, online) || waitsForSignal(visit, online)) {
     body = <Note tone="off">You’re offline. The open days show up when you have signal.</Note>;
@@ -246,13 +244,18 @@ export default function MoveScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView ref={scroll} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        testID="move-scroll"
+        style={Platform.OS === 'web' ? noAnchor : undefined}
+        contentContainerStyle={styles.scroll}
+      >
         <TopBar back={{ label: 'Visit', onPress: back }} />
         <Text style={[styles.title, text]} role="heading">
           Pick a new date
         </Text>
         {body}
       </ScrollView>
+      {bar}
     </SafeAreaView>
   );
 }

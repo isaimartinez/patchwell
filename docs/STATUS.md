@@ -75,7 +75,9 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   In the chat, the days the assistant offers are chips to tap, behind `PATCHWELL_ASSISTANT_DAYS` (`docs/evidence/71/chat-days.md`). Checked on the live demo on `91787c5`.
 
-  On the pro’s "I can’t make …" screen, "What happened?" was under every day. It now comes first, and the screen is called "Change the date" (`docs/evidence/71/reasons-first.md`). Not checked on the live demo yet.
+  On the pro’s "I can’t make …" screen, "What happened?" was under every day. It now comes first, and the screen is called "Change the date" (`docs/evidence/71/reasons-first.md`). Checked live in both brands on `7f5cc58`.
+
+  An audit against "What comes first" found screens that hid what to do. The customer's picker keeps its button in view, the chat with an open offer shows the pro's days, and the list's tray is about the visit that waits for an answer (`docs/evidence/71/first-view.md`). Not checked on the live demo yet.
 
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The "Person read" column of the last eval run is empty.
 

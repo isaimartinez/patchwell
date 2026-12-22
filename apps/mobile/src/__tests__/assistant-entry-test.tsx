@@ -9,6 +9,7 @@ import {
   dana,
   fakeApi,
   morgan,
+  openProposal,
   proVisit,
   type Reply,
   visit,
@@ -154,4 +155,18 @@ it('marks the assistant with the brand’s letter, in the brand’s colors', asy
   } else {
     expect(stitch).toBeNull();
   }
+});
+
+it('is about the visit that waits for an answer, before one that can move (#71)', async () => {
+  const waiting = openProposal({
+    id: 'v3',
+    allowed_actions: ['accept_proposal', 'decline_proposal', 'message_assistant'],
+  });
+  await openList(morgan, [next, waiting, later]);
+
+  expect(tray().getByText('About Thursday, January 14')).toBeOnTheScreen();
+  // Only the pro's days can be picked now, and the chat shows them.
+  expect(tray().queryByRole('button', { name: 'Another day' })).toBeNull();
+  expect(tray().queryByRole('button', { name: 'The weekend' })).toBeNull();
+  expect(tray().getByRole('button', { name: 'Write to the assistant' })).toBeOnTheScreen();
 });

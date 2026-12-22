@@ -133,8 +133,8 @@ export default function AssistantScreen() {
   // The days the newest reply offers, under its message until the next answer (#71).
   const [choice, setChoice] = useState<{ key: string; days: OfferedDays } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  // "Write something else": the composer is back while the days wait.
-  const [writing, setWriting] = useState(false);
+  // "Write something else", or words already started: the composer is there while the days wait.
+  const [writing, setWriting] = useState((ask ?? '') !== '');
   const count = useRef(0);
   const nextKey = (prefix: string) => `${prefix}-${(count.current += 1)}`;
   // The draft a tap is answering. After no answer it stays, since the card and composer are locked.
@@ -148,6 +148,8 @@ export default function AssistantScreen() {
   const settle = (draft: ChangeDraft, outcome: Outcome) => {
     setOutcomes((all) => ({ ...all, [draft.id]: outcome }));
     setCurrent(null);
+    // An older message that failed said "Nothing has changed", which may stop being true here (#71).
+    setFailure(null);
   };
 
   const confirm = useChange(
@@ -311,6 +313,19 @@ export default function AssistantScreen() {
       ]
     : [];
   const written = [...loaded, ...added].some((entry) => entry.kind === 'message');
+  // While the pro's offer is open, its days are the only ones the API takes, so the chat shows them
+  // to tap until the assistant says something newer (#71).
+  const proposal = visit.data?.allowed_actions.includes('accept_proposal')
+    ? visit.data.proposal
+    : null;
+  const newer = added.some(
+    (entry) =>
+      entry.kind === 'draft' ||
+      entry.kind === 'down' ||
+      (entry.kind === 'message' && entry.from === 'assistant'),
+  );
+  const offer = allowed && currentId === null && !newer ? proposal : null;
+  const daysWait = choice !== null || offer !== null;
   const seenDrafts = new Set(
     [...loaded, ...added].flatMap((entry) => (entry.kind === 'draft' ? [entry.draft.id] : [])),
   );
@@ -465,7 +480,7 @@ export default function AssistantScreen() {
           {`About your visit on ${now.scheduled_date.label}. It can prepare a change. You confirm it.`}
         </Text>
         <OfflineBanner updatedAt={chat.dataUpdatedAt} />
-        {allowed && !written ? (
+        {allowed && !written && !offer ? (
           <View style={styles.column}>
             <ChatBubble from="assistant">{greeting}</ChatBubble>
             {/* A tap writes the words in; the customer still sends them (#64). */}
@@ -473,6 +488,18 @@ export default function AssistantScreen() {
           </View>
         ) : null}
         {shown(loaded, false)}
+        {offer ? (
+          <View style={styles.column}>
+            <ChatBubble from="assistant">
+              {`${offer.title}. ${
+                offer.options.length > 1
+                  ? 'Which of these days works for you?'
+                  : 'Does this day work for you?'
+              }`}
+            </ChatBubble>
+            <DayChoices days={offer.options} picked={picked} disabled={!canSend} onPick={pickDay} />
+          </View>
+        ) : null}
         {shown(added, true)}
         {/* It fades out as the reply arrives. */}
         {send.isPending ? (
@@ -554,7 +581,7 @@ export default function AssistantScreen() {
           </ScrollView>
           {chat.data && visit.data && allowed ? (
             <View style={styles.footer}>
-              {choice && !writing ? (
+              {daysWait && !writing ? (
                 <Button
                   label="Write something else"
                   variant="quiet"
@@ -563,12 +590,17 @@ export default function AssistantScreen() {
                 />
               ) : (
                 <Composer
-                  focused={choice !== null && writing}
+                  focused={daysWait && writing && text === ''}
                   value={text}
-                  placeholder={written ? 'Write a message' : 'For example: the weekend is better'}
+                  placeholder={
+                    written || offer ? 'Write a message' : 'For example: the weekend is better'
+                  }
                   editable={online}
                   canSend={canSend}
-                  onChange={setText}
+                  onChange={(next) => {
+                    setText(next);
+                    setWriting(true);
+                  }}
                   onSend={submit}
                 />
               )}
