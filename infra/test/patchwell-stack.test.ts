@@ -128,6 +128,25 @@ test('each brand gets its own address, and /api/* there goes uncached to the API
   });
 });
 
+test('/howto is its own page, a screen gets the app, and a file is left alone (#71)', () => {
+  const [rewrite] = Object.values(template.findResources('AWS::CloudFront::Function'));
+  // The code as CloudFront will run it, called with a request.
+  const handler = new Function(`${rewrite?.Properties.FunctionCode}; return handler;`)();
+  const served = (uri: string) => handler({ request: { uri } }).uri;
+  const expected = {
+    '/howto': '/howto/index.html',
+    '/howto/': '/howto/index.html',
+    '/howto/img/v1.webp': '/howto/img/v1.webp',
+    '/': '/index.html',
+    '/both': '/index.html',
+    '/visits/howto': '/index.html',
+    '/favicon.ico': '/favicon.ico',
+  };
+  for (const [uri, file] of Object.entries(expected)) {
+    if (served(uri) !== file) throw new Error(`${uri} is served ${served(uri)}, not ${file}`);
+  }
+});
+
 test('the model key is wired only once its parameter is named', () => {
   const names = (t: Template) =>
     Object.values(t.findResources('AWS::ECS::TaskDefinition'))[0]?.Properties.ContainerDefinitions[0].Secrets.map(

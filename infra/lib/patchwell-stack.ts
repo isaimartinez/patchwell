@@ -219,11 +219,12 @@ export class PatchwellStack extends cdk.Stack {
       protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
       readTimeout: cdk.Duration.seconds(30),
     });
-    // Single-page app: a path with no file extension is a screen, so it gets index.html.
+    // Single-page app: a path with no file extension is a screen, so it gets index.html. The one
+    // exception is /howto, a page of its own (docs/howto, #71).
     const spaRewrite = new cloudfront.Function(this, 'SpaRewrite', {
       runtime: cloudfront.FunctionRuntime.JS_2_0,
       code: cloudfront.FunctionCode.fromInline(
-        "function handler(event) { var r = event.request; if (r.uri.indexOf('.') === -1) { r.uri = '/index.html'; } return r; }",
+        "function handler(event) { var r = event.request; if (r.uri === '/howto' || r.uri === '/howto/') { r.uri = '/howto/index.html'; } else if (r.uri.indexOf('.') === -1) { r.uri = '/index.html'; } return r; }",
       ),
     });
 
