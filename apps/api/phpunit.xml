@@ -47,6 +47,8 @@
         <!-- A local .env must not change the tests: the assistant starts switched off, with no key. -->
         <env name="PATCHWELL_RESCHEDULE_HANDSHAKE" value="true"/>
         <env name="PATCHWELL_SCHEDULING_ASSISTANT" value="false"/>
+        <!-- Off here, though it ships on (#71): tests that need it turn it on. -->
+        <env name="PATCHWELL_ASSISTANT_DAYS" value="false"/>
         <env name="PATCHWELL_ASSISTANT_MODEL" value="claude-haiku-5-5"/>
         <env name="ANTHROPIC_API_KEY" value=""/>
     </php>

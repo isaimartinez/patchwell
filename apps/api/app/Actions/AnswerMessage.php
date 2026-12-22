@@ -7,6 +7,7 @@ namespace App\Actions;
 use App\Assistant\AssistantAnswer;
 use App\Assistant\AssistantRun;
 use App\Assistant\FixedReplies;
+use App\Assistant\OfferedDays;
 use App\Assistant\SchedulingAssistant;
 use App\Enums\MessageRole;
 use App\Enums\VisitAction;
@@ -60,7 +61,25 @@ final class AnswerMessage
         }
         $this->save($visit, MessageRole::Assistant, $text);
 
-        return new AssistantAnswer($text, $this->conversation->draft($visit), $this->conversation->handedOff($visit), $response?->usage);
+        $draft = $this->conversation->draft($visit);
+
+        return new AssistantAnswer(
+            $text,
+            $draft,
+            $this->conversation->handedOff($visit),
+            $response?->usage,
+            // With a draft waiting, or a person just asked for, the next step is not to pick a day.
+            $draft !== null || $run->handedOff() ? null : $this->days($text, $run),
+        );
+    }
+
+    /** The days the reply offers, never the one the visit has or the one just turned down (#71). */
+    private function days(string $text, AssistantRun $run): ?OfferedDays
+    {
+        $visit = Visit::query()->findOrFail($run->visit->id); // read again: a tool may have changed it
+        $turnedDown = $this->conversation->turnedDown($visit)?->proDay->date->toDateString();
+
+        return OfferedDays::in($text, $run, array_values(array_filter([$visit->scheduled_date->toDateString(), $turnedDown])));
     }
 
     /** @param  list<Message>  $history */

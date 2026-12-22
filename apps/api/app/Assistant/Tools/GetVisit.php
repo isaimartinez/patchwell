@@ -6,7 +6,6 @@ namespace App\Assistant\Tools;
 
 use App\Actions\ShowConversation;
 use App\Assistant\AssistantRun;
-use App\Enums\DraftStatus;
 use App\Enums\VisitAction;
 use App\Models\ChangeDraft;
 use App\Models\ProposalOption;
@@ -57,7 +56,7 @@ final class GetVisit implements AssistantTool
         $today = $now->setTimezone($visit->property->timezone);
         $proposal = $this->actions->openProposal($visit, $now);
         $waiting = $this->conversation->draft($visit); // the one the card shows
-        $turnedDown = $waiting === null ? $this->turnedDown($visit) : null;
+        $turnedDown = $waiting === null ? $this->conversation->turnedDown($visit) : null;
 
         return [
             'today' => ['date' => $today->toDateString(), 'label' => DateLabels::day($today)],
@@ -93,17 +92,6 @@ final class GetVisit implements AssistantTool
         }
 
         return null;
-    }
-
-    /**
-     * The last draft, when the customer turned it down and the visit has not changed since. An
-     * older one says nothing: a draft is also closed as discarded when a newer one replaces it.
-     */
-    private function turnedDown(Visit $visit): ?ChangeDraft
-    {
-        $last = ChangeDraft::query()->with('proDay')->where('visit_id', $visit->id)->orderByDesc('created_at')->orderByDesc('id')->first();
-
-        return $last?->status === DraftStatus::Discarded && $last->visit_version === $visit->version ? $last : null;
     }
 
     /** @return array{date: string, label: string} */
