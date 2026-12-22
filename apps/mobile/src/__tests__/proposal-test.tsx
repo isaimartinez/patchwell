@@ -381,69 +381,26 @@ describe('checking the proposal', () => {
 
   const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
-  it('asks for the visit again every 15 seconds while the proposal can be answered', async () => {
-    expect(poll.proposal).toBe(15_000);
-    const { calls } = await open();
-    expect(gets(calls)).toHaveLength(1);
-
-    await wait(poll.proposal - 100);
-    expect(gets(calls)).toHaveLength(1);
-    await wait(100);
-    expect(gets(calls)).toHaveLength(2);
-    await wait(poll.proposal);
-    expect(gets(calls)).toHaveLength(3);
-  });
-
-  it('does not ask when nothing is open', async () => {
-    const { calls } = await open(visit());
-
-    await wait(poll.proposal * 3);
-
-    expect(gets(calls)).toHaveLength(1);
-  });
-
-  it('does not ask for a proposal past its deadline', async () => {
-    const { calls } = await open(visit({ proposal: proposal() }));
-
-    await wait(poll.proposal * 3);
-
-    expect(gets(calls)).toHaveLength(1);
-  });
-
+  // When it asks, with or without a proposal, is in polling-test.tsx (#71).
   it('pauses while the move is saving', async () => {
     const { calls } = await open(openProposal(), 'never');
     await pick('Saturday, January 16');
     await fireEvent.press(move());
 
-    await wait(poll.proposal * 3);
+    await wait(poll.every * 3);
 
     expect(gets(calls)).toHaveLength(1);
   });
 
-  it('stops after the move was saved', async () => {
+  it('goes on after the move was saved, since the pro can change it again', async () => {
     const { calls } = await open();
     await pick('Saturday, January 16');
     await fireEvent.press(move());
     await screen.findByText(done);
     const before = gets(calls).length;
 
-    await wait(poll.proposal * 3);
+    await wait(poll.every);
 
-    expect(gets(calls)).toHaveLength(before);
-  });
-
-  it('stops after a 409 whose visit cannot be answered any more', async () => {
-    const { calls } = await open(
-      openProposal(),
-      conflict('proposal_closed', closed, visit({ proposal: proposal() })),
-    );
-    await pick('Saturday, January 16');
-    await fireEvent.press(move());
-    await screen.findByText(closed);
-    const before = gets(calls).length;
-
-    await wait(poll.proposal * 3);
-
-    expect(gets(calls)).toHaveLength(before);
+    expect(gets(calls)).toHaveLength(before + 1);
   });
 });

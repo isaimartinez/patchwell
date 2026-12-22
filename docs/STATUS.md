@@ -67,7 +67,9 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   That check met the live API down for over a minute. The likely cause stops the whole API about once an hour, and #83 fixes it (`docs/evidence/71/hourly-outage.md`). It held: the live API was asked every 5 s until 02:00 UTC, 82 minutes after its deploy, with no failed answer.
 
-  On the phone's list, a visit that needs an answer was under its old notices. The pull request that adds this line puts it first, with its button (`docs/evidence/71/answer-first.md`).
+  On the phone's list, a visit that needs an answer was under its old notices. #84 puts it first, with its button (`docs/evidence/71/answer-first.md`).
+
+  Between two devices a change showed only after a refresh. The pull request that adds this line asks again every 10 seconds for what is in view (`docs/evidence/71/polling.md`).
 
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. No GIF of `/both` in the README. The owner has not read the replies of the last eval run.
 

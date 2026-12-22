@@ -206,11 +206,13 @@ it('keeps the rows when the next page fails, and tries again', async () => {
   expect(await screen.findByText('Thursday, January 21')).toBeOnTheScreen();
 });
 
-it('keeps the rows when a refresh fails', async () => {
+it('keeps the rows when a refresh fails, and says so once they are a minute old', async () => {
   const failed = problem(500, 'server_error', 'Server error');
   fakeApi({ 'GET /visits': [page([visit()]), failed, failed, failed, page([visit()])] });
   await openList(morgan);
   await screen.findByText('Thursday, January 14');
+  const updatedAt = Date.now() - poll.quiet;
+  await act(async () => queryClient.setQueryData(['visits'], (now) => now, { updatedAt }));
 
   await act(async () => void queryClient.refetchQueries({ queryKey: ['visits'] }));
 
@@ -498,7 +500,7 @@ describe('row 8 for the customer, on the way back from the visit', () => {
     });
     await openFromList();
 
-    await act(async () => jest.advanceTimersByTime(poll.proposal));
+    await act(async () => jest.advanceTimersByTime(poll.every));
     expect(await screen.findByText(/Time to answer ran out, so/)).toBeOnTheScreen();
 
     await expectListAfterRanOut();

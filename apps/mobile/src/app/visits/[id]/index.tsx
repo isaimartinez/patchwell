@@ -13,7 +13,7 @@ import { DeclineSheet } from '@/components/decline-sheet';
 import { Enter } from '@/components/enter';
 import { AssistantMark } from '@/components/monogram';
 import { OfflineBanner } from '@/components/offline-banner';
-import { MovedByProHead, ProVisit, waitingOffer } from '@/components/pro-visit';
+import { MovedByProHead, ProVisit } from '@/components/pro-visit';
 import { DayStrip } from '@/components/day-strip';
 import { LoadFailed, Note } from '@/components/screen-state';
 import { LinksGroup } from '@/components/glass';
@@ -22,9 +22,8 @@ import { type Fact, VisitFacts } from '@/components/visit-facts';
 import { VisitHead } from '@/components/visit-head';
 import { noticeSentence, tagOf, windowHolds } from '@/components/visit-row';
 import { hapticPicked } from '@/haptics';
-import { queryClient, useOnline, waitsForSignal } from '@/query';
+import { couldNotRefresh, queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
-import { poll } from '@/theme/requests';
 import { colors, space, type } from '@/theme/tokens';
 import { paneColumn, useWide } from '@/theme/use-wide';
 import { takeJustMoved } from '@/visits/just-moved';
@@ -79,15 +78,6 @@ export default function VisitScreen() {
   const visit = useQuery({
     queryKey: ['visit', id],
     queryFn: () => api.getVisit(id),
-    // An open proposal can close on the other side, so it is checked again while it is open: while
-    // the customer can answer it, and while the pro's dates wait. A visit that answered 404 is gone,
-    // and is not asked for again.
-    refetchInterval: (query) => {
-      if (lostOnWithdraw || notFound(query.state.error)) return false;
-      const open =
-        role === 'pro' ? waitingOffer(query.state.data) : answerable(query.state.data, role);
-      return !answering && open ? poll.proposal : false;
-    },
   });
   // A 404 wins over the visit kept from before it: what is left is no longer this reader's.
   const gone = lostOnWithdraw || notFound(visit.error);
@@ -112,7 +102,13 @@ export default function VisitScreen() {
   }
 
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [changedTitle, setChangedTitle] = useState<string | null>(null);
+  // The sheet asks about a proposal: with none left to answer it is closed, not only out of sight, or
+  // the pro's next dates would open it again.
+  if (sheet === 'decline' && proposal === null) setSheet(null);
+  // Why the last tap changed nothing, and the offer that was open by then: new dates start clean.
+  const [closed, setClosed] = useState<{ title: string; offer: string | null } | null>(null);
+  const changedTitle =
+    closed && (proposal === null || proposal.id === closed.offer) ? closed.title : null;
   const [picked, setPicked] = useState<string | null>(null);
   const [justMoved, setJustMoved] = useState(false);
   // Back from the picker with the visit it moved: the stitch plays as the visit comes into view.
@@ -125,7 +121,8 @@ export default function VisitScreen() {
 
   /** A 409 sends the visit as it is now: draw it, and say why nothing changed. */
   const showClosed = (title: string) => {
-    setChangedTitle(title);
+    const now = queryClient.getQueryData<Visit>(['visit', id]);
+    setClosed({ title, offer: answerable(now, role)?.id ?? null });
     setSheet(null);
     setPicked(null);
   };
@@ -164,6 +161,20 @@ export default function VisitScreen() {
       onClosed: showClosed,
     },
   );
+  // The pro offered again, so the offer before it is closed: what was sent about it is over, and an
+  // answer that was never heard back must not lock the new dates.
+  const { forget: forgetAccept } = accept;
+  const { forget: forgetDecline } = decline;
+  const offer = proposal?.id ?? null;
+  const lastOffer = useRef<string | null>(null);
+  useEffect(() => {
+    if (offer === null) return;
+    if (lastOffer.current !== null && lastOffer.current !== offer) {
+      forgetAccept();
+      forgetDecline();
+    }
+    lastOffer.current = offer;
+  }, [offer, forgetAccept, forgetDecline]);
   // An answer that got no answer back stays the intent: the date and the other answer are locked
   // until the API answers it, so a retry can never become a different request.
   const locked = accept.unanswered || decline.unanswered;
@@ -177,7 +188,7 @@ export default function VisitScreen() {
       personRequested={handoff.mutation.isSuccess}
       onAskPerson={() => {
         handoff.mutation.reset();
-        setChangedTitle(null);
+        setClosed(null);
         setSheet('person');
       }}
     />
@@ -229,12 +240,12 @@ export default function VisitScreen() {
             }}
             onAccept={() => {
               if (!pickedOption) return;
-              setChangedTitle(null);
+              setClosed(null);
               accept.send({ proposalId: proposal.id, optionId: pickedOption.id });
             }}
             onDecline={() => {
               if (!decline.unanswered) decline.mutation.reset();
-              setChangedTitle(null);
+              setClosed(null);
               setSheet('decline');
             }}
           />
@@ -290,6 +301,12 @@ export default function VisitScreen() {
             </FloatingBar>
           )}
           <OfflineBanner updatedAt={visit.dataUpdatedAt} />
+          {!gone && couldNotRefresh(visit) ? (
+            <LoadFailed
+              message="We couldn’t refresh this visit."
+              onRetry={() => void visit.refetch()}
+            />
+          ) : null}
           {body}
         </ScrollView>
       </SafeAreaView>

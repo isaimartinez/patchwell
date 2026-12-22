@@ -719,7 +719,7 @@ Throughput is not the problem: one PostgreSQL server is enough. Correctness unde
 | Queued | Notifications, pro matching, forwarding events |
 | Not queued | The move itself, its analytics event, and the assistant's reply |
 | Server cache | None for visits or days, since stale days cause failed taps. The model's instructions and tools use prompt caching |
-| App cache | 30 seconds, refreshed after every change. An open proposal is checked every 15 seconds |
+| App cache | 30 seconds, refreshed after every change. What is in view (the open visit, the list and its notices) is asked for again every 10 seconds: 18 reads a minute on a wide window with one page of visits (#71) |
 | Rate limits, per user | 60 reads and 20 changes per minute. Assistant: 10 messages per minute and 60 per day. Login: 5 per minute |
 
 | Failure | What happens |
@@ -782,7 +782,7 @@ To measure the effect, compare markets, not individual users: pros in one market
 | A counter per day | Count visits each time | On PostgreSQL two transactions can count at once and both take the last place. Preventing that needs a row lock, which SQLite cannot test |
 | Draft in our database | Tool approval built into `laravel/ai` | It ties confirmation to the stored conversation. A draft is a row with a normal endpoint, usable from any channel |
 | Assistant answers in the same request | Queue and stream | Simpler for a demo. In production it would hold a server process for seconds, so it would be streamed |
-| The app asks every 15 seconds | WebSockets | Another service to run for a screen that stays open for seconds |
+| The app asks every 10 seconds | WebSockets | Another service to run for a screen that stays open for seconds |
 
 **Costs we accept.** Releasing a pro can break a good relationship over one missed notification. The reminder reduces that, and the expiry rate tells us how often it happens. A deadline at 10:00 on the visit day leaves little time for a replacement.
 

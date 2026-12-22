@@ -14,7 +14,7 @@ import { OfflineBanner } from '@/components/offline-banner';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
 import { AnswerCard, VisitRow } from '@/components/visit-row';
-import { queryClient, useOnline, waitsForSignal } from '@/query';
+import { couldNotRefresh, queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
 import { colors, space, type } from '@/theme/tokens';
 
@@ -93,7 +93,7 @@ export function VisitList({
   const { rows } = visits;
   const toAnswer = rows.filter(needsAnswer);
   // With rows loaded, a failed refresh or next page keeps them and says so, over or under them.
-  const refreshFailed = visits.isRefetchError && rows.length > 0;
+  const refreshFailed = rows.length > 0 && couldNotRefresh(visits);
   // After a failed refresh, a row can be from before an offer: only one that asks speaks for itself.
   const upToDate = refreshFailed ? toAnswer : rows;
   const others = rows.filter((row) => !needsAnswer(row));

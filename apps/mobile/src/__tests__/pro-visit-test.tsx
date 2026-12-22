@@ -424,35 +424,7 @@ describe('checking the dates sent', () => {
 
   const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
-  it('asks for the pro’s visit again every 15 seconds while the dates wait for an answer', async () => {
-    const { calls } = await openVisit(dana, datesSent());
-    await screen.findByRole('heading', { name: sentTitle });
-    expect(visitReads(calls)).toHaveLength(1);
-
-    await wait(poll.proposal - 100);
-    expect(visitReads(calls)).toHaveLength(1);
-    await wait(100);
-    expect(visitReads(calls)).toHaveLength(2);
-  });
-
-  it('does not ask once the dates are closed', async () => {
-    const { calls } = await openVisit(dana, keptDate('pro'));
-    await screen.findByText(keptForPro);
-
-    await wait(poll.proposal * 3);
-
-    expect(visitReads(calls)).toHaveLength(1);
-  });
-
-  it('does not ask for a late offer the API reads closed', async () => {
-    const { calls } = await openVisit(dana, lateOffer());
-    await screen.findByText('You offered other days for Thursday, January 14');
-
-    await wait(poll.proposal * 3);
-
-    expect(visitReads(calls)).toHaveLength(1);
-  });
-
+  // When it asks, with or without an offer waiting, is in polling-test.tsx (#71).
   /** The visit as each check answers it in turn, and the withdraw's answers. */
   async function openChecked(reads: Reply[], withdraw: Reply | Reply[] = 'never') {
     const api = fakeApi({ 'GET /visits/v1': reads, 'POST /proposals/p1/withdraw': withdraw });
@@ -466,12 +438,12 @@ describe('checking the dates sent', () => {
     // Morgan asked for another pro, so the visit left Dana's list.
     const { calls } = await openChecked([ok(datesSent()), problem(404, 'not_found', 'Not found.')]);
 
-    await wait(poll.proposal);
+    await wait(poll.every);
 
     expect(await screen.findByText('This visit isn’t available.')).toBeOnTheScreen();
     expect(screen.queryByRole('heading', { name: sentTitle })).toBeNull();
     expect(screen.queryByRole('button', { name: withdrawLabel })).toBeNull();
-    await wait(poll.proposal * 3);
+    await wait(poll.every * 3);
     expect(visitReads(calls)).toHaveLength(2);
   });
 
@@ -482,7 +454,7 @@ describe('checking the dates sent', () => {
     // Its own retries run first, on Jest's timers.
     expect(await screen.findByText(noAnswer)).toBeOnTheScreen();
 
-    await wait(poll.proposal);
+    await wait(poll.every);
 
     expect(await screen.findByText(keptForPro)).toBeOnTheScreen();
     expect(screen.queryByText(noAnswer)).toBeNull();
@@ -497,7 +469,7 @@ describe('checking the dates sent', () => {
     await fireEvent.press(screen.getByRole('button', { name: withdrawLabel }));
     expect(await screen.findByText(/^We couldn’t save that\./)).toBeOnTheScreen();
 
-    await wait(poll.proposal);
+    await wait(poll.every);
 
     expect(
       await screen.findByRole('heading', { name: 'Morgan picked Saturday, January 16' }),

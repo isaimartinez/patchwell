@@ -1,8 +1,12 @@
 /** How the app retries a request: at most twice, half a second apart. */
 export const retry = { times: 2, delay: 500 } as const;
 
-/** Milliseconds. While a proposal waits for an answer, the visit is checked again this often. */
-export const poll = { proposal: 15_000 } as const;
+/**
+ * Milliseconds. What is in view is asked for again `every` so often, so a change made on another
+ * device shows on its own (#71). The API allows 60 reads a minute per person, on all their devices:
+ * a wide window takes 18. A failed check says nothing until the rows are older than `quiet`.
+ */
+export const poll = { every: 10_000, quiet: 60_000 } as const;
 
 /** Characters in one message to the assistant: the API's limit (design, section 7). */
 export const assistant = { messageLength: 500 } as const;

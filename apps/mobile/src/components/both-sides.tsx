@@ -44,7 +44,7 @@ export function BothSides({ pro, customer }: { pro: string; customer: string }) 
         </Text>
         <Text style={[styles.small, muted]}>
           Both apps are real, with sample data. In one browser, a change shows on the other side
-          right away. Between two devices, it shows the next time the app checks.
+          right away. Between two devices, it takes about 10 seconds.
         </Text>
       </View>
       <Phone name={customer} role="Customer" />
