@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Numbers for the README, section 6, computed from git, the timelines and the test runs.
+"""Numbers for docs/numbers.md, computed from git, the timelines and the test runs.
 
     scripts/numbers.py                 everything, on origin/main
     scripts/numbers.py --ref HEAD      on another ref
