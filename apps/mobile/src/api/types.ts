@@ -111,6 +111,8 @@ export type Proposal = {
 /** The visit's last move, with who made it and why. */
 export type LastMove = {
   from: DateLabel;
+  /** "Moved from Sun 27", for the visit's row (#71). An API from before it sends none. */
+  from_label?: string;
   to: DateLabel;
   by: 'customer' | 'pro';
   reason: Reason | null;

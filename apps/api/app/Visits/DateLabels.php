@@ -15,6 +15,12 @@ final class DateLabels
         return $date->format('l, F j');
     }
 
+    /** "Thu 24", as a visit's row writes the day it left. */
+    public static function short(CarbonImmutable $date): string
+    {
+        return $date->format('D j');
+    }
+
     /**
      * The pieces of a day for the date chips: "Sat", "26", "December".
      *

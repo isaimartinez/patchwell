@@ -51,6 +51,7 @@ it('moves the visit to the picked day, makes that day the window and answers wit
         ->assertJsonPath('data.window', ['start' => '2026-12-26', 'end' => '2026-12-26', 'label' => 'Dec 26'])
         ->assertJsonPath('data.last_move', [
             'from' => ['date' => '2026-12-24', 'label' => 'Thursday, December 24'],
+            'from_label' => 'Moved from Thu 24',
             'to' => ['date' => '2026-12-26', 'label' => 'Saturday, December 26'],
             'by' => 'customer',
             'reason' => null,

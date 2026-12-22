@@ -99,6 +99,75 @@ it('draws the status in the words the API sent', async () => {
   expect(screen.queryByText('Looking for a pro')).toBeNull();
 });
 
+describe('a visit that moved (#71)', () => {
+  const label = { from_label: 'Moved from Thu 14' };
+  const moved = (role: 'customer' | 'pro' = 'customer', overrides: Partial<Visit> = {}) => {
+    const row = movedByPro(role, overrides);
+    return row.last_move ? { ...row, last_move: { ...row.last_move, ...label } } : row;
+  };
+
+  it.each([
+    ['the customer', morgan, 'customer'],
+    ['the pro', dana, 'pro'],
+  ] as const)('says where it moved from to %s, not "Confirmed"', async (_, user, role) => {
+    fakeApi({ 'GET /visits': page([moved(role)]) });
+    await openList(user);
+
+    const row = within(await screen.findByTestId('visit-row'));
+    expect(row.getByText('Moved from Thu\u00A014')).toBeOnTheScreen();
+    expect(row.getByTestId('icon-check', { includeHiddenElements: true })).toBeTruthy();
+    expect(row.queryByText('Confirmed')).toBeNull();
+  });
+
+  it('says it too when a sentence about the date is for its own screen', async () => {
+    const notice = { code: 'pro_kept_date', label: 'Dana can make it after all.' } as const;
+    fakeApi({ 'GET /visits': page([moved('customer', { notice })]) });
+    await openList(morgan);
+
+    expect(await screen.findByText('Moved from Thu\u00A014')).toBeOnTheScreen();
+  });
+
+  it.each([
+    [
+      'looks for a pro',
+      { status: 'needs_pro', status_label: 'Looking for a pro' },
+      'Looking for a pro',
+    ],
+    [
+      'waits for an answer',
+      { notice: { code: 'answer_needed', label: 'Waiting for you' } },
+      'Waiting for you',
+    ],
+    [
+      'is over',
+      { status: 'completed', notice: { code: 'completed', label: 'Completed' } },
+      'Completed',
+    ],
+  ] as const)('keeps its state when it %s', async (_, overrides, words) => {
+    fakeApi({ 'GET /visits': page([moved('customer', overrides)]) });
+    await openList(morgan);
+
+    expect(await screen.findByText(words)).toBeOnTheScreen();
+    expect(screen.queryByText(/^Moved from/)).toBeNull();
+  });
+
+  it('says "Confirmed" while the API sends no words for the move', async () => {
+    fakeApi({ 'GET /visits': page([movedByPro()]) });
+    await openList(morgan);
+
+    expect(await screen.findByText('Confirmed')).toBeOnTheScreen();
+  });
+
+  it('still says "Confirmed" on its own screen, where the old date is drawn', async () => {
+    fakeApi({ 'GET /visits/v1': { status: 200, body: { data: moved() } } });
+    setSession({ token: 'tok', user: morgan });
+    await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+
+    expect(await screen.findByText('Confirmed')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Moved from/)).toBeNull();
+  });
+});
+
 it('marks a visit with an open proposal in the words the API sent', async () => {
   fakeApi({ 'GET /visits': page([openProposal()]) });
   await openList(morgan);

@@ -81,7 +81,7 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   From the same audit: news that its own visit contradicts is not drawn, dates locked by a request with no answer say the way out, and a button that is off for lack of signal says so (`docs/evidence/71/off-reasons.md`). Checked live in both brands on `0736c8e`; the chat with no signal only locally.
 
-  From the owner's own test of the live demo on 2026-12-22: a day the pro said they cannot make is no longer one the customer can go back to with that pro, the assistant says why, and "moved" and "picked" notices go once the visit moves on (`docs/evidence/71/refused-days.md`). Not checked live yet.
+  From the owner's own test of the live demo on 2026-12-22: a day the pro said they cannot make is no longer one the customer can go back to with that pro, the assistant says why, and "moved" and "picked" notices go once the visit moves on (`docs/evidence/71/refused-days.md`). Not checked live yet. A moved visit says "Moved from Mon 28" in the list instead of "Confirmed", and the seed has a visit that looks for another pro (`docs/evidence/71/list-says-what-happened.md`): the live data has it only after a reset. Not checked live yet either.
 
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The "Person read" column of the last eval run is empty.
 

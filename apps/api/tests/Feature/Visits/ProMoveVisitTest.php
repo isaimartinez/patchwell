@@ -55,6 +55,7 @@ it('moves the visit inside the window at once, keeping the window, and answers w
         ->assertJsonPath('data.customer.first_name', 'Morgan')
         ->assertJsonPath('data.last_move', [
             'from' => ['date' => '2026-12-24', 'label' => 'Thursday, December 24'],
+            'from_label' => 'Moved from Thu 24',
             'to' => ['date' => '2026-12-25', 'label' => 'Friday, December 25'],
             'by' => 'pro',
             'reason' => ['code' => 'weather', 'label' => 'Bad weather'],
