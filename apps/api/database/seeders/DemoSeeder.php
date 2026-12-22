@@ -25,11 +25,12 @@ use Laravel\Pennant\Feature;
  * The demo, once per brand (#14). Patchwell: Morgan (customer), Dana and Kai (pros), and Riley (a
  * second customer). Quillmoor, the fictional second brand: Rowan (customer), Avery and Jules (pros),
  * and Sasha (a second customer). Each first customer has visits with their brand's first pro in rows
- * 1, 2, 5, 11, 12 and 13 of docs/system-design.md, section 4. Dates are
- * counted from today in the property's zone, so the rows hold whatever day the demo runs. The
- * second pro has no upcoming visits. The second customer's three visits fill the first pro's day
- * in nine days, and their past visits are the history the reschedule handshake's metric reads
- * (#18). A visit only ever pairs people of one brand.
+ * 1, 2, 5, 11, 12 and 13 of docs/system-design.md, section 4, and one in row 7 that this pro left,
+ * so it looks for another until someone runs `patchwell:assign-pro` (#71). Dates are counted from
+ * today in the property's zone, so the rows hold whatever day the demo runs. The second pro has no
+ * upcoming visits. The second customer's three visits fill the first pro's day in nine days, and
+ * their past visits are the history the reschedule handshake's metric reads (#18). A visit only
+ * ever pairs people of one brand.
  * Morgan has the scheduling assistant, which still needs its switch, PATCHWELL_SCHEDULING_ASSISTANT,
  * turned on.
  */
@@ -84,6 +85,7 @@ class DemoSeeder extends Seeder
         $visit(-6, status: VisitStatus::Cancelled);           // Row 13
         $answer = $visit(5);                                  // Row 5, once the pro offers dates below
         $usedUp = $visit(10, windowDays: 3);                  // Row 11, once the pro's two proposals are written below
+        $unmanned = $visit(4, status: VisitStatus::NeedsPro); // Row 7, once the offer the customer declined is written below
 
         // The pro's day in nine days is full with the second customer's visits, so the list of days
         // to move to visibly skips it, and its counter matches real visits (#18's daily check).
@@ -118,6 +120,7 @@ class DemoSeeder extends Seeder
         );
 
         $this->usedBothProposals($usedUp, $pro);
+        $this->lookingForPro($unmanned, $pro);
         $this->history($secondHome, $second, $pro, $spare, $today);
     }
 
@@ -239,30 +242,50 @@ class DemoSeeder extends Seeder
     private function usedBothProposals(Visit $visit, User $pro): void
     {
         $now = CarbonImmutable::now();
-        $offered = fn (int $day) => ProDay::query()->where('pro_id', $pro->id)
-            ->where('date', $visit->scheduled_date->addDays($day)->toDateString())->sole();
-
-        foreach ([
-            [$now->subDays(2), 2, RescheduleReason::Weather, [$offered(3), $offered(4)]],
-            [$now->subDay(), 1, RescheduleReason::RunningBehind, [$offered(4)]],
-        ] as [$at, $openHours, $reason, $days]) {
-            $proposal = (new RescheduleProposal)->forceFill([
-                'visit_id' => $visit->id,
-                'pro_id' => $pro->id,
-                'missed_date' => $visit->scheduled_date->toDateString(),
-                'reason' => $reason,
-                'status' => ProposalStatus::Withdrawn,
-                'expires_at' => Deadline::for($at, $visit->scheduled_date, $days[0]->date, self::ZONE),
-                'closed_at' => $at->addHours($openHours),
-                'created_at' => $at,
-            ]);
-            $proposal->save();
-            foreach ($days as $day) {
-                ProposalOption::query()->create(['proposal_id' => $proposal->id, 'pro_day_id' => $day->id]);
-            }
-        }
+        $this->closedProposal($visit, $pro, $now->subDays(2), 2, RescheduleReason::Weather, [3, 4], ProposalStatus::Withdrawn);
+        $this->closedProposal($visit, $pro, $now->subDay(), 1, RescheduleReason::RunningBehind, [4], ProposalStatus::Withdrawn);
 
         Visit::query()->whereKey($visit->id)->update(['version' => 5, 'pro_tried_at' => $now->subDays(2)]);
+    }
+
+    /**
+     * Row 7 (#71): yesterday the pro offered two dates and an hour later the customer asked for
+     * another pro, so the visit keeps its date with nobody on it. Written with the models, as row 11
+     * is and for the same reason: ProposeDates and DeclineProposal would also tell both sides about
+     * it today. Like row 11 it writes no events, so the metric's numbers stay the history's. The
+     * counters above count scheduled visits only, so this one holds no day.
+     */
+    private function lookingForPro(Visit $visit, User $pro): void
+    {
+        $at = CarbonImmutable::now()->subDay();
+        $this->closedProposal($visit, $pro, $at, 1, RescheduleReason::RunningBehind, [2, 3], ProposalStatus::Declined);
+
+        Visit::query()->whereKey($visit->id)->update(['version' => 3, 'pro_tried_at' => $at, 'pro_id' => null]);
+    }
+
+    /**
+     * A past offer of the pro's days, counted from the visit's date, that no longer holds them.
+     *
+     * @param  non-empty-list<int>  $offered
+     */
+    private function closedProposal(Visit $visit, User $pro, CarbonImmutable $at, int $openHours, RescheduleReason $reason, array $offered, ProposalStatus $status): void
+    {
+        $dates = array_map(fn (int $day) => $visit->scheduled_date->addDays($day), $offered);
+        $proposal = (new RescheduleProposal)->forceFill([
+            'visit_id' => $visit->id,
+            'pro_id' => $pro->id,
+            'missed_date' => $visit->scheduled_date->toDateString(),
+            'reason' => $reason,
+            'status' => $status,
+            'expires_at' => Deadline::for($at, $visit->scheduled_date, $dates[0], self::ZONE),
+            'closed_at' => $at->addHours($openHours),
+            'created_at' => $at,
+        ]);
+        $proposal->save();
+        foreach ($dates as $date) {
+            $day = ProDay::query()->where('pro_id', $pro->id)->where('date', $date->toDateString())->sole();
+            ProposalOption::query()->create(['proposal_id' => $proposal->id, 'pro_day_id' => $day->id]);
+        }
     }
 
     private function person(string $name, string $brand, Role $role): User
