@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { retryChange, retryDelay, retryRead } from '@/api/retry';
+import { poll } from '@/theme/requests';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -49,6 +50,18 @@ export function waitsForSignal(
   online: boolean,
 ) {
   return !online && query.isPending && query.fetchStatus === 'paused';
+}
+
+/**
+ * What is on screen could not be refreshed for a minute. The app asks again on its own (#71), so one
+ * failed check is not worth a word while the rest is fresh.
+ */
+export function couldNotRefresh(query: {
+  isRefetchError: boolean;
+  errorUpdatedAt: number;
+  dataUpdatedAt: number;
+}) {
+  return query.isRefetchError && query.errorUpdatedAt - query.dataUpdatedAt >= poll.quiet;
 }
 
 /** "2:40 pm": when the data on screen was loaded. It is a clock time, not a visit date. */

@@ -49,7 +49,7 @@ describe('both sides at once (#71)', () => {
       `/?as=${customer.name.toLowerCase()}`,
     );
     // What it can and cannot do is said on the page.
-    expect(screen.getByText(/Between two devices, it shows the next time/)).toBeOnTheScreen();
+    expect(screen.getByText(/Between two devices, it takes about 10 seconds/)).toBeOnTheScreen();
   });
 
   it('is reached from the picker on a wide web window', async () => {

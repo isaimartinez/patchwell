@@ -433,15 +433,15 @@ describe('row 8 arriving from a check', () => {
   const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
   it.each([false, true])(
-    'replaces the open dates with row 8, with no haptic, and stops checking (reduced motion: %s)',
+    'replaces the open dates with row 8, with no haptic (reduced motion: %s)',
     async (reduced) => {
       mockReducedMotion = reduced;
-      const { calls } = fakeApi({ 'GET /visits/v1': [ok(openProposal()), ok(timeRanOut())] });
+      fakeApi({ 'GET /visits/v1': [ok(openProposal()), ok(timeRanOut())] });
       setSession({ token: 'tok', user: morgan });
       await renderRouter('./src/app', { initialUrl: '/visits/v1' });
       expect(await screen.findByText('Waiting for you')).toBeOnTheScreen();
 
-      await wait(poll.proposal);
+      await wait(poll.every);
 
       expect(await screen.findByText(ranOut)).toBeOnTheScreen();
       expect(screen.getByText(nothingToDo)).toBeOnTheScreen();
@@ -449,8 +449,6 @@ describe('row 8 arriving from a check', () => {
       expect(screen.queryByRole('radio')).toBeNull();
       // A check is not a tap: nothing was picked or confirmed.
       noHaptic();
-      await wait(poll.proposal * 3);
-      expect(calls.filter((call) => call.path === '/visits/v1')).toHaveLength(2);
     },
   );
 
@@ -469,7 +467,7 @@ describe('row 8 arriving from a check', () => {
       expect(within(tag()).getByText('Waiting for you')).toBeOnTheScreen();
       expect(tag()).toHaveStyle({ opacity: 1, transform: [] });
 
-      await wait(poll.proposal);
+      await wait(poll.every);
       await screen.findByText(ranOut);
 
       expect(within(tag()).getByText('Looking for a pro')).toBeOnTheScreen();

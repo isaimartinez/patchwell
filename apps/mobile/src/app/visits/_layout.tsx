@@ -7,6 +7,7 @@ import { useSession } from '@/session';
 import { radius, size, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { useWide } from '@/theme/use-wide';
+import { usePolling } from '@/visits/use-polling';
 
 /** The visit in the address: `/visits/v1`, and every screen opened from it. */
 const openVisit = (path: string) => /^\/visits\/([^/]+)/.exec(path)?.[1] ?? null;
@@ -22,9 +23,10 @@ export default function VisitsLayout() {
   const wide = useWide();
   const { colors } = useTheme();
   const path = usePathname();
+  const open = openVisit(path);
+  usePolling(open, wide || open === null);
   if (!session) return <Redirect href="/" />;
 
-  const open = openVisit(path);
   const show = (id: string) => {
     const at = (visit: string) => ({ pathname: '/visits/[id]', params: { id: visit } }) as const;
     // Its new date or its chat closes, and what the person had picked on the visit stays.

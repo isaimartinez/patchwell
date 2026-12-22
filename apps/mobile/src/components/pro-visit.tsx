@@ -23,7 +23,7 @@ const reschedule: readonly VisitActionName[] = ['move_inside_window', 'propose_d
  * the pro take the dates back, or with its notice that the customer is answering. A pending offer
  * past its deadline has neither, and reads closed.
  */
-export function waitingOffer(visit: Visit | undefined): Proposal | null {
+function waitingOffer(visit: Visit | undefined): Proposal | null {
   if (!visit?.proposal) return null;
   const waiting =
     visit.allowed_actions.includes('withdraw_proposal') || visit.notice?.code === 'answer_needed';

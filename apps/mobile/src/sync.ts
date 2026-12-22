@@ -5,7 +5,7 @@ import { queryClient } from '@/query';
 
 // Two apps open in the same browser, such as the two sides of /both (#71), tell each other when a
 // change was saved. It carries no data: whoever hears it asks the API again, with its own session.
-// It is not push. Between two devices, a change shows the next time the app asks.
+// It is not push. Between two devices, a change shows the next time the app asks: `usePolling`.
 
 /** What a change to a visit can leave old: its row, its notices and the days each person can pick. */
 const lists = [['visits'], ['notifications'], ['move-options'], ['reschedule-options']] as const;

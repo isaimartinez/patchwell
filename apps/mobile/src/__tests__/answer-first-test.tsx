@@ -20,6 +20,7 @@ import {
   withdrawn,
 } from '@/testing/fake-api';
 import { backToPhone, onWeb } from '@/testing/window';
+import { poll } from '@/theme/requests';
 
 // What needs an answer comes before what is only news, on the visit list (#71).
 
@@ -164,6 +165,8 @@ describe('a notice that asks for an answer', () => {
       'GET /visits': problem(429, 'too_many_requests', 'Slow down'),
       'GET /notifications': page([offered()]),
     });
+    const updatedAt = Date.now() - poll.quiet;
+    await act(async () => queryClient.setQueryData(['visits'], (now) => now, { updatedAt }));
 
     await act(async () => void queryClient.refetchQueries());
 

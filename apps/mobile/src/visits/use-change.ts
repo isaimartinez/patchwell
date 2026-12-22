@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { ApiError, newIdempotencyKey } from '@/api/client';
 import type { Visit } from '@/api/types';
@@ -75,8 +75,16 @@ export function useChange<Change, Result>(
       }
     },
   });
+  const { reset } = mutation;
+  const forget = useCallback(() => {
+    intent.current = null;
+    setUnanswered(false);
+    reset();
+  }, [reset]);
   return {
     mutation,
+    /** Drops the last try and its intent. Only for when what it would change is closed for good. */
+    forget,
     /** True while the last try got no answer: the intent is still open. */
     unanswered,
     /** Sends this change, or, after no answer, the intent still open with its key. */

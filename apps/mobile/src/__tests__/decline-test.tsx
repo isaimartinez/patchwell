@@ -270,22 +270,22 @@ describe('checking the proposal', () => {
   const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
   const gets = (calls: Call[]) => calls.filter((call) => call.method === 'GET');
 
-  it('stops after the decline was saved', async () => {
+  it('goes on after the decline was saved, so the new pro shows when there is one', async () => {
     const { calls } = await openSheet();
     await declineInSheet();
     await screen.findByText('Looking for a pro');
     const before = gets(calls).length;
 
-    await wait(poll.proposal * 3);
+    await wait(poll.every);
 
-    expect(gets(calls)).toHaveLength(before);
+    expect(gets(calls)).toHaveLength(before + 1);
   });
 
   it('closes the sheet when a check finds the proposal closed', async () => {
     const { calls } = await openSheetOn([ok(openProposal()), ok(withdrawn())]);
     expect(sheet().getByText(declineLabel)).toBeOnTheScreen();
 
-    await wait(poll.proposal);
+    await wait(poll.every);
 
     expect(gets(calls)).toHaveLength(2);
     await sheetGone();
