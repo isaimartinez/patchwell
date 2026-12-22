@@ -63,7 +63,9 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   The Deploy workflow passed on `79beb39`. A rehearsal on the live demo that evening went through an offer and its answer, a pro's move and the assistant. It found that one side of `/both` took the other side back, fixed in #81 (`docs/evidence/71/both-history.md`) and seen fixed on the live demo in both brands after its deploy, on `3689bf7`.
 
-  The entry on a wide web window was still one phone-wide column. The pull request that adds this line gives it a panel that says what the demo is, with the people beside it, from a design the owner approved on 2026-12-21 (`docs/evidence/71/entry.md`).
+  The entry on a wide web window was still one phone-wide column. #82 gives it a panel that says what the demo is, with the people beside it, from a design the owner approved on 2026-12-21 (`docs/evidence/71/entry.md`), seen live in both brands on `842f3f2`.
+
+  That check met the live API down for over a minute. The likely cause stops the whole API about once an hour, and the pull request that adds this line fixes it (`docs/evidence/71/hourly-outage.md`). Whether it held on the live demo is unverified until an hour after its deploy.
 
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. No GIF of `/both` in the README. The owner has not read the replies of the last eval run.
 

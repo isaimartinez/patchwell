@@ -83,6 +83,15 @@ test('one ARM task runs the API, its scheduler and its queue worker, with debug 
   });
 });
 
+test('the queue worker, which exits every hour, restarts alone and does not stop the API (#71)', () => {
+  const task = Object.values(template.findResources('AWS::ECS::TaskDefinition'))[0];
+  const queue = task?.Properties.ContainerDefinitions.find((c: { Name: string }) => c.Name === 'queue');
+  if (queue?.RestartPolicy?.Enabled !== true) throw new Error('its exit stops the whole task');
+  // Any exit code restarts it: the hourly one is 0.
+  if (queue.RestartPolicy.IgnoredExitCodes?.length) throw new Error('an exit code is ignored');
+  if (queue.RestartPolicy.RestartAttemptPeriod !== 60) throw new Error('an exit in the first minutes stops the task');
+});
+
 test('secrets reach the task from Secrets Manager, not as plain environment values', () => {
   const task = Object.values(template.findResources('AWS::ECS::TaskDefinition'))[0];
   const web = task?.Properties.ContainerDefinitions[0];
