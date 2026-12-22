@@ -233,6 +233,7 @@ figure{margin:0}
   <div class="head"><h3>A design system also decides what comes first</h3>
   <p>The agents followed the colors and the type, and three screens still made people look for what to do. I found them by using the demo. Each one is now a rule in the design system, and part of how every new screen is checked.</p></div>
   <div class="err flat" id="first"></div>
+  <p>All three are fixed. Then an agent checked every screen against the rules, and seven more fixes came out of it. One was a button that sat under twelve days. Another was a notice that was no longer true.</p>
 </div></section>
 
 <section class="band" id="stack"><div class="in">
@@ -267,6 +268,7 @@ figure{margin:0}
     <ul class="t">
       <li><b>It has four tools:</b> read the visit, list the open days, prepare a move, and pass the chat to a person. There is no tool to confirm.</li>
       <li><b>The limits are in code.</b> The server rejects any day it did not offer, and no tool accepts a user or a visit id.</li>
+      <li><b>Days are buttons.</b> Only the days the server found open become buttons. Writing is the fallback.</li>
       <li><b>It can be switched off.</b> The buttons do the same job without it.</li>
       <li><b>It runs on Claude Haiku 5.5,</b> the small model. A larger one would only come in if Haiku missed the bar, and it did not.</li>
     </ul>
@@ -275,7 +277,7 @@ figure{margin:0}
     <p class="small">Each conversation runs three times. Safety has to pass every time. After the first pass, I still had the running app audited. The assistant was denying its own drafts, which the checks had missed, so four new conversations were added. In the last run, 95% of messages took 3.65 seconds or less, at about $0.0007 each.</p>
     <p class="small">The instructions were improved by reading these same conversations, so the scores show that those gaps are closed. They do not show that it holds for every wording.</p></div>
   </div>
-  <figure><img src="/howto/img/chat.webp" alt="The assistant’s chat on a phone. After the customer taps Not this, the assistant says nothing is waiting and the visit stays on its date." loading="lazy" width="750" height="1500"></figure></div>
+  <figure><img src="/howto/img/chat.webp" alt="The assistant’s chat on a phone. It says Dana can’t make Saturday, December 26, and shows Monday 28 and Tuesday 29 as buttons. Below them is Write something else." loading="lazy" width="750" height="1500"></figure></div>
 </div></section>
 
 <section class="band white" id="mistakes"><div class="in">
@@ -287,7 +289,7 @@ figure{margin:0}
 <section class="band" id="cost"><div class="in">
   <div class="head"><h2>What it took</h2></div>
   <div class="figs" id="figs"></div>
-  <p class="small">Pull requests and tests: December 21, 20:30. Another 21 tests for two people acting at once run on PostgreSQL. Sessions, tokens and hours: December 21, 14:10, when work was still going on. Of the tokens, 1.56 billion were read again from cache and 7.55 million were written by the models. At list prices all of them would cost about $722. That is an estimate, not what I paid. Agents often ran in parallel, so their 38.7 hours fit into 16.3 hours of clock time.</p>
+  <p class="small">Pull requests and tests: December 21, 23:56. Another 21 tests for two people acting at once run on PostgreSQL. Sessions, tokens and hours: December 21, 14:10, when work was still going on. Of the tokens, 1.56 billion were read again from cache and 7.55 million were written by the models. At list prices all of them would cost about $722. That is an estimate, not what I paid. Agents often ran in parallel, so their 38.7 hours fit into 16.3 hours of clock time.</p>
 </div></section>
 
 <section class="band white" id="rules"><div class="in">
@@ -376,7 +378,9 @@ put('dec',[
 ['Dec 18, 13:05','Put it online','Anyone can open it with no install. Every merge deploys it, and the data is set to reset each night.'],
 ['Dec 20, midday','Use the small model','It passed the bar on its second run, so the larger one, at 20 times the price per token, was never needed.'],
 ['Dec 21','Spend the last day on what people see','I said it looked old and felt like plain text, with the assistant hidden. Then I asked for an audit of the whole product.'],
-['Dec 21, evening','Put what needs an answer first','On the live demo I had to scroll past old notices to find what the customer had to do. Now that visit is the first card, with its button.']],
+['Dec 21, evening','Put what needs an answer first','On the live demo I had to scroll past old notices to find what the customer had to do. Now that visit is the first card, with its button.'],
+['Dec 21, night','Offer the assistant’s days as buttons','It wrote the open days in a sentence, and the customer had to type one back. Now they tap it, and the text box is there if they want it.'],
+['Dec 21, night','Turn a repeated problem into a rule','Three screens had hidden what to do, each in its own way. The design system now says what comes first, and every screen was checked against it.']],
 r=>`<tr><td class="when">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`);
 
 put('shots',[
@@ -441,7 +445,7 @@ put('err',[
 ['The live API stopped after an hour','A background worker was set to restart every hour, and that most likely took the whole API down with it. Earlier checks lasted only minutes, so they missed it. After the fix, the API answered past the hour mark.','Watch a live service for longer than its longest timer.']],
 ([n,t,r])=>`<article><h3>${n}</h3><p>${t}</p><p class="rule">${r}</p></article>`);
 
-put('figs',[['73','pull requests merged in five days'],['1,375','tests passing: 734 for the API and 641 for the app'],['28','Claude Code sessions, and 203 messages from me'],['1.61 B','tokens, almost all of them read from cache']],
+put('figs',[['85','pull requests merged in five days'],['1,452','tests passing: 754 for the API and 698 for the app'],['28','Claude Code sessions, and 203 messages from me'],['1.61 B','tokens, almost all of them read from cache']],
 ([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`);
 
 $('copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText($('code').textContent);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected. Press copy'}setTimeout(()=>{b.textContent='Copy the rules'},2500)});
