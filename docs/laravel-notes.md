@@ -1,6 +1,6 @@
-# Laravel for a Node developer
+# Laravel notes
 
-Notes for someone who knows TypeScript, Express and Jest, and is reading PHP for the first time. Versions: Laravel 13, PHP 8.5, Pest 5. Read on 2026-12-17.
+How this API uses PHP and Laravel, next to the same ideas in TypeScript, Express and Jest. Versions: Laravel 13, PHP 8.5, Pest 5. Read on 2026-12-17.
 
 Facts about Laravel come from the linked pages. The Node comparisons are ours. Samples marked **(ran)** were run in a throwaway project; the rest were not.
 

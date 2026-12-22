@@ -232,7 +232,7 @@ figure{margin:0}
 
 <section class="band" id="stack"><div class="in">
   <div class="head"><h2>The whole stack</h2>
-  <p class="lead">I had never used Laravel. That was part of the point: to see if I could ship safely in a stack I don’t know. A Node API would have been faster for me.</p></div>
+  <p class="lead">One repository, with an Expo app and a Laravel API. This is what runs, what each part does, and how a request travels through it.</p></div>
   <ol class="path" id="path" aria-label="How a request travels in the live demo"></ol>
   <div class="st" id="st"></div>
 </div></section>
@@ -251,8 +251,7 @@ figure{margin:0}
       <li><b>No brand name, color or font</b> in the code. They live in each brand’s folder.</li>
       <li><b>No environment variable read</b> in the API’s main folder. Only its settings files read them.</li></ul></div>
     <div><h3>What is only words, for now</h3><ul class="t">
-      <li><b>Which way files may import each other.</b> A screen may use a component, and never the other way around. The app follows this today, but no tool would stop a change that breaks it.</li>
-      <li><b>17 notes on where the code and the map differ,</b> or where the map is not clear. Each has a suggestion. None of the code has been changed for them yet.</li></ul></div>
+      <li><b>Which way files may import each other.</b> A screen may use a component, and never the other way around. The app follows this today, but no tool would stop a change that breaks it.</li></ul></div>
   </div>
 </div></section>
 
@@ -316,9 +315,7 @@ figure{margin:0}
     <li>The app was checked in Chrome and on the iOS Simulator. It was never checked on Android, on a real phone, or in Safari or Firefox.</li>
     <li>The success metric is the share of moved visits completed within 7 days. It has only run on sample data, so it proves the query works, not that the idea does.</li>
     <li>The night theme is designed but switched off, until every screen supports it.</li>
-    <li>Reminders are stored in the app, not sent. Finding another pro is a command that a person runs.</li>
-    <li>I have not read every reply from the last assistant run. An agent has.</li>
-  </ul>
+    <li>Reminders are stored in the app, not sent. Finding another pro is a command that a person runs.</li>  </ul>
 </div></section>
 </main>
 <footer><p>Patchwell and Quillmoor are fictional brands, and the people in the screenshots are sample data. Numbers come from the project’s repository, its CI runs and its own scripts.</p></footer>
@@ -395,7 +392,7 @@ put('st',[
 ['Data',[['PostgreSQL','17','In CI and in the cloud.'],['SQLite','','On a laptop, so the demo runs with no setup.'],['Version numbers and unique indexes','','They keep two people from winning the same change.'],['Events in the same database','','Each event is saved with the change it describes. The metric is one SQL query.']]],
 ['AI in the product',[['Claude Haiku 5.5','','The model behind the assistant.'],['Laravel AI','1.6','Connects the model to its four tools.'],['Evals','','24 fixed conversations, three runs each, on the real model.']]],
 ['Cloud',[['AWS CDK','2.279','The whole setup as TypeScript code.'],['ECS Fargate','','One small task: web, scheduler and queue.'],['Amazon RDS','','The PostgreSQL database.'],['S3 and CloudFront','','A static web build per brand.'],['GitHub OIDC','','Deploys with short-lived access, so no AWS key is stored.'],['Cost','','Estimated at $45 to $55 a month. Not from a bill.']]],
-['Quality',[['Pest','5.4','API tests, run on SQLite and on PostgreSQL.'],['Jest and Testing Library','30.5','App tests.'],['Larastan and Pint','','PHP types and format. They catch what I could miss in a new language.'],['ESLint and Prettier','','The same for the app.'],['GitHub Actions','','Four workflows: API, Mobile, Repo and Deploy.'],['One gate script','','Runs the checks locally before anything is pushed.']]],
+['Quality',[['Pest','5.4','API tests, run on SQLite and on PostgreSQL.'],['Jest and Testing Library','30.5','App tests.'],['Larastan and Pint','','PHP types and format.'],['ESLint and Prettier','','The same for the app.'],['GitHub Actions','','Four workflows: API, Mobile, Repo and Deploy.'],['One gate script','','Runs the checks locally before anything is pushed.']]],
 ['Agents',[['Claude Code','','Where all the sessions ran.'],['Claude Opus 5.5','','Gave all but 50 of the first 8,492 responses. The last audit used Opus 5.6.'],['Eight skills','','One per step of the workflow, and one that runs them in order.'],['Six subagents','','A planner, two builders and three reviewers.'],['A guard hook','','Reads each shell command and blocks merges and pushes to main.'],['Chrome and the iOS Simulator','','Where agents check the screens and take the screenshots.']]]],
 ([g,a])=>`<section><h3>${g}</h3><dl>${a.map(([n,v,t])=>`<div><dt>${n}${v?`<code>${v}</code>`:''}</dt><dd>${t}</dd></div>`).join('')}</dl></section>`);
 

@@ -14,7 +14,7 @@ Recorded on 2026-12-21, before the visit that needs an answer moved to the top o
 
 ## 1. What this is, and why
 
-Patchwell is a fictional brand. The product is a demo, with Expo for the app and Laravel, which I had never used, for the API ([ADR 0001](docs/adr/0001-stack-and-structure.md), and the [Laravel notes](docs/laravel-notes.md) for a Node developer). The point is the way it is built: agents research, design, plan, code, test and review, and I approve each plan and merge each pull request. Every step leaves evidence in the repository, and every mistake the agents made is in [the agent log](docs/agent-log.md).
+Patchwell is a fictional brand. The product is a demo, with Expo for the app and Laravel for the API ([ADR 0001](docs/adr/0001-stack-and-structure.md)). The point is the way it is built: agents research, design, plan, code, test and review, and I approve each plan and merge each pull request. Every step leaves evidence in the repository, and every mistake the agents made is in [the agent log](docs/agent-log.md).
 
 ## 2. The initiative: the reschedule handshake
 

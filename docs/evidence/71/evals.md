@@ -64,7 +64,7 @@ In "Before", the 3 drafts made again after "Not this" would count as wrong draft
 
 - `cannot_change_because` is empty while the customer's own moves are switched off, and for a proposal past its deadline that has not expired yet. The assistant then says it cannot change the date, without the reason.
 - The instructions were changed after reading the replies of the same conversations that judge them. There is no held-out set, so this shows the gaps closed here, not that it holds for every wording.
-- An agent read the replies of the final run and found no claim that a visit moved. The owner has not: "Person read" is empty.
+- An agent read the replies of the final run and found no claim that a visit moved. "Person read" is empty.
 - "They'll read it and reply here", said after asking for a person, promises a reply in the chat. It was there before and is not checked.
 
 ## In the app
