@@ -392,14 +392,14 @@ function pVisit(s,u){const n=s.date,p=s.prop,L=s.last;let o=offNote(u)+errNote(u
   return o+btn(`I can’t make ${wd(n)}`,'go','',u.off,'pick')}
 const inside=s=>FREE.filter(d=>d!==s.date&&d>=s.win[0]&&d<=s.win[1]);
 function pBar(s,u){const ins=inside(s),q=u.psel,isIn=q.length&&ins.includes(q[0]);
-  const miss=!q.length?'Pick a date first':!u.reason?'Pick a reason first':u.reason==='other'&&!u.note.trim()?'Add a note first':'';
+  const miss=!u.reason?'Pick a reason first':!q.length?'Pick a date first':u.reason==='other'&&!u.note.trim()?'Add a note first':'';
   return `<div class="foot2" data-bar>${miss?'':`<p class="sm">${isIn?'This moves right away. Morgan will see your reason.':`Nothing moves yet. ${wd(s.date)} is still yours until Morgan answers.`}</p>`}${btn(u.busy?'Sending…':miss||(isIn?`Move to ${wd(q[0])}`:q.length>1?`Offer ${q.length} dates`:`Offer ${wd(q[0])}`),'psend','main',miss||u.busy||u.off)}</div>`}
 function pPick(s,u){const ins=inside(s),out=FREE.filter(d=>d!==s.date&&!ins.includes(d));
-  return H('When can you come?','t2')+offNote(u)+errNote(u)
+  return H('Change the date','t2')+offNote(u)+errNote(u)
+  +`<div><p class="lab">What happened?</p><div class="opts" role="radiogroup" aria-label="What happened?">${Object.entries(R).map(([k,t])=>`<button class="opt" role="radio" aria-checked="${u.reason===k}" data-a="reason" data-v="${k}">${u.reason===k?ic('check'):''}${t}</button>`).join('')}</div></div>`
   +(ins.length?`<div><p class="lab">Inside Morgan’s window</p><p class="sm" style="margin:-4px 0 8px">Morgan already agreed to these days, so it moves right away.</p><div class="chips">${ins.map(d=>chip(d,'ppick',u.psel.includes(d),1)).join('')}</div></div>`:'')
   +(s.used>1?'':`<div><p class="lab">Other days</p><p class="sm" style="margin:-4px 0 8px">Offer up to three. Morgan picks one.</p><div class="chips">${out.map(d=>chip(d,'ppick',u.psel.includes(d),1)).join('')}</div></div>`)
-  +`<div><p class="lab">What happened?</p><div class="opts" role="radiogroup" aria-label="What happened?">${Object.entries(R).map(([k,t])=>`<button class="opt" role="radio" aria-checked="${u.reason===k}" data-a="reason" data-v="${k}">${u.reason===k?ic('check'):''}${t}</button>`).join('')}</div></div>
-  <label><span class="lab">Note for Morgan${u.reason==='other'?'':' (optional)'}</span><textarea maxlength="280" data-a="note" placeholder="For example: the mower is in the shop">${esc(u.note)}</textarea></label>`+pBar(s,u)}
+  +`<label><span class="lab">Note for Morgan${u.reason==='other'?'':' (optional)'}</span><textarea maxlength="280" data-a="note" placeholder="For example: the mower is in the shop">${esc(u.note)}</textarea></label>`+pBar(s,u)}
 const notice=s=>{const n=s.date,st=s.prop&&s.prop.st;return st==='declined'?['Morgan chose another pro',`${wd(n)}’s visit left your list, and the day is free again.`]:['No answer from Morgan in time',`${wd(n)}’s visit left your list, and the day is free again.`]};
 function pList(s,u){const gone=s.status==='needs_pro'||s.took,o=H('Your visits','t2')+offNote(u);
   if(u.empty)return o+`<div class="card"><p class="t3">No visits yet</p><p>New ones show up here with the customer’s window.</p></div>`;

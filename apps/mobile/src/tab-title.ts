@@ -10,7 +10,7 @@ const titles: Record<string, string> = {
   visits: 'Your visits',
   'visits/[id]': 'Visit',
   'visits/[id]/move': 'Pick a new date',
-  'visits/[id]/reschedule': 'When can you come?',
+  'visits/[id]/reschedule': 'Change the date',
   'visits/[id]/assistant': 'Assistant',
 };
 

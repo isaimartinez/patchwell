@@ -75,7 +75,7 @@ function send(id: string, intent: Intent, key: string): Promise<Visit> {
 }
 
 /**
- * "When can you come?": the pro's days with room that the API lists, the reasons it lists, and a
+ * "Change the date": the pro's days with room that the API lists, the reasons it lists, and a
  * note for the customer. A day inside the customer's window moves the visit right away; up to three
  * other days are offered, and the customer picks one. Which days exist, and whether the visit can
  * move or take an offer at all, is the API's to say.
@@ -203,7 +203,9 @@ export default function RescheduleScreen() {
     if (locked) failure = noAnswer;
     else if (closed?.kind === 'taken') failure = takenSentence(closed.label, now);
     else if (closed?.kind === 'other') failure = closed.title;
-    else if (invalid && (reasonError || noteError)) failure = null;
+    // In the bar too: above the days it would push them down, then back up under the next tap (#60).
+    else if (reasonError) failure = reasonError;
+    else if (noteError) failure = null;
     else if (change.mutation.isError) failure = stillStandsForPro(now);
   }
   // Each of these stays true after a new pick, so the sentence stays until the next send (#60).
@@ -215,10 +217,10 @@ export default function RescheduleScreen() {
   // The API says which reasons need a note; the button asks for it before the API has to.
   const noteRequired =
     options.data?.reasons.find((entry) => entry.code === reason)?.note_required ?? false;
-  const missing = !first
-    ? 'Pick a date first'
-    : !reason
-      ? 'Pick a reason first'
+  const missing = !reason
+    ? 'Pick a reason first'
+    : !first
+      ? 'Pick a date first'
       : noteRequired && !trimmed
         ? 'Add a note first'
         : null;
@@ -305,6 +307,17 @@ export default function RescheduleScreen() {
     body = (
       <Enter kind="fade" style={styles.column}>
         <OfflineBanner updatedAt={options.dataUpdatedAt} />
+        {/* First, since the pro just said they can’t make it. Under the days it was out of sight (#71). */}
+        <View style={styles.section}>
+          <Text style={[styles.label, text]}>What happened?</Text>
+          <ReasonOptions
+            label="What happened?"
+            reasons={options.data.reasons}
+            picked={locked ? (sent?.reason ?? null) : reason}
+            disabled={off}
+            onPick={onReason}
+          />
+        </View>
         {inside.length > 0 && (
           <View style={styles.section}>
             <Text style={[styles.label, text]}>{windowLabel}</Text>
@@ -344,17 +357,6 @@ export default function RescheduleScreen() {
             />
           </View>
         )}
-        <View style={styles.section}>
-          <Text style={[styles.label, text]}>What happened?</Text>
-          <ReasonOptions
-            label="What happened?"
-            reasons={options.data.reasons}
-            picked={locked ? (sent?.reason ?? null) : reason}
-            disabled={off}
-            onPick={onReason}
-          />
-          {reasonError ? <FieldError>{reasonError}</FieldError> : null}
-        </View>
         <View style={styles.section}>
           <Text style={[styles.label, text]}>{noteLabel}</Text>
           <TextInput
@@ -468,7 +470,7 @@ export default function RescheduleScreen() {
         >
           <TopBar back={{ label: 'Visit', onPress: back }} />
           <Text style={[styles.title, text]} role="heading">
-            When can you come?
+            Change the date
           </Text>
           {body}
         </ScrollView>

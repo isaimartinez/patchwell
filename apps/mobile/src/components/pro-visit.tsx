@@ -15,7 +15,7 @@ import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { noAnswer, stillStandsForPro, useChange } from '@/visits/use-change';
 
-/** The pro's two ways to change the date (#17). Either one opens "When can you come?". */
+/** The pro's two ways to change the date (#17). Either one opens "Change the date". */
 const reschedule: readonly VisitActionName[] = ['move_inside_window', 'propose_dates'];
 
 /**
