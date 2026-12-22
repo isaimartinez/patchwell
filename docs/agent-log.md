@@ -383,3 +383,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why it was missed:** every check of the live demo was a few minutes long, and the deploy's own smoke check runs seconds after the deploy. `docs/evidence/deploy.md` says that the queue container's logs were never read.
 - **How it was caught:** by chance. A live check of #82 fell on the hour, and the deploy times matched. AWS's logs were not read, so the cause is inferred ([`evidence/71/hourly-outage.md`](evidence/71/hourly-outage.md)).
 - **What changed:** ECS restarts the queue container alone, with a test seen failing. Lesson: before calling a live service up, probe it for longer than the longest timer in it.
+
+## 2026-12-22: #71, a pro's "I can't" that the next screen forgot
+
+- **What went wrong:** a pro moved a visit off a day they could not make, and the customer could move it straight back, with the same pro. The design listed the customer's days as "any day the pro has room", and the day the visit just left has room.
+- **Why it was missed:** each move was tested on its own. No test and no rehearsal had the customer move after the pro did.
+- **How it was caught:** the project owner asked the live assistant for the original date.
+- **What changed:** the visit keeps the days its pro said they cannot make, with tests seen failing ([`evidence/71/refused-days.md`](evidence/71/refused-days.md)). Lesson: for each change one side can make, try the other side's next change right after it.

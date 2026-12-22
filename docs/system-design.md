@@ -45,7 +45,7 @@ Both are queried in [`docs/metrics/reschedule-handshake.sql`](metrics/reschedule
 ## 3. Rules
 
 1. **Window.** Each visit has a service window of one or more days and one scheduled date inside it. A visit has a day, not an arrival time. When the customer picks a date, by any path, the window becomes that single day.
-2. **New dates** are always tomorrow or later, in the property's time zone, and never the date the visit already has.
+2. **New dates** are always tomorrow or later, in the property's time zone, and never the date the visit already has. A day the visit’s pro said they cannot make is not one the customer can go back to with that pro: the day they moved the visit from, or the day an accepted offer replaced. It counts again once the pro moves the visit there or offers it, and a new pro starts with none (#71).
 3. **Pro moves inside the window** apply at once. They need a reason.
 4. **Pro moves outside the window** need a proposal: one to three dates and a reason.
 5. **Reasons** come from a fixed list, with an optional note of up to 280 characters. The note is required when the reason is "other".
@@ -53,7 +53,7 @@ Both are queried in [`docs/metrics/reschedule-handshake.sql`](metrics/reschedule
 7. **Deadline.** It is the earliest of three: 24 hours after the proposal, 10:00 on the visit day, and 10:00 on the first offered date. It is never less than 2 hours after the proposal.
 8. **Pro cutoff.** A pro can move or propose until 12:00 on the visit day, so the latest possible deadline is 14:00. All hours are local to the property.
 9. **Limits.** One open proposal per visit, and two proposals per pro on the same visit, withdrawn ones included. Moves inside the window are not limited, but they are tracked.
-10. **Customer moves** go to any day the pro has room, and need no approval because the pro published that day as available. They close 48 hours before 10:00 on the visit day. This cutoff does not apply to answering a proposal.
+10. **Customer moves** go to any day the pro has room and has not said they cannot make (rule 2), and need no approval because the pro published that day as available. They close 48 hours before 10:00 on the visit day. This cutoff does not apply to answering a proposal.
 11. **While a proposal is open**, its dates are the only ones the customer can pick, from the buttons or the assistant, and the pro can only withdraw it.
 12. **Moving a visit is one transaction.** The new day is taken, the old day is released and the visit is updated together. If any step fails, the visit stays as it was.
 
@@ -229,6 +229,7 @@ erDiagram
         string status
         date original_date "follows the visit until the pro's first attempt, then stays"
         timestamp pro_tried_at "the pro's first move or proposal, added in #17"
+        json refused_dates "the dates its pro said they cannot make, added in #71"
         date scheduled_date
         date window_start
         date window_end
@@ -444,7 +445,7 @@ Option ids are opaque. `pd_` is a day with room and `po_` is a day offered in a 
 ```
 
 - With a proposal open, the list is only the proposal's dates, with their `po_` ids (rule 11).
-- Otherwise, when `change_date` is allowed, it is the pro's days with room, tomorrow or later in the property's zone, never the visit's date (rules 2 and 10). The list can be empty.
+- Otherwise, when `change_date` is allowed, it is the pro's days with room, tomorrow or later in the property's zone, never the visit's date nor a day this pro said they cannot make (rules 2 and 10). The list can be empty.
 - Otherwise the answer is 409 `visit_not_movable` with the visit.
 
 `POST /visits/{visit}/move` takes `{ "option_id" }`, one id from that list, and an `Idempotency-Key`. A `pd_` id moves the visit in one transaction: the new day is taken only if it still has room and the old day is released, in id order, then the version goes up (rule 12). Days before the visit is the order every change takes them in, so two changes never wait on each other in a circle. The window becomes that day, `last_move` is set with `by: "customer"` and no reason, and the answer is the moved visit. A `po_` id of the visit's proposal runs the same accept as `POST /proposals/{proposal}/accept`. A day that filled up, a `pd_` id while a proposal is open, or any id this visit was not offered is 409 `option_unavailable`; rule 11 is checked first, so it wins over every other reason. When "Change the date" is not allowed for any other reason (past the cutoff, no pro, a final state, the date passed, a late proposal not yet expired, the flag off) both endpoints answer 409 `visit_not_movable`; the visit in the answer says which, through `blocked_actions` and `notice`. A move that loses the visit's version to another change is 409 `visit_changed`, and a `po_` id answers what accept answers, such as 409 `proposal_closed`.
@@ -498,7 +499,7 @@ In #15 both endpoints are the customer's: the visit's pro gets 403 `wrong_role`.
 
 **Expiry (added in #18).** While the expiry switch is on (section 13), a command every minute, `patchwell:proposal-deadlines`, reminds each open proposal past halfway to its deadline, once, and expires each pending proposal past its deadline (row 8). Expiring closes the proposal with `UPDATE ... WHERE status = 'pending' AND expires_at <= now`, releases the held days and the pro's original day, makes the visit `needs_pro` with its date kept, writes `Reschedule Expired`, and tells both sides. Before any request on a `{visit}`, `{proposal}` or `{draft}` by the visit's customer or current pro, a middleware does the same expiry in a transaction of its own, committed before the policy and the idempotency check run, so a released pro gets 404 and a late accept gets 409 `proposal_closed` with the visit already in `needs_pro`. `GET /visits` expires the requester's late proposals before listing. With the switch off, nothing expires, and a late proposal keeps the visit as the paragraphs above describe. After an expiry, the customer's notice is `looking_for_pro`: "Time to answer ran out, so we’re looking for another pro. Thursday, December 24 stays booked."
 
-**Another pro takes the visit (added in #18).** The demo has no pro matching, so a person runs `php artisan patchwell:assign-pro {visit} --pro=<email>`. Without `--pro` it picks the brand's first seeded pro with room on the date, other than the pro of the latest proposal. It refuses, with exit code 1, a visit that is not `needs_pro`, a pro of another brand, the pro who was released, a pro with no room on the date, and a date that has passed. In one transaction it takes a place on the new pro's day with the conditional update above, then `UPDATE visits ... WHERE version = ? AND status = 'needs_pro'` sets the pro and `scheduled`, keeps the date and clears `last_move`, since the released pro's move is not the new pro's, and `Visit Assigned` is written for the new pro. Row 10 follows: the customer reads the notice `pro_assigned`, "Kai took your visit. The date is the same.", and gets the stored notice of the same code. The new pro sees row 1: a pro's `proposal` is `null` when the latest proposal is another pro's. While the expiry switch is off the command refuses with exit code 1, since without the row 10 notice a customer would see a new pro with no word why.
+**Another pro takes the visit (added in #18).** The demo has no pro matching, so a person runs `php artisan patchwell:assign-pro {visit} --pro=<email>`. Without `--pro` it picks the brand's first seeded pro with room on the date, other than the pro of the latest proposal. It refuses, with exit code 1, a visit that is not `needs_pro`, a pro of another brand, the pro who was released, a pro with no room on the date, and a date that has passed. In one transaction it takes a place on the new pro's day with the conditional update above, then `UPDATE visits ... WHERE version = ? AND status = 'needs_pro'` sets the pro and `scheduled`, keeps the date and clears `last_move` and `refused_dates`, since the released pro's are not the new pro's, and `Visit Assigned` is written for the new pro. Row 10 follows: the customer reads the notice `pro_assigned`, "Kai took your visit. The date is the same.", and gets the stored notice of the same code. The new pro sees row 1: a pro's `proposal` is `null` when the latest proposal is another pro's. While the expiry switch is off the command refuses with exit code 1, since without the row 10 notice a customer would see a new pro with no word why.
 
 | Fixed list | Values |
 | --- | --- |
@@ -629,7 +630,7 @@ sequenceDiagram
 | Tool | Input | Returns |
 | --- | --- | --- |
 | `get_visit` | None | Today with its label in the property's time zone, the service, the pro's first name, dates with labels, the customer's window, state, open proposal, why the date cannot change, the draft waiting (the one the card shows), and the change just turned down |
-| `list_move_options` | None | Valid option ids with labels |
+| `list_move_options` | None | Valid option ids with labels, and the days to come the pro said they cannot make, when there are any (#71) |
 | `draft_move` | `option_id` | The draft, or an error code |
 | `hand_off_to_person` | A reason from a fixed list | Confirmation |
 

@@ -107,8 +107,13 @@ final class ProposeDates
         if (! $this->days->hold($valid->modelKeys())) {
             throw new ProposalRefused($visit, ProposalRefused::OPTION_UNAVAILABLE);
         }
-        // The pro's first attempt fixes `original_date` from now on (design, section 6).
-        if (! $this->version->bump($visit, $visit->pro_tried_at === null ? ['pro_tried_at' => $now->toDateTimeString()] : [])) {
+        if (! $this->version->bump($visit, [
+            // The pro's first attempt fixes `original_date` from now on (design, section 6).
+            'pro_tried_at' => ($visit->pro_tried_at ?? $now)->toDateTimeString(),
+            // Offering a day says the pro can make it, whichever the customer picks (rule 2). The
+            // visit's own day is given up only once the customer picks: until then it stands.
+            'refused_dates' => $visit->refusedAfter($valid->map(fn (ProDay $day) => $day->date)->values()->all()),
+        ])) {
             throw new VisitChanged($visit, 'The visit changed while the dates were being offered.');
         }
 

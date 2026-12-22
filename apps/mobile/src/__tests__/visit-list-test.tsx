@@ -12,6 +12,7 @@ import {
   fakeApi,
   lookingForPro,
   morgan,
+  movedByCustomer,
   movedByPro,
   notification,
   openProposal,
@@ -253,7 +254,7 @@ const movedBody = 'It’s still inside your window. Bad weather.';
 it('shows the customer’s news above the other visits, newest first as the API sent them, each tagged "Notice"', async () => {
   const keptTitle = 'Dana can make it after all';
   const { calls } = fakeApi({
-    'GET /visits': page([visit()]),
+    'GET /visits': page([movedByPro()]),
     'GET /notifications': notices([
       notification(),
       notification({
@@ -274,7 +275,7 @@ it('shows the customer’s news above the other visits, newest first as the API 
   expect(screen.getByRole('heading', { name: keptTitle })).toBeOnTheScreen();
   expect(screen.getAllByText('Notice')).toHaveLength(2);
   expect(drawn().indexOf(movedTitle)).toBeLessThan(drawn().indexOf(keptTitle));
-  expect(drawn().indexOf(keptTitle)).toBeLessThan(drawn().indexOf('Thursday, January 14'));
+  expect(drawn().indexOf(keptTitle)).toBeLessThan(drawn().indexOf('Friday, January 15'));
   expect(calls.filter((call) => call.path.startsWith('/notifications'))).toHaveLength(1);
 });
 
@@ -429,7 +430,10 @@ it('asks for the visits and the notices again on the way back from a visit (#60)
   });
   const { calls } = fakeApi({
     // Morgan picks one of Dana's dates while Dana is on the visit: the list's next answer has it.
-    'GET /visits': [page([datesSent()]), page([movedByPro('pro')])],
+    'GET /visits': [
+      page([datesSent()]),
+      page([movedByPro('pro', { last_move: movedByCustomer().last_move })]),
+    ],
     'GET /notifications': [notices([]), notices([picked])],
     'GET /visits/v1': { status: 200, body: { data: datesSent() } },
   });

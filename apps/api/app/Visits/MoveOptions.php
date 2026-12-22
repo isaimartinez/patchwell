@@ -21,7 +21,8 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * - The customer (rules 2, 10 and 11): while a proposal is open, only its dates. Otherwise, when
  *   VisitActions allows "Change the date", the visit's pro's days that are tomorrow or later in
- *   the property's zone, not the visit's own date, with room.
+ *   the property's zone, not the visit's own date, not one the pro said they cannot make (#71),
+ *   with room.
  * - The visit's pro (rules 2, 3, 4 and 6, #17): the same days, up to `days_ahead` after the
  *   visit's date. Days outside the window only while VisitActions allows "Offer other dates".
  */
@@ -50,7 +51,7 @@ final class MoveOptions
             throw new VisitNotMovable($visit);
         }
 
-        return $this->days($visit, $now)
+        return $this->customerDays($visit, $now)
             ->whereColumn('booked', '<', 'capacity')
             ->orderBy('date')
             ->get()
@@ -82,7 +83,7 @@ final class MoveOptions
      */
     public function day(Visit $visit, string $proDayId, CarbonInterface $now): ?ProDay
     {
-        return $this->days($visit, $now)->whereKey($proDayId)->first();
+        return $this->customerDays($visit, $now)->whereKey($proDayId)->first();
     }
 
     /**
@@ -123,6 +124,17 @@ final class MoveOptions
             ->where('pro_id', $visit->pro_id)
             ->where('date', '>=', $tomorrow)
             ->where('date', '!=', $visit->scheduled_date->toDateString());
+    }
+
+    /**
+     * The same days, but the ones the pro said they cannot make for this visit (rule 2). The pro's
+     * own list keeps them: only the pro can say they can after all.
+     *
+     * @return Builder<ProDay>
+     */
+    private function customerDays(Visit $visit, CarbonInterface $now): Builder
+    {
+        return $this->days($visit, $now)->whereNotIn('date', $visit->refused_dates ?? []);
     }
 
     /** @return Builder<ProDay> the same days, up to `days_ahead` after the visit's date (rule 6) */

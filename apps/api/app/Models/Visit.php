@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $completed_at
  * @property array{from: string, to: string, by: string, reason: string|null, note: string|null, inside_window?: bool, picked_offer?: bool, at: string}|null $last_move
  * @property CarbonImmutable|null $pro_tried_at when the pro first moved the visit or offered dates (#17)
+ * @property list<string>|null $refused_dates the dates its pro said they cannot make (#71)
  * @property int $version
  * @property string $brand the customer's, and the pro's: the database refuses any other (#14)
  */
@@ -57,7 +58,22 @@ class Visit extends Model
             'version' => 'integer',
             'completed_at' => 'immutable_datetime',
             'pro_tried_at' => 'immutable_datetime',
+            'refused_dates' => 'array',
         ];
+    }
+
+    /**
+     * The raw `refused_dates` once its pro said more (rule 2, #71): a day they take or offer is one
+     * they can make after all, and the day they `$missed` is one they cannot.
+     *
+     * @param  list<CarbonImmutable>  $canMake
+     */
+    public function refusedAfter(array $canMake, ?CarbonImmutable $missed = null): string
+    {
+        $can = array_map(fn (CarbonImmutable $date) => $date->toDateString(), $canMake);
+        $dates = array_diff([...($this->refused_dates ?? []), ...($missed === null ? [] : [$missed->toDateString()])], $can);
+
+        return json_encode(array_values(array_unique($dates)), JSON_THROW_ON_ERROR);
     }
 
     /** @return BelongsTo<User, $this> */
