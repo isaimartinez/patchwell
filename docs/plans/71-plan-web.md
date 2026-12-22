@@ -5,7 +5,7 @@ Status: approved by the owner on 2026-12-21
 ## Summary
 Five more pull requests on top of the three already approved in [`71-plan.md`](71-plan.md). The web gets a page with the pro and the customer side by side, a real desktop layout, and the large date with a strip of days, as in [`web-direction.html`](../design/web-direction.html). Then the assistant's wording and memory are fixed with evals first, and the browser basics last.
 
-Order: PR 1 (tray), PR 2 (glass), PR 4 (both sides), PR 3 (stitch), PR 5 (desktop layout), PR 6 (large date and strip), PR 7 (assistant), PR 8 (browser basics). Each ships alone, so work can stop after any of them. **Cut line:** what is not merged and seen working on the live demo tonight waits until after the call.
+Order: PR 1 (tray), PR 2 (glass), PR 4 (both sides), PR 3 (stitch), PR 5 (desktop layout), PR 6 (large date and strip), PR 7 (assistant), PR 8 (browser basics). Each ships alone, so work can stop after any of them. **Cut line:** what is not merged and seen working on the live demo tonight waits.
 
 ## Unknowns
 - Whether PR 5 and PR 6 each fit in 400 changed lines. Assumed yes. If one does not, it is split and the PR says so.
@@ -14,7 +14,7 @@ Order: PR 1 (tray), PR 2 (glass), PR 4 (both sides), PR 3 (stitch), PR 5 (deskto
 - What the strip shows when days run past two weeks. Assumed: it wraps to a second row.
 
 ## Risks
-- **The live demo breaks the night before the call.** Guard: PR 4 is a new page and changes no current screen. PR 5 and PR 6 apply only on web from 1024 px up, so phones and native keep today's code path. One merge at a time, checked live before the next. Rollback is reverting that one PR.
+- **The live demo breaks.** Guard: PR 4 is a new page and changes no current screen. PR 5 and PR 6 apply only on web from 1024 px up, so phones and native keep today's code path. One merge at a time, checked live before the next. Rollback is reverting that one PR.
 - **Two apps in one page share browser storage.** Guard: the session stays in memory in a frame, and PR 8 keeps a session in `sessionStorage` only outside `/both`. A test proves both.
 - **The desktop layout breaks "back" and the "just moved" moment,** which depend on the stack's order. Guard: the right side stays the same `Stack`, and the existing move, proposal and pro tests run again at desktop width.
 - **The assistant gets worse.** Guard: new evals are written and seen failing first, then all 20 old conversations run again. If any bar is missed, PR 7 does not ship and the result is published.

@@ -3,7 +3,7 @@
 Status: approved by the owner on 2026-12-21 (PRs 1 to 3)
 
 ## Summary
-Three small mobile-only pull requests from the audit in #71, each able to ship alone, in this order: the list's tray asks about a visit that can move (change 1), the glass blurs again on web (change 2), and the confirmed moment is drawn as `screens.html` approved it (change 3). No API change, no new package, no flag. Everything else in the ranked list waits until after the call.
+Three small mobile-only pull requests from the audit in #71, each able to ship alone, in this order: the list's tray asks about a visit that can move (change 1), the glass blurs again on web (change 2), and the confirmed moment is drawn as `screens.html` approved it (change 3). No API change, no new package, no flag. Everything else in the ranked list waits.
 
 ## Unknowns
 - Whether the missing blur also shows on the live demo and in Safari. Assumed yes for Chrome, since the live build is the same code. The plan checks Safari locally once, and the live demo only after the owner merges.
@@ -15,7 +15,7 @@ Three small mobile-only pull requests from the audit in #71, each able to ship a
 - Change 1 changes #64's criterion 3, which the owner approved. Guard: the fallback keeps #64's behavior when no visit allows `change_date`, and the existing test for #64 stays, renamed.
 - Change 2 touches `Enter`, which every screen uses. Guard: the change only drops a transform that is already the identity, so nothing moves on screen; the motion tests for rise, drop, fade and reduced motion keep passing, with one expectation changed from `translateY: 0` to no transform, seen failing first.
 - Change 3 replaces the inside of `MovedStitch`, used by three screens. Guard: its test ids (`stitch-thread`, `stitch-fill`, `stitch-new`), its props and its accessible label stay, so the existing motion, visit, chat and pro tests still hold; new tests cover the tiles' words and the stitch's dots.
-- Any merge deploys the live demo the night before the call. Guard: one PR at a time, each verified on both brands at 375 and 1440 px, `scripts/gate.sh` green, and the owner asked before each push. If a deploy shows a problem, the rollback is reverting that one PR.
+- Any merge deploys the live demo. Guard: one PR at a time, each verified on both brands at 375 and 1440 px, `scripts/gate.sh` green, and the owner asked before each push. If a deploy shows a problem, the rollback is reverting that one PR.
 
 ## Steps
 1. **Mobile: the tray asks about a visit that can move.** In `apps/mobile/src/app/visits/index.tsx`, `askAbout` becomes the first row whose `allowed_actions` include `message_assistant` and `change_date`, else the first with `message_assistant`. A short comment says the app only reads the API's actions. Files: `apps/mobile/src/app/visits/index.tsx`, `apps/mobile/src/testing/fake-api.ts` if a fixture needs a visit with `change_date` blocked. Tests first: `apps/mobile/src/__tests__/assistant-entry-test.tsx`. Criteria: 1, 2, 8.
@@ -53,6 +53,6 @@ Three small mobile-only pull requests from the audit in #71, each able to ship a
 - None. No new feature and no new action: the tray opens the same chat, and the moved moment draws what the API already returned.
 
 ## Out of scope
-- Everything after the call in #71's ranked list, including finding 3 (the assistant's history after "Not this"), which needs an API change and a real eval run.
+- Everything marked "Later" in #71's ranked list, including finding 3 (the assistant's history after "Not this"), which needs an API change and a real eval run.
 - The suggestions' words ("Another day", "The weekend").
 - Night mode and `expo-blur`.
