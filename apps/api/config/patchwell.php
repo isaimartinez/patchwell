@@ -44,6 +44,9 @@ return [
         // has no Pennant flag. On since the app has the new notices (#18 PR C). phpunit.xml pins it
         // off; tests turn it on where they need it.
         'proposal_expiry' => (bool) env('PATCHWELL_PROPOSAL_EXPIRY', true),
+        // The days a reply offers, sent apart so the chat draws them as chips (#71). Off, the answer
+        // has no `offered_days` and the chat shows the text. phpunit.xml pins it off.
+        'assistant_days' => (bool) env('PATCHWELL_ASSISTANT_DAYS', true),
     ],
 
     // Requests per minute (section 11). Reads and changes are per user, login per email and IP.

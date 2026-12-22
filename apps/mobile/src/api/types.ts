@@ -215,11 +215,18 @@ export type Conversation = {
   handed_off: boolean;
 };
 
+export type OfferedDays = { reply: string; options: ProposalOption[] };
+
 /** `POST /visits/{visit}/assistant/messages`: the reply, the pending draft and the handoff. */
 export type AssistantReply = {
   reply: string;
   draft: ChangeDraft | null;
   handed_off: boolean;
+  /**
+   * The days the reply offers, in date order, with the reply without the sentence that only lists
+   * them (#71). Null when it offers none; missing while the API has it switched off.
+   */
+  offered_days?: OfferedDays | null;
 };
 
 /** `POST /visits/{visit}/proposals`: one to three days outside the window, with the reason (#17). */

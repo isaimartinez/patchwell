@@ -73,6 +73,8 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   A merge waited for the whole deploy of the one before it. #89 lets a newer merge cancel an older one until it starts to change AWS (`docs/deploy.md`). Seen on `main` on 2026-12-21: the merge of #90 cancelled the deploy of #89, and carried both to the live demo.
 
+  In the chat, the days the assistant offers are chips to tap, behind `PATCHWELL_ASSISTANT_DAYS` (`docs/evidence/71/chat-days.md`). Not checked on the live demo yet.
+
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The "Person read" column of the last eval run is empty.
 
 ## Pending

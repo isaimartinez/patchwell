@@ -113,6 +113,7 @@ export function DateChip({
   disabled: off,
   toggle,
   strip = false,
+  acts = false,
   onPress,
 }: {
   option: ProposalOption;
@@ -122,6 +123,8 @@ export function DateChip({
   /** One of several days that can be picked: a toggle, not a radio. */
   toggle: boolean;
   strip?: boolean;
+  /** In the chat (#71): a button that sends the day at once, and a lower chip. */
+  acts?: boolean;
   onPress: () => void;
 }) {
   const disabled = off || taken;
@@ -153,23 +156,30 @@ export function DateChip({
 
   return (
     <PressableScale
-      {...(toggle
+      {...(acts
         ? {
             role: 'button' as const,
-            'aria-pressed': picked,
+            accessibilityHint: 'Sends this day to the assistant',
             accessibilityState: { selected: picked, disabled },
           }
-        : {
-            role: 'radio' as const,
-            'aria-checked': picked,
-            accessibilityState: { checked: picked, disabled },
-          })}
+        : toggle
+          ? {
+              role: 'button' as const,
+              'aria-pressed': picked,
+              accessibilityState: { selected: picked, disabled },
+            }
+          : {
+              role: 'radio' as const,
+              'aria-checked': picked,
+              accessibilityState: { checked: picked, disabled },
+            })}
       accessibilityLabel={taken ? `${option.label}, taken` : option.label}
       disabled={disabled}
       onPress={onPress}
       style={() => [
         styles.chip,
         strip && styles.strip,
+        acts && styles.acts,
         greyed
           ? { backgroundColor: colors.disabled, borderColor: colors.disabled }
           : { backgroundColor: colors.surface, borderColor: colors.border },
@@ -240,6 +250,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  acts: { minHeight: size.chatDay, paddingTop: space.sm, paddingBottom: space.sm },
   fill: { ...StyleSheet.absoluteFill },
   weekday: { ...type.monoLabel },
   day: { ...type.dateNumber },

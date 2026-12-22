@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Assistant\Conversation;
+use App\Enums\DraftStatus;
 use App\Exceptions\VisitNotMovable;
 use App\Http\Resources\ChangeDraftResource;
 use App\Http\Resources\VisitResource;
@@ -66,6 +67,17 @@ final class ShowConversation
         } catch (VisitNotMovable) {
             return null;
         }
+    }
+
+    /**
+     * The last draft, when the customer turned it down and the visit has not changed since. An
+     * older one says nothing: a draft is also closed as discarded when a newer one replaces it.
+     */
+    public function turnedDown(Visit $visit): ?ChangeDraft
+    {
+        $last = ChangeDraft::query()->with('proDay')->where('visit_id', $visit->id)->orderByDesc('created_at')->orderByDesc('id')->first();
+
+        return $last?->status === DraftStatus::Discarded && $last->visit_version === $visit->version ? $last : null;
     }
 
     /** Any handoff, from the button or the assistant. */
