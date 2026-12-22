@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { onlineManager } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { ScrollView } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import type { Visit } from '@/api/types';
 import { queryClient } from '@/query';
@@ -49,14 +49,10 @@ const couldNotSave =
   'We couldn’t save that. Your Thursday, January 14 visit still stands. Try again, or ask for a person.';
 const noAnswer = 'We didn’t hear back. Try again to make sure it went through.';
 
-// Jest draws no layout, so bringing the button into view is checked as the call that scrolls there.
-const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
-
 beforeEach(() => {
   mockReducedMotion = false;
   jest.mocked(Haptics.notificationAsync).mockClear();
   jest.mocked(Haptics.selectionAsync).mockClear();
-  scrollToEnd.mockClear();
 });
 
 type Routes = { now?: Visit; options?: Reply | Reply[]; move?: Reply | Reply[] };
@@ -231,6 +227,43 @@ it('marks a day that filled up "Taken", keeps the list and the visit, and lets t
   expect(keys(calls)[1]).not.toBe(keys(calls)[0]);
 });
 
+it('keeps the button in a bar under the scroll, in view before and after a day is picked (#71)', async () => {
+  await openPicker();
+  await screen.findByText(intro);
+
+  const bar = within(screen.getByTestId('move-bar'));
+  expect(bar.getByRole('button', { name: 'Pick a date first' })).toBeDisabled();
+  expect(
+    within(screen.getByTestId('move-scroll')).queryByRole('button', { name: /first/ }),
+  ).toBeNull();
+
+  await pick('Saturday, January 16');
+
+  expect(bar.getByRole('button', { name: 'Move to Saturday, January 16' })).toBeEnabled();
+});
+
+it('shows no bar while there is no day to pick (#71)', async () => {
+  await openPicker({ options: days([]) });
+
+  await screen.findByText('No open days');
+  expect(screen.queryByTestId('move-bar')).toBeNull();
+});
+
+it('the bar never gets shorter, so nothing it drops moves the days (#71)', async () => {
+  await openPicker();
+  await screen.findByText(intro);
+  const layout = (height: number) => ({
+    nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
+  });
+
+  await fireEvent(screen.getByTestId('move-bar'), 'layout', layout(220));
+  await fireEvent(screen.getByTestId('move-bar'), 'layout', layout(90));
+
+  expect(StyleSheet.flatten(screen.getByTestId('move-bar').props.style)).toMatchObject({
+    minHeight: 220,
+  });
+});
+
 it('after a taken day, says so right above the button the customer just tapped', async () => {
   await openPicker({
     move: conflict('option_unavailable', 'That day is no longer open.', movable()),
@@ -238,15 +271,36 @@ it('after a taken day, says so right above the button the customer just tapped',
   await screen.findByText(intro);
 
   await pick('Saturday, January 16');
-  expect(scrollToEnd).not.toHaveBeenCalled();
   await fireEvent.press(move());
 
   await screen.findByText(taken);
-  const footer = within(screen.getByTestId('move-footer'));
-  expect(footer.getByText(taken)).toBeOnTheScreen();
-  expect(footer.getByRole('button', { name: 'Pick a date first' })).toBeOnTheScreen();
-  // At the bottom of a long list the sentence would push the button out of view.
-  expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+  const bar = within(screen.getByTestId('move-bar'));
+  expect(bar.getByText(taken)).toBeOnTheScreen();
+  expect(bar.getByRole('button', { name: 'Pick a date first' })).toBeOnTheScreen();
+
+  // A new pick keeps the sentence, which is still true, so the button does not jump (#60).
+  await pick('Monday, January 18');
+  expect(bar.getByText(taken)).toBeOnTheScreen();
+  expect(move()).toHaveAccessibleName('Move to Monday, January 18');
+});
+
+it('drops the sentence about a date that no longer stands (#71)', async () => {
+  await openPicker({
+    move: conflict('option_unavailable', 'That day is no longer open.', movable()),
+  });
+  await screen.findByText(intro);
+  await pick('Saturday, January 16');
+  await fireEvent.press(move());
+  await screen.findByText(taken);
+  await pick('Monday, January 18');
+
+  const friday = { date: '2027-01-15', label: 'Friday, January 15' };
+  await act(async () =>
+    queryClient.setQueryData(['visit', 'v1'], movable({ scheduled_date: friday })),
+  );
+
+  await screen.findByText(/Friday, January 15 stays booked until you move it/);
+  expect(screen.queryByText(taken)).toBeNull();
 });
 
 it('with reduced motion, the sentence above the button only fades in', async () => {
@@ -261,11 +315,8 @@ it('with reduced motion, the sentence above the button only fades in', async () 
 
   await screen.findByText(taken);
   // The note's own motion wraps it: the view right above the note that holds the sentence.
-  const sentence = within(screen.getByTestId('move-footer')).getByText(taken);
+  const sentence = within(screen.getByTestId('move-bar')).getByText(taken);
   expect(sentence.parent?.parent).toHaveStyle({ opacity: 0, transform: [] });
-  // The button comes into view at once, without a scroll to watch.
-  expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
-  expect(scrollToEnd).not.toHaveBeenCalledWith({ animated: true });
 });
 
 it('when Dana proposed dates meanwhile, says so with the API’s reason instead of a taken day', async () => {
@@ -396,10 +447,9 @@ it('after no answer, says so right above the button that sends it again', async 
   await fireEvent.press(move());
 
   await screen.findByText(noAnswer);
-  const footer = within(screen.getByTestId('move-footer'));
-  expect(footer.getByText(noAnswer)).toBeOnTheScreen();
-  expect(footer.getByRole('button', { name: 'Move to Saturday, January 16' })).toBeEnabled();
-  expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+  const bar = within(screen.getByTestId('move-bar'));
+  expect(bar.getByText(noAnswer)).toBeOnTheScreen();
+  expect(bar.getByRole('button', { name: 'Move to Saturday, January 16' })).toBeEnabled();
 });
 
 it('after no answer, still sends the same move when the open days come back without that day', async () => {

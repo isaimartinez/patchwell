@@ -495,6 +495,8 @@ it('when the assistant is not available with a proposal open, "Pick a date yours
     send: problem(503, 'assistant_unavailable', 'The assistant is not available'),
   });
 
+  // The offer's days are there to tap, so writing is one tap away (#71).
+  await fireEvent.press(screen.getByRole('button', { name: 'Write something else' }));
   await write(want);
   await fireEvent.press(await screen.findByRole('button', { name: 'Pick a date yourself' }));
 

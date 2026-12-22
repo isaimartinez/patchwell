@@ -106,14 +106,15 @@ export function VisitList({
     if (onOpen) onOpen(id);
     else router.push({ pathname: '/visits/[id]', params: { id } });
   };
-  // The assistant answers about one visit: the first, in the API's order, that the API lets the
-  // customer write about and still move (#71), so the tray never opens on a visit past its cutoff.
-  // With none that can move, the first the customer can write about (#64). With none, no tray. The
-  // app only reads the API's actions.
+  // The assistant answers about one visit. The one that waits for an answer comes first (#71). Then
+  // the first, in the API's order, that the API lets the customer write about and still move, so the
+  // tray never opens on a visit past its cutoff. With none that can move, the first the customer can
+  // write about (#64). With none, no tray. The app only reads the API's actions.
   const canAsk = (row: Visit) => row.allowed_actions.includes('message_assistant');
   const canAskOpen = (row: Visit) => onOpen !== undefined && String(row.id) === open && canAsk(row);
   const askAbout =
     rows.find(canAskOpen) ??
+    rows.find((row) => canAsk(row) && needsAnswer(row)) ??
     rows.find((row) => canAsk(row) && row.allowed_actions.includes('change_date')) ??
     rows.find(canAsk);
   // The tray floats over the rows, so the list keeps its height free under the last one.

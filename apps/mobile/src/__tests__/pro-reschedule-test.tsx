@@ -1046,6 +1046,24 @@ it('after a taken day, says so in the bar with the button, not above the days', 
   expect(bar.getByText(takenFriday)).toBeOnTheScreen();
 });
 
+it('drops the sentence about a date that no longer stands (#71)', async () => {
+  await openPicker({
+    move: conflict('option_unavailable', 'That day is not available.', proVisit()),
+  });
+  await screen.findByText(hint);
+  await fillIn('Bad weather');
+  await fireEvent.press(send());
+  await screen.findByText(takenFriday);
+  await fireEvent.press(radio('Health'));
+
+  const wednesday = { date: '2027-01-13', label: 'Wednesday, January 13' };
+  await act(async () =>
+    queryClient.setQueryData(['visit', 'v1'], proVisit({ scheduled_date: wednesday })),
+  );
+
+  await waitFor(() => expect(screen.queryByText(takenFriday)).toBeNull());
+});
+
 it('after a failure, the next send clears the sentence, whatever its answer says', async () => {
   const message = 'Keep the note to 280 characters or fewer.';
   const invalid = {

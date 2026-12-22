@@ -13,6 +13,8 @@ import { useTheme } from '@/theme/use-theme';
  * The assistant, up front on the customer's list (#64): the message composer's glass tray, floating
  * over the rows. The assistant answers about one visit, so the tray says which one, in the API's
  * words. Tapping it opens that visit's chat; a suggestion arrives written in, not sent.
+ * While the pro's offer waits for an answer, only its days can be picked, so there are no suggestions:
+ * the chat shows those days (#71).
  */
 export function AssistantTray({
   visit,
@@ -25,6 +27,7 @@ export function AssistantTray({
 }) {
   const glass = useGlass();
   const { colors } = useTheme();
+  const answering = visit.allowed_actions.includes('accept_proposal');
   return (
     <View testID="assistant-tray" onLayout={onLayout} style={[styles.tray, glass]}>
       <View style={styles.about}>
@@ -47,7 +50,7 @@ export function AssistantTray({
         <Icon name="message" color={colors.textMuted} />
         <Text style={[styles.body, { color: colors.textMuted }]}>Tell me what you need…</Text>
       </PressableScale>
-      <Suggestions onPick={(text) => onOpen(text)} />
+      {answering ? null : <Suggestions onPick={(text) => onOpen(text)} />}
     </View>
   );
 }

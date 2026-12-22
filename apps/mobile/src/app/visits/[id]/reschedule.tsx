@@ -9,7 +9,6 @@ import {
   Text,
   TextInput,
   View,
-  type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,6 +16,7 @@ import { api, ApiError } from '@/api/client';
 import type { MoveOption, Visit, VisitActionName } from '@/api/types';
 import { Button } from '@/components/action-button';
 import { DayBlocks } from '@/components/blocks';
+import { BottomBar, noAnchor } from '@/components/bottom-bar';
 import { Enter } from '@/components/enter';
 import { OfflineBanner } from '@/components/offline-banner';
 import { DayStrip } from '@/components/day-strip';
@@ -31,13 +31,6 @@ import { useTheme } from '@/theme/use-theme';
 import { paneColumn } from '@/theme/use-wide';
 import { markJustMoved } from '@/visits/just-moved';
 import { noAnswer, stillStandsForPro, takenSentence, useChange } from '@/visits/use-change';
-
-/**
- * On the web, a browser keeps a scroll that sits at its end pinned to the end: when the bar under it
- * grows, the days move up under the pro's finger (#60). React Native has no such anchoring, and
- * its style type has no key for the CSS property, so the web gets it here.
- */
-const noAnchor = { overflowAnchor: 'none' } as ViewStyle;
 
 /** The pro's two ways to change the date. A 409 names the one blocked, with the API's reason. */
 const ways: readonly VisitActionName[] = ['move_inside_window', 'propose_dates'];
@@ -96,9 +89,6 @@ export default function RescheduleScreen() {
   const [sent, setSent] = useState<Intent | null>(null);
   // After one of several days was gone, until the days are listed again.
   const [reloading, setReloading] = useState(false);
-  // The bar only grows. A send, an unpick or a shorter status line would take a line out of it,
-  // and at the end of the scroll the browser would pull the days down under the next tap (#60).
-  const [barHeight, setBarHeight] = useState(0);
 
   const navigation = useNavigation();
   const visit = useQuery({ queryKey: ['visit', id], queryFn: () => api.getVisit(id) });
@@ -208,10 +198,16 @@ export default function RescheduleScreen() {
     else if (noteError) failure = null;
     else if (change.mutation.isError) failure = stillStandsForPro(now);
   }
-  // Each of these stays true after a new pick, so the sentence stays until the next send (#60).
-  const [lastFailure, setLastFailure] = useState<string | null>(null);
-  if (failure !== null && failure !== lastFailure) setLastFailure(failure);
-  const said = busy ? null : (failure ?? lastFailure);
+  // Each of these stays true after a new pick, so the sentence stays until the next send, and the
+  // button does not jump under the next tap (#60). It names the date that stands, so it goes if
+  // that date changes (#71).
+  const stands = now?.scheduled_date.date ?? null;
+  const [last, setLast] = useState<{ sentence: string; stands: string | null } | null>(null);
+  if (failure !== null && (failure !== last?.sentence || stands !== last.stands)) {
+    setLast({ sentence: failure, stands });
+  }
+  const kept = last?.stands === stands ? last.sentence : null;
+  const said = busy ? null : (failure ?? kept);
 
   const trimmed = note.trim();
   // The API says which reasons need a note; the button asks for it before the API has to.
@@ -268,7 +264,7 @@ export default function RescheduleScreen() {
   const onSend = () => {
     if (!first || !reason || missing) return;
     setClosed(null);
-    setLastFailure(null);
+    setLast(null);
     const intent = { days, inside: !offering, reason, note: trimmed === '' ? null : trimmed };
     sending.current = intent;
     setSent(intent);
@@ -385,40 +381,24 @@ export default function RescheduleScreen() {
     // Why the last try did not go through sits with the button, under the scroll, not above the
     // days, so the next tap lands where the pro aims (#60).
     bar = (
-      <View
-        testID="reschedule-bar"
-        onLayout={(event) => {
-          const { height } = event.nativeEvent.layout;
-          if (height > barHeight) setBarHeight(height);
-        }}
-        style={[
-          styles.bar,
-          {
-            minHeight: barHeight,
-            backgroundColor: colors.background,
-            borderColor: colors.divider,
-          },
-        ]}
-      >
-        <View style={styles.barColumn}>
-          {said ? <Note tone="bad">{said}</Note> : null}
-          {missing ? null : (
-            <Enter kind="status" key={offering ? 'offer' : 'move'}>
-              <Text style={[styles.small, text]}>
-                {offering
-                  ? `Nothing moves yet. ${now.scheduled_date.label} is still yours until ${name} answers.`
-                  : `This moves right away. ${name} will see your reason.`}
-              </Text>
-            </Enter>
-          )}
-          <Button
-            label={action}
-            variant="main"
-            disabled={missing !== null || busy || !online || reloading}
-            onPress={onSend}
-          />
-        </View>
-      </View>
+      <BottomBar testID="reschedule-bar">
+        {said ? <Note tone="bad">{said}</Note> : null}
+        {missing ? null : (
+          <Enter kind="status" key={offering ? 'offer' : 'move'}>
+            <Text style={[styles.small, text]}>
+              {offering
+                ? `Nothing moves yet. ${now.scheduled_date.label} is still yours until ${name} answers.`
+                : `This moves right away. ${name} will see your reason.`}
+            </Text>
+          </Enter>
+        )}
+        <Button
+          label={action}
+          variant="main"
+          disabled={missing !== null || busy || !online || reloading}
+          onPress={onSend}
+        />
+      </BottomBar>
     );
   } else if (waitsForSignal(options, online) || waitsForSignal(visit, online)) {
     body = <Note tone="off">You’re offline. Your days show up when you have signal.</Note>;
@@ -509,10 +489,4 @@ const styles = StyleSheet.create({
     borderWidth: border.control,
     textAlignVertical: 'top',
   },
-  bar: {
-    paddingTop: space.md,
-    paddingBottom: space.lg,
-    borderTopWidth: border.hairline,
-  },
-  barColumn: { ...paneColumn, gap: space.sm, paddingHorizontal: space.xl },
 });
