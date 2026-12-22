@@ -2,7 +2,7 @@
 
 Picked on 2026-12-17 from five directions. It replaces Mend. Glass has a day theme and a night theme. The board that shows these tokens running in both themes is [`identity.html`](identity.html). Open it in any browser; it needs no network.
 
-This file covers the identity only. The product screens are in [`screens.html`](screens.html), built from these tokens.
+This file covers how the app looks and sounds, and [what a screen shows first](#what-comes-first). The product screens are in [`screens.html`](screens.html), built from these tokens.
 
 ## Idea
 
@@ -26,6 +26,26 @@ Ideas only, never assets.
 | Cal.com | Very large, tight numerals for the one date that matters, with almost no other color |
 | recent.design | Small, quiet monospace uppercase labels (SAT, WAS THU, NOW SAT) around the big numbers |
 | Radix Colors | Cool neutral steps with a job each: page, surface, a 3:1 control edge, and ink for fills and text |
+
+## What comes first
+
+Added on 2026-12-21. A screen can follow every token in this file and still hide the one thing a person has to do. These rules decide the order. The API still says what can be done; they say where it goes.
+
+| Rule | What it means | Where it came from |
+|---|---|---|
+| **1. What waits for you comes first** | A visit that needs an answer goes above notices, news and history, with its button. One main action on the first view | Three old notices filled the customer's phone, and the visit that needed an answer was under them (#84) |
+| **2. Known choices are tapped** | When the app knows the possible answers, it draws them with the control the product already has for them, such as the date chips. Writing is the fallback, one tap away | The assistant listed four dates in a sentence, and the customer had to type one back (#94) |
+| **3. What is required is in sight** | A required choice comes before a long list, never after it. Optional fields go last | The reasons the pro must pick from were under every date |
+| **4. A button that is off says what is missing** | In words, and in the order of the screen: the first missing thing from the top | "Pick a date first" is only right when the date is the first thing missing |
+| **5. A notice that stopped being true is not drawn** | An old request for an answer goes away once it is answered. Other old notices fold behind the newest | "Pick one of two dates" stayed after the customer had picked |
+
+**How to check it.** Open the screen at 390 × 844, and in the phones of `/both`, with old notices and a full list, not only on fresh data. Scroll nothing, and answer:
+
+1. What does this person have to do here?
+2. Can they see it, and its button?
+3. Is there anything required that they cannot see, and that nothing on screen tells them about?
+
+If the first view does not answer them, the order is wrong, even when every state and every token is right.
 
 ## Wordmark
 

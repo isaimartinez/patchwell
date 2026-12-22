@@ -5,7 +5,7 @@ A demo lawn care marketplace: a Laravel API and an Expo app, built with agents. 
 | Where | What |
 | --- | --- |
 | `docs/system-design.md` | The rules, states, API contract and flows. The source of truth for behavior |
-| `docs/design/identity.md` | Colors, type, motion and voice |
+| `docs/design/identity.md` | Colors, type, motion and voice, and what a screen shows first |
 | `docs/code-system.md` | Where each kind of file goes, and which way imports go. Read it before adding a file |
 | `docs/laravel-notes.md` | Laravel's ideas next to TypeScript, Express and Jest |
 | `docs/agent-log.md` | What the agents got wrong |
@@ -46,6 +46,7 @@ Agents never merge, force-push or push to `main`. `.claude/settings.json` and `.
 - Strict TypeScript, ESLint and Prettier. No `any`.
 - Values come from `src/theme`. Do not type a color, a size or a duration in a component.
 - Every screen has its loading, empty, error and offline states.
+- The first view of a screen, with nothing scrolled, shows what the person has to do and its button. The five rules are in "What comes first" in `docs/design/identity.md`.
 
 ### Motion
 

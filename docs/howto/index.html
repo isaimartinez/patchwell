@@ -127,6 +127,8 @@ ul.t{margin:0;padding-left:1.1em;display:grid;gap:8px;max-width:68ch}
 .err p{font-size:16px;color:var(--mute)}
 .white .err article{background:var(--bg)}
 .err .rule{color:var(--ok);background:var(--okbg);border-radius:12px;padding:10px 14px;font-weight:500}
+.flat article{background:var(--bg);grid-template-rows:auto 1fr auto}
+@media(min-width:961px){.flat{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* rules */
 .copy{position:relative}
 pre{margin:0;background:light-dark(#151829,#0A0B12);color:#ECEEF7;border-radius:20px;padding:24px;font:400 14.5px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:break-word}
@@ -228,6 +230,9 @@ figure{margin:0}
     <div><h3>Draw before building</h3><p>For the desktop layout, an agent made a clickable mock with sample data first. I chose the direction, and only then was it coded, one step per pull request.</p></div>
     <div><h3>Write the taste down</h3><p>Colors, type, motion and a list of things to avoid are in one file. All 21 color pairs in it pass their contrast target, by day and by night.</p></div>
   </div>
+  <div class="head"><h3>A design system also decides what comes first</h3>
+  <p>The agents followed the colors and the type, and three screens still made people look for what to do. I found them by using the demo. Each one is now a rule in the design system, and part of how every new screen is checked.</p></div>
+  <div class="err flat" id="first"></div>
 </div></section>
 
 <section class="band" id="stack"><div class="in">
@@ -381,6 +386,12 @@ put('shots',[
 ['w4','An entry that says what it does','I opened the live site on a wide window, and the way in was still a plain list of people. Now it shows a date that moves.','The entry: One visit, two people, one date, with the picker of sample people beside it'],
 ['w5','Both people at once','A viewer had to sign out to see the other side of a deal between two people. This page shows the pro and the customer next to each other. Both are the real app, and a change on one side shows on the other.','Two phones side by side: the pro’s visits and the customer’s visits',1]],
 ([f,n,t,a,b])=>`<figure${b?' class="big"':''}><img src="/howto/img/${f}.webp" alt="${a}" loading="lazy"><figcaption><b>${n}</b>${t}</figcaption></figure>`);
+
+put('first',[
+['The visit that needed an answer was off screen','Three old notices filled the customer’s phone. The visit waiting for an answer was under them.','What waits for you comes first, with its button.'],
+['The assistant wrote the dates in a sentence','It listed four days it already knew, and the customer had to type one of them back.','Known choices are tapped. Writing is the fallback.'],
+['The required reason was under every date','The pro had to scroll past all the days to say what happened, and could not send without it.','What is required is in sight, before any long list.']],
+([n,t,r])=>`<article><h3>${n}</h3><p>${t}</p><p class="rule">${r}</p></article>`);
 
 put('path',[
 ['App','Expo, in the browser or on a phone'],['CloudFront','One address per brand'],['Laravel API','On AWS Fargate. All the rules live here'],['PostgreSQL','On Amazon RDS, with no route to the internet'],['Claude Haiku 5.5','The API calls it, only for the assistant’s messages']],
