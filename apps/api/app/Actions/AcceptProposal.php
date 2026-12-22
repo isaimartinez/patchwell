@@ -74,6 +74,7 @@ final class AcceptProposal
                 'scheduled_date' => $to->toDateString(),
                 'window_start' => $to->toDateString(),
                 'window_end' => $to->toDateString(),
+                'refused_dates' => $visit->refusedAfter([$to], $from),
                 'last_move' => json_encode([
                     'from' => $from->toDateString(),
                     'to' => $to->toDateString(),

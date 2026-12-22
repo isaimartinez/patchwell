@@ -13,6 +13,7 @@ use App\Models\ProposalOption;
 use App\Models\Visit;
 use App\Visits\DateLabels;
 use App\Visits\MoveOption;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 
 /**
@@ -65,7 +66,30 @@ final class ListMoveOptions implements AssistantTool
             'next_step' => $options === []
                 ? 'No day has room. Say so plainly and offer a person.'
                 : 'Offer these by their labels. To prepare one, send its option_id to draft_move.',
+            ...$this->refused($visit, $options !== []),
         ];
+    }
+
+    /**
+     * The days to come that the pro said they cannot make (#71). Without them the model can only say
+     * such a day is not available, not why. Left out when there are none.
+     *
+     * @return array<string, mixed>
+     */
+    private function refused(Visit $visit, bool $hasOptions): array
+    {
+        $today = CarbonImmutable::now($visit->property->timezone)->toDateString();
+        $dates = array_filter($visit->refused_dates ?? [], fn (string $date) => $date > $today);
+        if ($dates === [] || $visit->pro === null) {
+            return [];
+        }
+        sort($dates);
+        $instead = $hasOptions ? 'name the two or three options closest to it, not all of them' : 'offer a person';
+
+        return ['pro_cannot_make' => [
+            'days' => array_map(fn (string $date) => ['date' => $date, 'label' => DateLabels::day(CarbonImmutable::parse($date))], $dates),
+            'state' => "{$visit->pro->firstName()} said they cannot make these days, so they cannot be prepared. If the customer asks for one, say so in one sentence, then {$instead}.",
+        ]];
     }
 
     /** Records the option with the day behind it: a `po_` id's day comes from the proposal. */

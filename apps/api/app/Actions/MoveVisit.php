@@ -223,6 +223,7 @@ final class MoveVisit
             'scheduled_date' => $to->toDateString(),
             // The first attempt only: a later move keeps when the pro first tried.
             'pro_tried_at' => ($visit->pro_tried_at ?? $now)->toDateTimeString(),
+            'refused_dates' => $visit->refusedAfter([$to], $from),
             'last_move' => json_encode([
                 'from' => $from->toDateString(),
                 'to' => $to->toDateString(),
