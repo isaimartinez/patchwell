@@ -461,6 +461,7 @@ export default function AssistantScreen() {
             <DraftCard
               draft={entry.draft}
               saving={confirm.mutation.isPending}
+              offline={!online}
               disabled={!online || send.isPending || discard.mutation.isPending}
               confirmLocked={discard.unanswered}
               discardLocked={confirm.unanswered}
@@ -611,6 +612,11 @@ export default function AssistantScreen() {
           </ScrollView>
           {chat.data && visit.data && allowed ? (
             <View style={styles.footer}>
+              {online ? null : (
+                <Text style={[styles.small, { color: colors.textMuted }]}>
+                  Writing needs signal.
+                </Text>
+              )}
               {daysWait && !writing ? (
                 <Button
                   label="Write something else"
@@ -652,7 +658,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { ...paneColumn, gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   column: { gap: space.lg },
-  footer: { ...paneColumn, paddingHorizontal: space.lg, paddingBottom: space.md },
+  footer: { ...paneColumn, gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.md },
   title: { ...type.title },
   small: { ...type.small },
 });

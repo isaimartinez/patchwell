@@ -40,6 +40,8 @@ const lookingSentence =
   'You asked for another pro. Thursday, January 14 stays booked while we look for one.';
 const nothingToDo = 'You don’t have to do anything. The new pro’s name will show up here.';
 const noAnswer = 'We didn’t hear back. Try again to make sure it went through.';
+const unsure =
+  'We didn’t hear back about another pro, so the dates are locked. Tap “Ask for another pro” to send it again.';
 const couldNotSave =
   'We couldn’t save that. Your Thursday, January 14 visit still stands. Try again, or ask for a person.';
 
@@ -219,7 +221,16 @@ it('after no answer, keeps the key, says so without claiming the visit stands, a
   await fireEvent.press(sheet().getByRole('button', { name: 'Keep Dana’s dates' }));
   await sheetGone();
   expect(screen.getByRole('radio', { name: 'Saturday, January 16' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Pick a date first' })).toBeDisabled();
+  // No date can be picked now, so nothing asks for one, and the way out is named (#71).
+  expect(screen.queryByRole('button', { name: /^(Pick a date first|Move to )/ })).toBeNull();
+  expect(screen.getByText(unsure)).toBeOnTheScreen();
+  expect(screen.queryByText(/^Pick one/)).toBeNull();
+  // Offline that way out is off too, and says why.
+  await act(async () => onlineManager.setOnline(false));
+  expect(screen.getByRole('button', { name: 'Ask for another pro' })).toBeDisabled();
+  expect(screen.getByText('This needs signal to send.')).toBeOnTheScreen();
+  await act(async () => onlineManager.setOnline(true));
+  expect(screen.queryByText('This needs signal to send.')).toBeNull();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Ask for another pro' }));
   await declineInSheet();
@@ -228,6 +239,28 @@ it('after no answer, keeps the key, says so without claiming the visit stands, a
   const keys = posts(calls).map((call) => call.headers['Idempotency-Key']);
   expect(keys).toHaveLength(4);
   expect(new Set(keys).size).toBe(1);
+});
+
+it('after no answer, an accept that failed before it says nothing: only what is open now does', async () => {
+  fakeApi({
+    'GET /visits/v1': ok(openProposal()),
+    'POST /proposals/p1/accept': problem(500, 'server_error', 'Server error'),
+    'POST /proposals/p1/decline': ['network', 'network', 'network'],
+  });
+  setSession({ token: 'tok', user: morgan });
+  await renderRouter('./src/app', { initialUrl: '/visits/v1' });
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Saturday, January 16' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Move to Saturday, January 16' }));
+  expect(await screen.findByText(couldNotSave)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Ask for another pro' }));
+  await declineInSheet();
+  await sheet().findByText(noAnswer);
+  await fireEvent.press(sheet().getByRole('button', { name: 'Keep Dana’s dates' }));
+  await sheetGone();
+
+  expect(screen.getByText(unsure)).toBeOnTheScreen();
+  expect(screen.queryByText(couldNotSave)).toBeNull();
 });
 
 const noInsets = {

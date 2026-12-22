@@ -13,7 +13,7 @@ import { NoticeList } from '@/components/notice-list';
 import { OfflineBanner } from '@/components/offline-banner';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
-import { AnswerCard, VisitRow } from '@/components/visit-row';
+import { AnswerCard, needsAnswer, VisitRow } from '@/components/visit-row';
 import { couldNotRefresh, queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
 import { colors, space, type } from '@/theme/tokens';
@@ -49,9 +49,6 @@ const over = (visit: Visit) =>
   visit.status === 'completed' ||
   visit.status === 'cancelled' ||
   visit.notice?.code === 'date_passed';
-
-/** The API lets the customer pick one of the pro's dates: the visit waits for them. */
-const needsAnswer = (visit: Visit) => visit.allowed_actions.includes('accept_proposal');
 
 /**
  * The visits that need no answer, in their groups (#71). Each keeps the API's order, and an empty
@@ -176,6 +173,7 @@ export function VisitList({
         </View>
       ) : null}
       <NoticeList
+        now={{ rows, until: visits.isError ? visits.dataUpdatedAt : null }}
         among={visits.isPending ? null : new Set(upToDate.map((row) => String(row.id)))}
       />
     </View>

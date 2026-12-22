@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { ChangeDraft, DateLabel, DraftDate, Visit } from '@/api/types';
 import { Button } from '@/components/action-button';
 import { MovedStitch } from '@/components/moved-stitch';
+import { needsSignal } from '@/components/offline-banner';
 import { Note } from '@/components/screen-state';
 import { border, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -15,6 +16,7 @@ import { useTheme } from '@/theme/use-theme';
 export function DraftCard({
   draft,
   saving,
+  offline,
   disabled,
   confirmLocked,
   discardLocked,
@@ -25,6 +27,8 @@ export function DraftCard({
   draft: ChangeDraft;
   /** The confirm is on its way. */
   saving: boolean;
+  /** Said under its button, which is off then. */
+  offline: boolean;
   /** Offline, a message on its way, or "Not this" on its way. */
   disabled: boolean;
   /** "Not this" got no answer: it stays the intent until the API answers it. */
@@ -60,6 +64,7 @@ export function DraftCard({
         label={saving ? 'Moving…' : draft.confirm_label}
         variant="main"
         disabled={saving || disabled || confirmLocked}
+        reason={offline && !saving && !confirmLocked ? needsSignal : undefined}
         onPress={onConfirm}
       />
       <Button label="Not this" disabled={saving || disabled || discardLocked} onPress={onDiscard} />
