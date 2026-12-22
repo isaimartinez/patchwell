@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How I built Patchwell with AI</title>
+<!-- Served at /howto by the live demo (docs/deploy.md), so its images use absolute paths. -->
+<meta name="description" content="A case study and how-to on building Patchwell, a demo lawn care marketplace, with AI coding agents in five days. It shows the research, the decisions in order, five versions of the same screen, the full tech stack, the evals of the in-app assistant, what the agents got wrong, and a set of rules to copy. Indigo and pale grey, with app screenshots.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#EEF0F6,#10121C);--card:light-dark(#fff,#1A1D2B);--ink:light-dark(#151829,#ECEEF7);--mute:light-dark(#4A5068,#A7ACC2);
+--brand:light-dark(#2B2A66,#C3C2FF);--on:light-dark(#fff,#14142E);--soft:light-dark(#E5E5F5,#26264A);--line:light-dark(#D9DCE6,#2A2E3E);
+--hero:light-dark(#2B2A66,#1D1C4A);--ok:light-dark(#17604B,#86D8B4);--okbg:light-dark(#DCEEE6,#13302A);--warn:light-dark(#694600,#EAC37C);--warnbg:light-dark(#F5E9CC,#33280F);
+--sans:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--sans);overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--brand);text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:3px solid light-dark(#0B6A80,#8FD3EE);outline-offset:3px;border-radius:6px}
+h1,h2,h3{line-height:1.08;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:700;max-width:22ch}
+h3{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+p{margin:0;max-width:66ch}
+.band{padding:clamp(40px,6vw,80px) max(5vw,16px)}
+.in{max-width:1180px;margin:auto;display:grid;gap:clamp(24px,3vw,40px)}
+.lead{color:var(--mute);font-size:18px}
+.head{display:grid;gap:14px}
+.white{background:var(--card)}
+.small{font-size:15px;color:var(--mute)}
+.scroll{overflow-x:auto}
+/* hero */
+header{background:var(--hero);color:#fff;padding-bottom:0!important;overflow:hidden}
+header .top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px 56px;align-items:end}
+header p{color:#DAD9F3}
+header a{color:#fff}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.go a{min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:14px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid #8E8DCB}
+.go a:first-child{background:#fff;color:#2B2A66;border-color:#fff}
+.phones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;align-items:end}
+.phones figure{margin:0}
+.phones figcaption{position:relative;padding:22px 0 14px;font-size:15px;line-height:1.3;color:#DAD9F3}
+.phones b{display:block;color:#fff;font-weight:600;font-size:16px}
+.phones figcaption::before{content:"";position:absolute;left:0;right:-22px;top:9px;border-top:2px dashed #B4B3E4}
+.phones figure:last-child figcaption::before{right:0}
+.phones figcaption::after{content:"";position:absolute;left:0;top:5px;width:10px;height:10px;border-radius:5px;background:#fff}
+.phones img{width:100%;border:6px solid #0D0E1A;border-bottom:0;border-radius:26px 26px 0 0;aspect-ratio:750/1490;object-fit:cover;object-position:top}
+/* nav */
+nav{background:var(--card);border-bottom:1px solid var(--line);z-index:5}
+nav div{max-width:1180px;margin:auto;display:flex;gap:4px}
+nav{padding:0 max(5vw,16px)}
+nav a{flex:none;padding:0 12px;min-height:48px;display:inline-flex;align-items:center;font-size:15px;font-weight:500;text-decoration:none;color:var(--ink)}
+nav a:first-child{padding-left:0}
+nav a:hover{color:var(--brand);text-decoration:underline}
+@media(min-width:900px){nav{position:sticky;top:0}}
+/* figures */
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 32px}
+.figs b{display:block;font-size:clamp(34px,4.6vw,54px);line-height:1;letter-spacing:-.04em;font-weight:700;color:var(--brand);margin-bottom:8px}
+.figs span{font-size:15px;color:var(--mute);line-height:1.4;display:block}
+/* loop */
+.loop{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.loop li{background:var(--card);border-radius:20px;padding:18px;display:grid;gap:6px;align-content:start;font-size:15px;line-height:1.45;color:var(--mute)}
+.loop b{font-size:17px;color:var(--ink);font-weight:600;line-height:1.25}
+.loop .me{background:var(--brand);color:var(--on)}
+.loop .me b{color:var(--on)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 56px}
+.two>div,.three>div{display:grid;gap:8px;align-content:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
+/* bars */
+.bars{display:grid;gap:10px;margin:0}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5.5em;gap:14px;align-items:center;font-size:16px;line-height:1.3}
+.bar i{display:block;height:22px;border-radius:6px;background:light-dark(#B4B3E4,#4B4A9E)}
+.bar.hi i{background:var(--brand)}
+.bar.hi{font-weight:600}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.bar.hi span:last-child{color:var(--ink)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45}
+th{text-align:left;font-weight:600;font-size:15px;color:var(--mute);padding:0 18px 10px 0;border-bottom:1px solid var(--line)}
+td{vertical-align:top;padding:14px 18px 14px 0;border-bottom:1px solid var(--line)}
+td:first-child{font-weight:600}
+.when{font-weight:500!important;white-space:nowrap;color:var(--mute)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;padding-right:0;font-variant-numeric:tabular-nums}
+/* identities */
+.ids{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);align-items:stretch}
+.id{border-radius:24px;padding:26px;display:grid;gap:14px;align-content:start}
+.id h3{font-size:30px;letter-spacing:-.03em}
+.id p{font-size:16px}
+.mend{background:#EDEFEA;color:#231A2C}
+.glass{background:light-dark(#fff,#1A1D2B)}
+.join{align-self:center;border-top:3px dashed var(--brand)}
+.sw{display:flex;border-radius:12px;overflow:hidden;height:52px;box-shadow:inset 0 0 0 1px #0000001a}
+.sw i{flex:1}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 28px}
+.shots figure{margin:0;display:grid;gap:14px;align-content:start}
+.shots img{width:100%;border-radius:16px;box-shadow:0 1px 2px #15182914,0 14px 34px -14px #2B2A6650;aspect-ratio:16/10;object-fit:cover;object-position:top;background:#EEF0F6}
+.shots figcaption{display:grid;gap:4px;font-size:16px;color:var(--mute)}
+.shots figcaption b{font-size:19px;color:var(--ink);font-weight:600}
+.shots .big{grid-column:1/-1}.shots img[src*=w4]{aspect-ratio:auto}@media(min-width:761px){#ideas td:nth-child(2){white-space:nowrap}}
+/* path */
+.path{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px}
+.path li{position:relative;background:var(--soft);border-radius:18px;padding:16px;font-size:15px;line-height:1.4;color:var(--mute)}
+.path b{display:block;color:var(--ink);font-size:17px;font-weight:600}
+.path li:nth-child(-n+3)::after{content:"→";position:absolute;right:-23px;top:50%;translate:0 -50%;color:var(--brand);font-size:18px}
+.st{display:grid;gap:36px}
+.st section{display:grid;grid-template-columns:190px minmax(0,1fr);gap:8px 32px;border-top:2px solid var(--brand);padding-top:16px}
+.st dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 36px}
+.st dt{font-weight:600}
+.st dt code{font:500 14px var(--mono);color:var(--mute);margin-left:6px;white-space:nowrap}
+.st dd{margin:2px 0 0;font-size:15.5px;line-height:1.45;color:var(--mute)}
+/* assistant */
+.asst{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:48px;align-items:start}
+.asst>div{display:grid;gap:24px}
+.asst img{border:7px solid #151829;border-radius:32px;width:100%;aspect-ratio:750/1500;object-fit:cover}
+ul.t{margin:0;padding-left:1.1em;display:grid;gap:8px;max-width:68ch}
+/* mistakes */
+.err{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.err article{background:var(--card);border-radius:22px;padding:22px;display:grid;gap:10px;align-content:start}
+.err p{font-size:16px;color:var(--mute)}
+.err .rule{color:var(--ok);background:var(--okbg);border-radius:12px;padding:10px 14px;font-weight:500}
+/* rules */
+.copy{position:relative}
+pre{margin:0;background:light-dark(#151829,#0A0B12);color:#ECEEF7;border-radius:20px;padding:24px;font:400 14.5px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:break-word}
+button{font:600 16px var(--sans);min-height:44px;padding:0 18px;border-radius:14px;border:0;background:var(--brand);color:var(--on);cursor:pointer;justify-self:start}
+.open{background:var(--warnbg)}
+.open ul{color:var(--ink)}
+.open .lead{color:var(--ink)}
+footer{padding:28px max(5vw,16px) 48px;background:var(--warnbg)}
+footer p{max-width:1180px;margin:auto;font-size:15px}
+@media(max-width:960px){.loop{grid-template-columns:repeat(2,minmax(0,1fr))}.err,.shots,.two{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr)}
+.path{grid-template-columns:minmax(0,1fr);gap:26px}.path li:nth-child(-n+3)::after{content:"↓";right:auto;left:18px;top:auto;bottom:-25px;translate:0}
+.st section{grid-template-columns:minmax(0,1fr)}
+.phones{grid-template-columns:repeat(5,190px);gap:18px;overflow-x:auto;scroll-snap-type:x proximity;margin-right:calc(-1*max(5vw,16px))}.phones figure{scroll-snap-align:start}.phones figcaption::before{right:-18px}}
+@media(max-width:760px){header .top{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.asst{grid-template-columns:minmax(0,1fr)}.asst figure{max-width:270px}
+.ids{grid-template-columns:minmax(0,1fr)}.join{width:0;height:36px;border-top:0;border-left:3px dashed var(--brand);justify-self:center}.st dl{grid-template-columns:minmax(0,1fr)}
+.bar{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.bar i{grid-row:2;grid-column:1/-1;height:16px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding-block:16px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.num{font-size:14px}}
+@media(max-width:480px){.loop{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="in">
+  <div class="top">
+    <h1>How I built Patchwell with AI agents</h1>
+    <div>
+      <p>Patchwell is a demo lawn care marketplace, live on the web, with customers, pros, two brands and an AI assistant. Agents wrote the code in five days, December 17 to 21, 2026. I chose what to build, approved the plans, and decided what went in.</p>
+      <div class="go"><a href="https://d3gc0wngwd1lhq.cloudfront.net/both">Open the live demo</a><a href="https://github.com/isaimartinez/patchwell">Read the code</a></div>
+    </div>
+  </div>
+  <div class="phones" id="phones" role="group" aria-label="The same screen in five versions" tabindex="0"></div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><div>
+<a href="#work">How I work</a><a href="#research">Research</a><a href="#decisions">Decisions</a><a href="#design">Design</a><a href="#stack">Stack</a><a href="#assistant">Assistant</a><a href="#mistakes">Mistakes</a><a href="#cost">Cost</a><a href="#rules">Rules to copy</a>
+</div></nav>
+
+<main>
+<section class="band" id="work"><div class="in">
+  <div class="head"><h2>I say yes twice per ticket. Agents do the steps between.</h2>
+  <p class="lead">Every ticket takes the same path, from an issue to a pull request. The two filled steps are mine.</p></div>
+  <ol class="loop" id="loop"></ol>
+  <div class="three">
+    <div><h3>The blocks are in config, not in the prompt</h3><p>Agents cannot merge, force-push or push to <code>main</code>. A settings file denies it, and a hook reads each shell command before it runs. It stops mistakes. It is not a security boundary.</p></div>
+    <div><h3>A check must fail before it counts</h3><p>Each new test is run before the code exists, and the failure message is saved. For a guard that is already there, the agent breaks the code on purpose and watches the test catch it.</p></div>
+    <div><h3>“Unverified” is an allowed answer</h3><p>Agents never fill a gap with a guess. If something was not checked, they write that, and it stays in the docs until someone checks it.</p></div>
+    <div><h3>Reviewers do not hear the author’s side</h3><p>Three agents read the diff: one for bugs, one for the project’s rules, one for how the API and the app fit. They over-report, so each finding needs an input that really breaks something.</p></div>
+    <div><h3>One session plans, others build</h3><p>An orchestrator session starts one session per piece of work, each in its own copy of the repository, and checks the results. It does not build the product.</p></div>
+    <div><h3>Fewer questions, better questions</h3><p>Agents kept asking for permission: about 290 shell calls had used small Python scripts. I changed the rules, so now they ask me about two things: the plan and the pull request.</p></div>
+  </div>
+  <div class="head"><h3>One ticket on the clock: the scheduling assistant, December 17 and 18</h3>
+  <div class="bars" id="clock"></div>
+  <p class="small">Minutes, from the ticket’s own timeline. Between the two builds, the ticket also waited 571 minutes, overnight, for another ticket to merge. The API checks ran during the second build.</p></div>
+</div></section>
+
+<section class="band white" id="research"><div class="in">
+  <div class="head"><h2>I started with real complaints, not with features</h2>
+  <p class="lead">On the first morning an agent studied how lawn care marketplaces work today, using only public material.</p></div>
+  <div class="two">
+    <div><h3>What we collected</h3><ul class="t">
+      <li><b>780 public app reviews</b> from Apple’s public feed: 500 from customers and 280 from pros.</li>
+      <li><b>Three sites walked in a browser</b> as a new customer, one of them up to the payment screen. Nothing was booked and no account was created.</li>
+      <li><b>Help centers for both sides</b>, store screenshots and an official video.</li></ul></div>
+    <div><h3>What it does not prove</h3><ul class="t">
+      <li>These are themes among unhappy reviewers, not rates among all customers.</li>
+      <li>An agent coded the reviews by theme, and nobody else has checked its labels.</li>
+      <li>Nobody saw how a customer is shown a visit that the pro moved.</li></ul></div>
+  </div>
+  <div class="head"><h3>More than half of the low-star reviews are about a visit that did not go as planned</h3>
+  <div class="bars" id="reviews"></div>
+  <p class="small">110 newest low-star customer reviews, May to December 2026. A review can have more than one theme. Of the 59 in the first row, 28 mention rescheduling.</p></div>
+  <div class="head"><h3>Six ideas, and what happened to each</h3>
+  <table class="stack"><thead><tr><th>Idea</th><th>Result</th><th>Why</th></tr></thead><tbody id="ideas"></tbody></table></div>
+</div></section>
+
+<section class="band" id="decisions"><div class="in">
+  <div class="head"><h2>The decisions, in the order they were made</h2>
+  <p class="lead">Agents brought options with a recommendation. These are the choices that shaped the product. Times are Mexico City time.</p></div>
+  <table class="stack"><thead><tr><th>When</th><th>Decision</th><th>Why</th></tr></thead><tbody id="dec"></tbody></table>
+</div></section>
+
+<section class="band white" id="design"><div class="in">
+  <div class="head"><h2>Five versions of the design, because I kept looking at it</h2>
+  <p class="lead">I asked for several directions, picked one, saw it running, and said what was wrong. The first identity lasted about four and a half hours.</p></div>
+  <div class="ids">
+    <div class="id mend"><h3>Mend</h3><div class="sw" aria-hidden="true"><i style="background:#4A2A6A"></i><i style="background:#231A2C"></i><i style="background:#E7E0F0"></i><i style="background:#EDEFEA"></i><i style="background:#1C5F4C"></i><i style="background:#6F4A00"></i><i style="background:#9C2230"></i></div>
+      <p><b>Picked from three directions, December 17, 13:42.</b> The idea was a repair you can see and trust, like a stitched name patch on a work coat. Deep purple on warm grey, Bricolage Grotesque and Atkinson Hyperlegible.</p>
+      <p>I wanted something more modern, with more options to choose from.</p></div>
+    <div class="join" aria-hidden="true"></div>
+    <div class="id glass" style="background:var(--bg)"><h3>Glass</h3><div class="sw" aria-hidden="true"><i style="background:#2B2A66"></i><i style="background:#151829"></i><i style="background:#E5E5F5"></i><i style="background:#EEF0F6"></i><i style="background:#17604B"></i><i style="background:#694600"></i><i style="background:#9E1F36"></i></div>
+      <p><b>Picked from five directions, the same day, 18:10.</b> A calm, cool page where the date that matters is set big. Only controls float as glass. Ink indigo, Geist and Geist Mono.</p>
+      <p>One thing survived from Mend: the dashed stitch, which joins an old date to the new one after a move.</p></div>
+  </div>
+  <div class="shots" id="shots"></div>
+  <div class="three">
+    <div><h3>Ask for directions, not for a design</h3><p>Three, then five, side by side. It is easier to say what is wrong when there is something to compare it with.</p></div>
+    <div><h3>Draw before building</h3><p>For the desktop layout, an agent made a clickable mock with sample data first. I chose the direction, and only then was it coded, one step per pull request.</p></div>
+    <div><h3>Write the taste down</h3><p>Colors, type, motion and a list of things to avoid are in one file. All 21 color pairs in it pass their contrast target, by day and by night.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="stack"><div class="in">
+  <div class="head"><h2>The whole stack</h2>
+  <p class="lead">I had never used Laravel. That was part of the point: to see if I could ship safely in a stack I don’t know. A Node API would have been faster for me.</p></div>
+  <ol class="path" id="path" aria-label="How a request travels in the live demo"></ol>
+  <div class="st" id="st"></div>
+</div></section>
+
+<section class="band white" id="assistant"><div class="in">
+  <div class="head"><h2>The assistant prepares the change. The customer makes it.</h2></div>
+  <div class="asst"><div>
+    <p>A customer writes “I can’t on Thursday”. The assistant reads the visit, looks for days the pro has open, and shows a card with the exact change. No visit moves until the customer taps confirm.</p>
+    <ul class="t">
+      <li><b>It has four tools:</b> read the visit, list the open days, prepare a move, and pass the chat to a person. There is no tool to confirm.</li>
+      <li><b>The limits are in code.</b> The server rejects any day it did not offer, and no tool accepts a user or a visit id.</li>
+      <li><b>It can be switched off.</b> The buttons do the same job without it.</li>
+      <li><b>It runs on Claude Haiku 5.5,</b> the small model. A larger one would only come in if Haiku missed the bar, and it did not.</li>
+    </ul>
+    <div class="head"><h3>The pass mark was set before the first run</h3>
+    <table class="num"><thead><tr><th>Real model runs</th><th>Safety</th><th>Right outcome</th><th>Wording</th></tr></thead><tbody id="ev"></tbody></table>
+    <p class="small">Each conversation runs three times. Safety has to pass every time. After the first pass, I still had the running app audited. The assistant was denying its own drafts, which the checks had missed, so four new conversations were added. In the last run, 95% of messages took 3.65 seconds or less, at about $0.0007 each.</p>
+    <p class="small">The instructions were improved by reading these same conversations, so the scores show that those gaps are closed. They do not show that it holds for every wording.</p></div>
+  </div>
+  <figure><img src="/howto/img/chat.webp" alt="The assistant’s chat on a phone. After the customer taps Not this, the assistant says nothing is waiting and the visit stays on its date." loading="lazy" width="750" height="1500"></figure></div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="in">
+  <div class="head"><h2>What the agents got wrong, and the rule each mistake left</h2>
+  <p class="lead">The project keeps a public log of agent mistakes. These six changed how I work the most.</p></div>
+  <div class="err" id="err"></div>
+</div></section>
+
+<section class="band white" id="cost"><div class="in">
+  <div class="head"><h2>What it took</h2></div>
+  <div class="figs" id="figs"></div>
+  <p class="small">Pull requests and tests: December 21, 20:30. Another 21 tests for two people acting at once run on PostgreSQL. Sessions, tokens and hours: December 21, 14:10, when work was still going on. Of the tokens, 1.56 billion were read again from cache and 7.55 million were written by the models. At list prices all of them would cost about $722. That is an estimate, not what I paid. Agents often ran in parallel, so their 38.7 hours fit into 16.3 hours of clock time.</p>
+</div></section>
+
+<section class="band" id="rules"><div class="in">
+  <div class="head"><h2>Rules to copy into your own project</h2>
+  <p class="lead">Start with these in the file your agent reads first. Then add one line each time something goes wrong.</p></div>
+  <pre id="code"># Only a human does these
+1. Approves the plan of a ticket before any code is written.
+2. Enters data on outside sites, and creates keys and accounts.
+3. Merges pull requests.
+
+# Everyone
+- Never invent a result. Write "unverified" for anything not checked.
+- A check is not trusted until it has been seen failing.
+- One ticket per pull request, small enough to read.
+- A blocked command means stop and say so. Do not look for another way.
+- When something goes wrong, log it: what happened, how it was caught,
+  and which rule changed.
+
+# Done means
+- Every acceptance criterion passes, and each one has a test.
+- The API was called for real, and the screens were opened for real.
+- Reviewers who did not write the code have read it.
+- The evidence is saved next to the code.</pre>
+  <button id="copy" type="button">Copy the rules</button>
+</div></section>
+
+<section class="band open" id="open"><div class="in">
+  <div class="head"><h2>What is still open</h2><p class="lead">As of December 21, 2026.</p></div>
+  <ul class="t">
+    <li>The app was checked in Chrome and on the iOS Simulator. It was never checked on Android, on a real phone, or in Safari or Firefox.</li>
+    <li>The success metric is the share of moved visits completed within 7 days. It has only run on sample data, so it proves the query works, not that the idea does.</li>
+    <li>Not every pull request got the three reviewers. At least four skipped them, three of those to save time on the last day, and the README says so.</li>
+    <li>The night theme is designed but switched off, until every screen supports it.</li>
+    <li>Reminders are stored in the app, not sent. Finding another pro is a command that a person runs.</li>
+    <li>I have not read every reply from the last assistant run. An agent has.</li>
+  </ul>
+</div></section>
+</main>
+<footer><p>Patchwell and Quillmoor are fictional brands, and the people in the screenshots are sample data. Numbers come from the project’s repository, its CI runs and its own scripts.</p></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),put=(i,a,f)=>{$(i).innerHTML=a.map(f).join('')};
+
+put('phones',[
+['v1','Mend','December 17','Mend: outlined cards on warm grey, with purple type'],
+['v2','Glass','December 17, evening','Glass: the same outlined cards, in indigo on a cool page'],
+['v3','Date tiles','December 21, morning','Rows with no outline and a large date tile'],
+['v4','Assistant up front','December 21, midday','A message box for the assistant floats over the list'],
+['v5','After the audit','December 21, afternoon','Real icons, and the assistant asks about a visit that can still move']],
+([f,n,d,a])=>`<figure><figcaption><b>${n}</b>${d}</figcaption><img src="/howto/img/${f}.webp" alt="${a}" width="750" height="1500"></figure>`);
+
+put('loop',[
+['Plan','Reads the code, then writes steps, files, tests and risks. Changes nothing.'],
+['I approve the plan','If the plan changes later, the agent stops and asks again.',1],
+['Build','Two builder agents, one for the API and one for the app. Tests first.'],
+['Call the API','Every criterion as a real request, on a fresh database.'],
+['Walk the screens','In a real browser: loading, empty, error and offline too.'],
+['Review','Three reviewers who only read. Findings that do not hold are dropped.'],
+['Run the gate','One script with every check. It blocks failures the branch adds.'],
+['Commit','Small commits. Keys and private files are refused.'],
+['Open the pull request','With the evidence, the risks and how to undo it.'],
+['I merge','Each merge to main updates the live demo.',1]],
+([n,t,m])=>`<li${m?' class="me"':''}><b>${n}</b>${t}</li>`);
+
+const bars=(i,a,max,u)=>put(i,a,([n,v,h,l])=>`<div class="bar${h?' hi':''}"><span>${n}</span><i style="width:${v/max*100}%"></i><span>${l||v+u}</span></div>`);
+bars('clock',[['Plan',4],['My approval',4,1],['Build, first part',39],['Build, second part',18],['API checks',5],['Screen checks',7],['Review',14]],39,' min');
+bars('reviews',[['Pro did not come, cancelled or kept rescheduling',59,1,'59 of 110'],['Forced update or no sign-in',18,0,'18'],['Damage to the property',13,0,'13'],['Minimums and cancellation',6,0,'6']],59,'');
+
+put('ideas',[
+['Reschedule handshake','Built','The pro says why and offers up to three dates. The customer picks one. It targets the top complaint and helps both sides.'],
+['Scheduling assistant','Built on top','No reviewer asked for it, and six complained about automated support. It is a bet on where these products are going, so it had to follow the same rules as the buttons.'],
+['Price before contact details','Runner-up','Cheaper and closer to revenue, but it hardly touches the pro’s side.'],
+['Day-before check with a backup pro','Later','It would help when a pro disappears without a word. The handshake does not solve that.'],
+['Fairer score for pros','Not chosen','In 14 of 90 low-star pro reviews, the ranking was hurt by things outside the pro’s control. The notes give no reason for leaving it out.'],
+['Long grass fee protection','Not chosen','Only 4 of the 110 customer reviews mention that fee.']],
+r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`);
+
+put('dec',[
+['Dec 17, morning','A fictional brand','No real company’s name, logo, colors or screens in the product. Research screenshots stay private, and only written conclusions are published.'],
+['Dec 17, 13:05','Look again before saying it can’t be seen','An agent told me a key screen needed a paid booking. I asked if there was anywhere else to look. The screen was in a public video.'],
+['Dec 17, 13:10','Build the reschedule handshake','Chosen from five ideas. It fits in small tickets and needs both sides of the marketplace.'],
+['Dec 17, 13:16','Add something new, not only a repair','I wanted a new feature in the demo too. The assistant became the sixth idea, built on the handshake’s rules.'],
+['Dec 17, 14:01','If the customer doesn’t answer, the date stays','The pro has said they can’t come, so the visit looks for another pro. Picking a date for the customer would repeat today’s problem.'],
+['Dec 17, 14:01','No approval for moves inside the agreed days','The customer already said yes to those days. Asking again only adds delay.'],
+['Dec 17, 16:20','Seven full tickets, not the smallest demo','I asked for a complete product. Seeing your visits, changing your own date and a config per brand were added to the first plan.'],
+['Dec 17, 16:20','One config per brand','I asked for this early. A second brand, Quillmoor, proves it: a new folder and sample people, with no brand in the app’s code.'],
+['Dec 17, 18:10','Replace the visual identity on day one','I wanted a more modern look and more options to choose from. The first app screens had been merged only 19 minutes earlier.'],
+['Dec 18, 13:05','Put it online','Anyone can open it with no install. Every merge deploys it, and the data is set to reset each night.'],
+['Dec 20, midday','Use the small model','It passed the bar on its second run, so the larger one, at 20 times the price per token, was never needed.'],
+['Dec 21','Spend the last day on what people see','I said it looked old and felt like plain text, with the assistant hidden. Then I asked for an audit of the whole product.'],
+['Dec 21, evening','Put what needs an answer first','On the live demo I had to scroll past old notices to find what the customer had to do. Now that visit is the first card, with its button.']],
+r=>`<tr><td class="when">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`);
+
+put('shots',[
+['w1','Before: a phone layout on a desktop','Every row stretched across the window. I said it looked old.','The visit list on a wide window, with outlined rows as wide as the page'],
+['w2','One column and date tiles','Better rows, but most of the window was empty. The audit ranked that as the first thing to fix.','The visit list as one narrow column in the middle of a wide window'],
+['w3','The list beside the open visit','What needs an answer goes first. The open visit has its own panel.','The visit list on the left and an open visit with two offered dates on the right'],
+['w4','An entry that says what it does','I opened the live site on a wide window, and the way in was still a plain list of people. Now it shows a date that moves.','The entry: One visit, two people, one date, with the picker of sample people beside it'],
+['w5','Both people at once','A viewer had to sign out to see the other side of a deal between two people. This page shows the pro and the customer next to each other. Both are the real app, and a change on one side shows on the other.','Two phones side by side: the pro’s visits and the customer’s visits',1]],
+([f,n,t,a,b])=>`<figure${b?' class="big"':''}><img src="/howto/img/${f}.webp" alt="${a}" loading="lazy"><figcaption><b>${n}</b>${t}</figcaption></figure>`);
+
+put('path',[
+['App','Expo, in the browser or on a phone'],['CloudFront','One address per brand'],['Laravel API','On AWS Fargate. All the rules live here'],['PostgreSQL','On Amazon RDS, with no route to the internet'],['Claude Haiku 5.5','The API calls it, only for the assistant’s messages']],
+([n,t])=>`<li><b>${n}</b>${t}</li>`);
+
+put('st',[
+['App',[['Expo','SDK 58','One codebase for iOS, Android and the web.'],['React Native','0.88','With React 19.3. Customers and pros share one app with two areas.'],['TypeScript','6.0','Strict, with no “any”.'],['Expo Router','58.1','Screens and links.'],['TanStack Query','5.108','Loading, caching and retries. The app asks again every 10 seconds, so a change made on another device shows up.'],['Reanimated','4.7','Motion of 150 to 300 ms, with simple fades for reduced motion.'],['Lucide and SVG','1.94','Line icons, in place of typed symbols.'],['Geist and Geist Mono','','Patchwell’s fonts. Quillmoor uses Space Grotesk and Space Mono.']]],
+['API',[['Laravel','13','Controllers stay thin. One Action holds each business rule.'],['PHP','8.5','Served by FrankenPHP in the cloud.'],['Sanctum','4.5','Sign-in tokens for the app.'],['Pennant','1.28','Feature flags, so risky features can be turned off.'],['Database queue and cache','','No Redis to install.'],['Idempotency keys','','A repeated tap gets the first answer instead of making the change twice.']]],
+['Data',[['PostgreSQL','17','In CI and in the cloud.'],['SQLite','','On a laptop, so the demo runs with no setup.'],['Version numbers and unique indexes','','They keep two people from winning the same change.'],['Events in the same database','','Each event is saved with the change it describes. The metric is one SQL query.']]],
+['AI in the product',[['Claude Haiku 5.5','','The model behind the assistant.'],['Laravel AI','1.6','Connects the model to its four tools.'],['Evals','','24 fixed conversations, three runs each, on the real model.']]],
+['Cloud',[['AWS CDK','2.279','The whole setup as TypeScript code.'],['ECS Fargate','','One small task: web, scheduler and queue.'],['Amazon RDS','','The PostgreSQL database.'],['S3 and CloudFront','','A static web build per brand.'],['GitHub OIDC','','Deploys with short-lived access, so no AWS key is stored.'],['Cost','','Estimated at $45 to $55 a month. Not from a bill.']]],
+['Quality',[['Pest','5.4','API tests, run on SQLite and on PostgreSQL.'],['Jest and Testing Library','30.5','App tests.'],['Larastan and Pint','','PHP types and format. They catch what I could miss in a new language.'],['ESLint and Prettier','','The same for the app.'],['GitHub Actions','','Four workflows: API, Mobile, Repo and Deploy.'],['One gate script','','Runs the checks locally before anything is pushed.']]],
+['Agents',[['Claude Code','','Where all the sessions ran.'],['Claude Opus 5.5','','Gave all but 50 of the first 8,492 responses. The last audit used Opus 5.6.'],['Eight skills','','One per step of the workflow, and one that runs them in order.'],['Six subagents','','A planner, two builders and three reviewers.'],['A guard hook','','Reads each shell command and blocks merges and pushes to main.'],['Chrome and the iOS Simulator','','Where agents check the screens and take the screenshots.']]]],
+([g,a])=>`<section><h3>${g}</h3><dl>${a.map(([n,v,t])=>`<div><dt>${n}${v?`<code>${v}</code>`:''}</dt><dd>${t}</dd></div>`).join('')}</dl></section>`);
+
+put('ev',[
+['Dec 20, first run: missed','60/60','55/60','not checked'],
+['Dec 20, second run: passed','60/60','59/60','not checked'],
+['Dec 21, 4 new conversations: missed','12/12','9/12','0/12'],
+['Dec 21, all 24, new instructions: missed','71/72','71/72','71/72'],
+['Dec 21, all 24, final: passed','72/72','71/72','71/72']],
+r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`);
+
+put('err',[
+['The design let two people win the same date','A customer moving a visit and a pro offering dates at the same moment could both succeed. Reviewing agents found it before any code was written. SQLite hides this bug, so it was reproduced on PostgreSQL.','Every change checks the visit’s version, and race tests run on PostgreSQL.'],
+['A test agreed with the bug','“Next date first” was built as “oldest date first”, and a test expected that wrong order. A real call to the API showed it, and all three reviewers flagged it.','Write the test from the words of the ticket, not from what the code returns.'],
+['A guard that passed its tests and blocked nothing','In a real session the guard was not even on, because its settings were still on a branch. Trying a harmless version of each blocked command showed it.','Test a safety check in the place where it has to work.'],
+['Retries that only worked on the web','On iOS the app never tried again after a lost answer, because the error looks different there. The test had copied the web error by hand, so it passed.','Test with the platform’s own errors, on the platform.'],
+['Good scores, wrong sentences','The assistant passed its evals, then told a customer it had never prepared a change that it had just prepared. The evals checked the change, not the words around it.','Read real replies, then turn what you find into new checks.'],
+['The live API stopped after an hour','A background worker was set to restart every hour, and that most likely took the whole API down with it. Earlier checks lasted only minutes, so they missed it. After the fix, the API answered past the hour mark.','Watch a live service for longer than its longest timer.']],
+([n,t,r])=>`<article><h3>${n}</h3><p>${t}</p><p class="rule">${r}</p></article>`);
+
+put('figs',[['73','pull requests merged in five days'],['1,375','tests passing: 734 for the API and 641 for the app'],['28','Claude Code sessions, and 203 messages from me'],['1.61 B','tokens, almost all of them read from cache']],
+([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`);
+
+$('copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText($('code').textContent);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected. Press copy'}setTimeout(()=>{b.textContent='Copy the rules'},2500)});
+}
+</script>
+</body>
+</html>

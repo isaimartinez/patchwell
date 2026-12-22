@@ -25,6 +25,7 @@ flowchart LR
 | Part | Choice | Why |
 | --- | --- | --- |
 | Web app | `expo export --platform web` once per brand, in a private S3 bucket behind CloudFront | One address per brand, HTTPS on `*.cloudfront.net` with no domain to buy |
+| `/howto` | [`docs/howto/`](howto/index.html), one static page and its images, copied into each brand's web build | How the project was built, on the same address as the demo. The page's fonts come from Google Fonts |
 | API address | The same CloudFront distribution sends `/api/*` to the load balancer | The app calls `/api/v1` on its own origin, so the browser makes no cross-origin request. The API's CORS setting stays as it is for local runs and native apps |
 | API | One Fargate task, 0.5 vCPU and 1 GB, ARM, with three containers from one image (`apps/api/Dockerfile`) | `web` migrates on start and serves. `scheduler` runs `patchwell:proposal-deadlines` every minute (#18: the reminder and the expiry, only while `PATCHWELL_PROPOSAL_EXPIRY` is on), `patchwell:check-booked` daily at 08:30 UTC (#18: reports any day whose `booked` differs from its visits and holds) and the nightly reset. `queue` is ready for queued jobs. Its worker exits every hour, and ECS restarts only that container |
 | Database | RDS PostgreSQL 17, `db.t4g.micro`, 20 GB, encrypted, one day of backups, in subnets with no route to the internet | Only the task's security group reaches it |

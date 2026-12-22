@@ -135,6 +135,8 @@ jobs:
           for brand in ${PATCHWELL_BRANDS//,/ }; do
             EXPO_PUBLIC_BRAND="$brand" EXPO_PUBLIC_API_URL=/api/v1 \
               npx expo export --platform web --output-dir "dist-brands/$brand"
+            # How it was built, at /howto on each address (#71).
+            cp -R ../../docs/howto "dist-brands/$brand/howto"
           done
       - uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -160,3 +162,9 @@ jobs:
         run: |
           scripts/deploy-smoke.sh "${{ steps.urls.outputs.patchwell }}" morgan@patchwell.test patchwell
           scripts/deploy-smoke.sh "${{ steps.urls.outputs.quillmoor }}" rowan@quillmoor.test quillmoor
+      - name: Open /howto on each brand's live address
+        run: |
+          for url in "${{ steps.urls.outputs.patchwell }}" "${{ steps.urls.outputs.quillmoor }}"; do
+            curl -fsS "$url/howto" | grep -q '<title>How I built Patchwell with AI</title>'
+            curl -fsS -o /dev/null "$url/howto/img/v1.webp"
+          done
