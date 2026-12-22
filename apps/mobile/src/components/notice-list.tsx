@@ -18,15 +18,27 @@ const asks: ReadonlySet<Notification['code']> = new Set(['dates_offered', 'answe
 type Loaded = { rows: readonly Visit[]; until: number | null };
 
 /**
+ * News that names the visit's date, and what the API says on the visit while that is still its date
+ * (#71). Another change since then makes it false: a date someone moved again is not the visit's.
+ * The server writes the news after the move it tells, so news from before the last move is older.
+ */
+const holds: Partial<Record<Notification['code'], (visit: Visit, at: string) => boolean>> = {
+  pro_kept_date: ({ notice }) => notice?.code === 'pro_kept_date',
+  moved_by_pro: ({ last_move: move }, at) => move?.by === 'pro' && !isBefore(at, move.at),
+  customer_picked: ({ last_move: move }, at) =>
+    move?.picked_offer === true && !isBefore(at, move.at),
+};
+
+const isBefore = (one: string, other: string) => Date.parse(one) < Date.parse(other);
+
+/**
  * News that its own visit no longer agrees with (#71). While the visit waits for an answer, the news
- * is from before that. "Dana can make it after all" holds only while the API says it on the visit too.
- * After a refresh that failed, the visits say nothing about news newer than them.
+ * is from before that. After a refresh that failed, the visits say nothing about news newer than them.
  */
 function isOver(notice: Notification, { rows, until }: Loaded) {
   const visit = rows.find((row) => String(row.id) === notice.visit_id);
   if (!visit || (until !== null && Date.parse(notice.created_at) > until)) return false;
-  const kept = notice.code === 'pro_kept_date' && visit.notice?.code !== 'pro_kept_date';
-  return kept || needsAnswer(visit);
+  return needsAnswer(visit) || holds[notice.code]?.(visit, notice.created_at) === false;
 }
 
 /**
@@ -53,7 +65,7 @@ export function NoticeList({ among, now }: { among: ReadonlySet<string> | null; 
   });
   const list = (notices.data?.data ?? []).filter((notice, at, every) => {
     if (asks.has(notice.code)) return among !== null && !among.has(notice.visit_id);
-    if (notice.code === 'pro_kept_date') {
+    if (holds[notice.code]) {
       // It can stop being true, so it waits for the visits too. Only the last one names the date.
       const same = (one: Notification) =>
         one.code === notice.code && one.visit_id === notice.visit_id;

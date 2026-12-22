@@ -250,7 +250,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  acts: { minHeight: size.chatDay, paddingTop: space.sm, paddingBottom: space.sm },
+  // Three to a row in the chat: with the full padding "30" broke into two lines (#71).
+  acts: {
+    minHeight: size.chatDay,
+    paddingHorizontal: space.md,
+    paddingTop: space.sm,
+    paddingBottom: space.sm,
+  },
   fill: { ...StyleSheet.absoluteFill },
   weekday: { ...type.monoLabel },
   day: { ...type.dateNumber },

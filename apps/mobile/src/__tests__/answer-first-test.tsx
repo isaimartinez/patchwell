@@ -10,6 +10,7 @@ import {
   morgan,
   movable,
   movedByCustomer,
+  movedByPro,
   notification,
   openProposal,
   problem,
@@ -50,8 +51,9 @@ const offered = (visitId = 'v1') =>
     visit_id: visitId,
   });
 const reminder = deadlineNotices.answerReminder();
+/** News that nothing on its visit can contradict. */
 const news = (n: number) =>
-  notification({ id: `news-${n}`, code: 'moved_by_pro', title: `News ${n}`, visit_id: 'v2' });
+  notification({ id: `news-${n}`, code: 'customer_declined', title: `News ${n}`, visit_id: 'v2' });
 
 async function openList(
   visits: Visit[] | Reply,
@@ -253,6 +255,68 @@ describe('the news', () => {
     await screen.findAllByTestId('visit-row');
     expect(screen.queryByRole('button', { name: /earlier notice/ })).toBeNull();
   });
+
+  const own = {
+    from: { date: '2027-01-15', label: 'Friday, January 15' },
+    to: { date: '2027-01-14', label: 'Thursday, January 14' },
+    by: 'customer' as const,
+    reason: null,
+    note: null,
+    inside_window: true,
+    picked_offer: false,
+    at: '2027-01-11T19:00:00Z',
+  };
+  const moved = notification({ title: 'Dana moved your visit' });
+  const before = { ...moved, created_at: '2027-01-11T17:00:00Z' };
+  const picked = notification({ code: 'customer_picked', title: 'Morgan picked Saturday' });
+
+  it.each([
+    ['the pro moved it stays while that is its last move', moved, movedByPro(), morgan, true],
+    [
+      'the pro moved it goes once the customer did',
+      moved,
+      visit({ last_move: own }),
+      morgan,
+      false,
+    ],
+    ['the pro moved it goes with a new pro', moved, visit({ last_move: null }), morgan, false],
+    ['the pro moved it goes once the pro moved it again', before, movedByPro(), morgan, false],
+    ['a date was picked stays while it stands', picked, movedByCustomer(), dana, true],
+    [
+      'a date was picked goes once the customer took another',
+      picked,
+      visit({ last_move: own }),
+      dana,
+      false,
+    ],
+    ['a date was picked goes once the pro moved it', picked, movedByPro('pro'), dana, false],
+    [
+      'a date was picked goes once another offer was',
+      { ...picked, created_at: before.created_at },
+      movedByCustomer(),
+      dana,
+      false,
+    ],
+    ['it moved stays when its visit is not among the ones loaded', moved, later, morgan, true],
+  ])('that %s', async (_, notice, now, user, drawn) => {
+    await openList([now], [notification({ ...news(9), visit_id: 'v9' }), notice], user);
+
+    await screen.findByRole('heading', { name: 'News 9' });
+    await screen.findAllByTestId('visit-row');
+    expect(screen.queryAllByRole('button', { name: '1 earlier notice' })).toHaveLength(
+      drawn ? 1 : 0,
+    );
+  });
+
+  it('that the pro moved it is drawn once per visit, the last time', async () => {
+    const older = { ...moved, id: 'n0', title: 'Dana moved your visit before' };
+    await openList([movedByPro()], [moved, older]);
+
+    expect(await screen.findByRole('heading', { name: moved.title })).toBeOnTheScreen();
+    await screen.findAllByTestId('visit-row');
+    expect(screen.queryByRole('button', { name: /earlier notice/ })).toBeNull();
+  });
+
   it('shows the newest, and the earlier ones behind one button', async () => {
     await openList([proVisit()], [news(3), news(2), news(1)], dana);
 

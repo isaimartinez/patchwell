@@ -413,8 +413,8 @@ it('never asks for the chat with the assistant again', async () => {
 });
 
 it('brings a new notice without touching the ones on screen', async () => {
-  const old = notification({ id: 'n1', title: 'Old news' });
-  const fresh = notification({ id: 'n2', title: 'Fresh news' });
+  const old = notification({ id: 'n1', code: 'customer_declined', title: 'Old news' });
+  const fresh = notification({ id: 'n2', code: 'customer_declined', title: 'Fresh news' });
   await open('/visits', { 'GET /notifications': [page([old]), page([fresh, old])] });
   await screen.findByRole('heading', { name: 'Old news' });
 
