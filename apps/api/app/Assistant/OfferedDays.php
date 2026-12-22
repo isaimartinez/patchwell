@@ -18,7 +18,7 @@ final readonly class OfferedDays
 
     /** All a sentence may say around the labels and still be only a list. Any other word keeps it. */
     private const LIST_WORDS = [
-        'a', 'and', 'are', 'available', 'can', 'choose', 'could', 'date', 'dates', 'day', 'days', 'for', 'free', 'from', 'have',
+        'a', 'and', 'are', 'available', 'can', 'choose', 'could', 'date', 'dates', 'day', 'days', 'for', 'free', 'have',
         'here', 'i', 'is', 'it', 'like', 'move', 'offer', 'on', 'open', 'option', 'options', 'or', 'pick', 'the', 'there', 'these', 'they',
         'to', 'visit', 'we', 'weekend', 'would', 'you', 'your',
     ];
@@ -40,12 +40,25 @@ final readonly class OfferedDays
                 $options[$date] = $option;
             }
         }
-        if ($options === []) {
+        if ($options === [] || self::hasRange($reply, $options)) {
             return null;
         }
         ksort($options);
 
         return new self(self::withoutLists($reply, $options), array_values($options));
+    }
+
+    /**
+     * "Friday, December 25 to Thursday, December 31": the days between are offered too, and chips
+     * for the two ends would hide them, so the reply stays as text.
+     *
+     * @param  non-empty-array<string, OfferedOption>  $options
+     */
+    private static function hasRange(string $reply, array $options): bool
+    {
+        $label = implode('|', array_map(fn (OfferedOption $option) => preg_quote(DateLabels::day($option->date), '/'), $options));
+
+        return preg_match("/(?:{$label})\s*(?:to|through|thru|until|till|-|–|—)\s*(?:{$label})/u", $reply) === 1;
     }
 
     /** @param  non-empty-array<string, OfferedOption>  $options */

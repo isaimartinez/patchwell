@@ -78,12 +78,14 @@ it('draws the days the reply offers as buttons, without the sentence that lists 
   expect(other()).toBeEnabled();
 });
 
-it('sends the day once, shows it picked while it waits, then the card and the composer', async () => {
+it('sends the day once, and shows it picked with everything else locked while it waits', async () => {
   const sent = await ask(offer(), 'never');
   await group();
 
   await fireEvent.press(chip());
 
+  // The chip draws the day in pieces, so this is the customer's own message.
+  expect(screen.getByText('Saturday, January 16')).toBeOnTheScreen();
   expect(within(chip()).getByText('Picked')).toBeOnTheScreen();
   expect(chip()).toBeDisabled();
   expect(chip('Monday, January 18')).toBeDisabled();
@@ -166,6 +168,9 @@ it.each([
   expect(chip()).toBeEnabled();
   expect(within(chip()).queryByText('Picked')).toBeNull();
   expect(composer()).toBeNull();
+  // It waits on its chip, not in the composer.
+  await fireEvent.press(other()!);
+  expect(composer()).toHaveProp('value', '');
 
   await fireEvent.press(chip());
   expect(await screen.findByTestId('draft-card')).toBeOnTheScreen();

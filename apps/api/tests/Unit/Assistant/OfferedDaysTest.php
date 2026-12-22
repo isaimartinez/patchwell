@@ -56,7 +56,16 @@ it('names no day when the reply names none that was offered', function (string $
     'nothing offered in this run' => ['Saturday, December 26 is open.', []],
     'in Spanish' => ['Puede ser el sábado 26 de diciembre o el domingo 27 de diciembre.', WEEKEND],
     'a label inside a longer one' => ['Saturday, January 23 is too far away.', ['2027-01-02']],
+    // The days between are open too, and chips for the two ends would hide them.
+    'a range' => ['The open days are from Saturday, December 26 to Saturday, January 2. Which one would you like?', WEEKEND],
+    'a range with a dash' => ['Open days: Saturday, December 26 – Saturday, January 2.', WEEKEND],
 ]);
+
+it('takes a move from the visit’s own day for an offer, not a range', function () {
+    $days = offeredDays('I can move it from Monday, December 28 to Saturday, December 26 or Sunday, December 27.', [...WEEKEND, '2026-12-28'], ['2026-12-28']);
+
+    expect(dayIds($days))->toBe(['pd_2026-12-26', 'pd_2026-12-27']);
+});
 
 it('leaves out the days it is told to', function () {
     $days = offeredDays('You turned down Saturday, December 26. Sunday, December 27 is open.', WEEKEND, ['2026-12-26']);

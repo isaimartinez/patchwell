@@ -76,6 +76,9 @@ final class AnswerMessage
     /** The days the reply offers, never the one the visit has or the one just turned down (#71). */
     private function days(string $text, AssistantRun $run): ?OfferedDays
     {
+        if (! config()->boolean('patchwell.flags.assistant_days')) {
+            return null;
+        }
         $visit = Visit::query()->findOrFail($run->visit->id); // read again: a tool may have changed it
         $turnedDown = $this->conversation->turnedDown($visit)?->proDay->date->toDateString();
 

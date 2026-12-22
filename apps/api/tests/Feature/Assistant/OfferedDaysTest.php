@@ -30,7 +30,7 @@ beforeEach(function () {
     };
 });
 
-it('sends the days the reply offers, each as the pickers draw it, and never the visit’s own day', function () {
+it('sends the days the reply offers, each as the pickers draw it, and not the visit’s own day', function () {
     $response = ($this->send)([$this->list, OFFER]);
 
     expect($response->json('data.reply'))->toBe(OFFER)
