@@ -7,7 +7,7 @@
 
 Patchwell is a demo of a two-sided lawn care marketplace: a customer and a pro share the same visit, and the rules about moving it have to hold for both. The project has three constraints:
 
-- It is built in a stack that is new to its owner (PHP and Laravel) with AI agents writing most of the code, so mistakes have to be caught by tools, not by familiarity.
+- AI agents write most of the code, so mistakes have to be caught by tools, not only by reading.
 - A minimum demo is due on 2026-12-20.
 - The UI has to be checked in a browser as well as on a phone, because that is where the agents can verify it.
 
@@ -28,8 +28,8 @@ scripts/      quality gate and helpers
 | --- | --- | --- |
 | Language | PHP 8.5 | In active support until 2027-12-31 and supported by Laravel 13. The current Pest needs 8.4 or later. PHP 8.3 gets security fixes only |
 | API | Laravel 13 | Current major, bug fixes until Q3 2027 |
-| API tests | Pest 5 | Reads like Jest, which lowers the cost of reviewing PHP |
-| Static analysis | Larastan (PHPStan) level 6, Pint | Finds type errors the reviewer could miss in a new language |
+| API tests | Pest 5 | Reads like Jest, so the tests of both apps look alike |
+| Static analysis | Larastan (PHPStan) level 6, Pint | Finds type errors that a review can miss |
 | Auth | Sanctum bearer tokens | The simplest documented option for a mobile client |
 | Database | SQLite locally, PostgreSQL in CI and production | No setup to run the demo. CI runs the same tests on PostgreSQL because the two lock rows differently |
 | Queue and cache | Laravel's database drivers | No Redis to install. Can be swapped in configuration |
@@ -44,7 +44,7 @@ scripts/      quality gate and helpers
 
 ## Alternatives considered
 
-- **Node API instead of Laravel.** Faster for the owner, and it would remove the point of the project: showing how to ship safely in an unfamiliar stack.
+- **Node API instead of Laravel.** The project sets out to build its API on Laravel.
 - **Two repositories.** Closer to how separate teams work, but every contract change would need two coordinated pull requests.
 - **Two mobile apps, customer and pro.** Real marketplaces do this. It doubles the scaffold and shows nothing new.
 - **Expo SDK 59 with React Native 0.89.** In beta since 2026-12-16. A beta is a poor fit for a three-day deadline.
