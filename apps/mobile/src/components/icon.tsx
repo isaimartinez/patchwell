@@ -1,8 +1,10 @@
 import {
   ArrowUp,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   MessageCircle,
   TriangleAlert,
@@ -21,6 +23,8 @@ const icons = {
   alert: TriangleAlert,
   'chevron-right': ChevronRight,
   'chevron-left': ChevronLeft,
+  'chevron-down': ChevronDown,
+  'chevron-up': ChevronUp,
   message: MessageCircle,
   send: ArrowUp,
 } as const;

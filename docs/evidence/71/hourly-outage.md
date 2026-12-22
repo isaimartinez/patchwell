@@ -30,7 +30,11 @@ The `queue` container gets an [ECS restart policy](https://docs.aws.amazon.com/A
 
 A test on the synthesized template was seen failing before the change ("its exit stops the whole task") and passes after it.
 
+## After the deploy
+
+#83's deploy finished updating the service at 00:38:02 on 2026-12-22. `GET /api/v1/visits` was asked every 5 s from 00:32:15 to 02:00:05, 979 times. Three failed, all between 00:37:10 and 00:37:42, while the deploy replaced the task: 502 and 504. After that none failed, past 01:37, when the next outage was due.
+
 ## Not checked
 
-- The restart itself, on AWS. It can only be seen live: the API must keep answering for more than an hour after this deploy.
+- The restart itself, in AWS's logs. That the API stayed up when the worker was due to exit is what was seen.
 - An exit in the worker's first 60 s still stops the task.

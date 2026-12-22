@@ -13,7 +13,7 @@ import { NoticeList } from '@/components/notice-list';
 import { OfflineBanner } from '@/components/offline-banner';
 import { EmptyCard, LoadFailed, Note } from '@/components/screen-state';
 import { TopBar } from '@/components/top-bar';
-import { VisitRow } from '@/components/visit-row';
+import { AnswerCard, VisitRow } from '@/components/visit-row';
 import { queryClient, useOnline, waitsForSignal } from '@/query';
 import { useSession } from '@/session';
 import { colors, space, type } from '@/theme/tokens';
@@ -50,12 +50,14 @@ const over = (visit: Visit) =>
   visit.status === 'cancelled' ||
   visit.notice?.code === 'date_passed';
 
-/** The side list's groups (#71). Each keeps the API's order, and an empty one is left out. */
+/** The API lets the customer pick one of the pro's dates: the visit waits for them. */
+const needsAnswer = (visit: Visit) => visit.allowed_actions.includes('accept_proposal');
+
+/**
+ * The visits that need no answer, in their groups (#71). Each keeps the API's order, and an empty
+ * one is left out.
+ */
 const groups: { title: string; holds: (visit: Visit) => boolean }[] = [
-  {
-    title: 'Needs your answer',
-    holds: (visit) => visit.allowed_actions.includes('accept_proposal'),
-  },
   { title: 'Coming up', holds: (visit) => !over(visit) },
   { title: 'Earlier', holds: over },
 ];
@@ -63,9 +65,8 @@ const groups: { title: string; holds: (visit: Visit) => boolean }[] = [
 /** The rows in their groups, and the title over the first row of each. */
 function grouped(rows: Visit[]) {
   const titles = new Map<Visit['id'], string>();
-  const groupOf = (visit: Visit) => groups.findIndex((group) => group.holds(visit));
-  const ordered = groups.flatMap((group, index) => {
-    const own = rows.filter((visit) => groupOf(visit) === index);
+  const ordered = groups.flatMap((group) => {
+    const own = rows.filter(group.holds);
     if (own[0]) titles.set(own[0].id, group.title);
     return own;
   });
@@ -73,8 +74,11 @@ function grouped(rows: Visit[]) {
 }
 
 /**
- * The list of visits. Alone it is the whole screen. With `onOpen` it is the side of a wide web
- * window (#71): grouped, with the `open` visit marked, and a tap opens the visit in the pane.
+ * The list of visits. What needs an answer comes first, then the news, then the other visits (#71).
+ *
+ * Alone it is the whole screen, grouped only while a visit needs an answer. With `onOpen` it is the
+ * side of a wide web window: always grouped, with the `open` visit marked, and a tap opens the visit
+ * in the pane.
  */
 export function VisitList({
   open = null,
@@ -87,9 +91,21 @@ export function VisitList({
   const online = useOnline();
   const visits = useVisits();
   const { rows } = visits;
-  const { ordered, titles } = onOpen
-    ? grouped(rows)
-    : { ordered: rows, titles: new Map<Visit['id'], string>() };
+  const toAnswer = rows.filter(needsAnswer);
+  // With rows loaded, a failed refresh or next page keeps them and says so, over or under them.
+  const refreshFailed = visits.isRefetchError && rows.length > 0;
+  // After a failed refresh, a row can be from before an offer: only one that asks speaks for itself.
+  const upToDate = refreshFailed ? toAnswer : rows;
+  const others = rows.filter((row) => !needsAnswer(row));
+  const { ordered, titles } =
+    onOpen || toAnswer.length > 0
+      ? grouped(others)
+      : { ordered: others, titles: new Map<Visit['id'], string>() };
+  const openRow = (visit: Visit) => {
+    const id = String(visit.id);
+    if (onOpen) onOpen(id);
+    else router.push({ pathname: '/visits/[id]', params: { id } });
+  };
   // The assistant answers about one visit: the first, in the API's order, that the API lets the
   // customer write about and still move (#71), so the tray never opens on a visit past its cutoff.
   // With none that can move, the first the customer can write about (#64). With none, no tray. The
@@ -136,7 +152,31 @@ export function VisitList({
         Your visits
       </Text>
       <OfflineBanner updatedAt={visits.dataUpdatedAt} />
-      <NoticeList />
+      {toAnswer.length > 0 ? (
+        <View style={styles.answers}>
+          <Text style={styles.group} role="heading">
+            Needs your answer
+          </Text>
+          {toAnswer.map((visit) => (
+            <Enter key={visit.id}>
+              {/* Beside the list the pane has the dates, so there the row is enough. */}
+              {visit.proposal && !onOpen ? (
+                <AnswerCard visit={visit} proposal={visit.proposal} onOpen={() => openRow(visit)} />
+              ) : (
+                <VisitRow
+                  visit={visit}
+                  role={role}
+                  current={String(visit.id) === open}
+                  onPress={() => openRow(visit)}
+                />
+              )}
+            </Enter>
+          ))}
+        </View>
+      ) : null}
+      <NoticeList
+        among={visits.isPending ? null : new Set(upToDate.map((row) => String(row.id)))}
+      />
     </View>
   );
 
@@ -159,8 +199,6 @@ export function VisitList({
     body = <EmptyCard {...empty[role]} />;
   }
 
-  // With rows loaded, a failed refresh or next page keeps them and says so, under or over them.
-  const refreshFailed = visits.isRefetchError && rows.length > 0;
   const moreFailed = visits.isFetchNextPageError;
 
   return (
@@ -188,7 +226,7 @@ export function VisitList({
         renderItem={({ item }) => (
           <Enter>
             {titles.has(item.id) ? (
-              <Text style={styles.group} role="heading">
+              <Text style={[styles.group, styles.groupOver]} role="heading">
                 {titles.get(item.id)}
               </Text>
             ) : null}
@@ -196,11 +234,7 @@ export function VisitList({
               visit={item}
               role={role}
               current={String(item.id) === open}
-              onPress={() => {
-                const id = String(item.id);
-                if (onOpen) onOpen(id);
-                else router.push({ pathname: '/visits/[id]', params: { id } });
-              }}
+              onPress={() => openRow(item)}
             />
           </Enter>
         )}
@@ -242,8 +276,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   header: { gap: space.lg },
+  answers: { gap: space.sm },
   // Floats over the rows, inside the screen's safe area, as the chat's composer does.
   tray: { position: 'absolute', left: space.lg, right: space.lg, bottom: space.md },
   title: { ...type.title, color: colors.text },
-  group: { ...type.label, color: colors.textMuted, paddingBottom: space.sm },
+  group: { ...type.label, color: colors.textMuted },
+  groupOver: { paddingBottom: space.sm },
 });
