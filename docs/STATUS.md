@@ -69,7 +69,9 @@ Every session starts by reading this file and `CLAUDE.md`.
 
   On the phone's list, a visit that needs an answer was under its old notices. #84 puts it first, with its button (`docs/evidence/71/answer-first.md`).
 
-  Between two devices a change showed only after a refresh. The pull request that adds this line asks again every 10 seconds for what is in view (`docs/evidence/71/polling.md`).
+  Between two devices a change showed only after a refresh. #87 asks again every 10 seconds for what is in view (`docs/evidence/71/polling.md`). #84 and #87 were checked live on `2920531`.
+
+  A merge waited for the whole deploy of the one before it. The pull request that adds this line lets a newer merge cancel an older one until it starts to change AWS (`docs/deploy.md`). Two merges in a row on `main` are unverified.
 
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. No GIF of `/both` in the README. The owner has not read the replies of the last eval run.
 

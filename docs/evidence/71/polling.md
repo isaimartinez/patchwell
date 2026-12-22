@@ -27,6 +27,19 @@ Local API and web app, Patchwell, 2026-12-22 UTC. Dana in Chrome, Morgan in the 
 
 Morgan's browser was not in front on the machine, so its page was told that it was visible (`document.visibilityState`). Chrome really was in front in the second round, and asked every 10.0 seconds. Before that round, its tab went 54 seconds without asking. Chrome counts a covered window as hidden, which would explain it, but this was not confirmed.
 
+## On the live demo
+
+Checked on 2026-12-22 from 02:41 to 02:43 UTC, on `2920531` (#84 and #87), with one offer and its answer on Patchwell:
+
+| What | Result |
+| --- | --- |
+| `/both` at 1440 x 860, both brands, nothing scrolled | The visit to answer is first, and its button is clear of the assistant's tray |
+| Dana offers dates in Chrome, and Morgan's list in the other browser asks for an answer | 2.4 s |
+| Morgan picks a date, and Dana's visit in Chrome says so | 7.9 s |
+| Dana's reads in Chrome | None failed |
+
+Morgan's page was told that it was visible, as in the local check.
+
 ## Review
 
 One separate reviewer. Four findings were reproduced with a failing test and fixed:
