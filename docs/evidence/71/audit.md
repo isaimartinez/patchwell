@@ -1,4 +1,4 @@
-An audit of the demo as a design and product lead would review it, and a ranked list of changes in three areas: assets, UI and the in-app assistant. The demo is shown on Tuesday 2026-12-22, and every merge to `main` deploys the live demo, so the list separates what is small and safe enough for tonight from what should wait until after the call.
+An audit of the demo as a design and product lead would review it, and a ranked list of changes in three areas: assets, UI and the in-app assistant. Every merge to `main` deploys the live demo, so the list separates what is small and safe enough for tonight from what should wait.
 
 ## How it was checked
 
@@ -31,7 +31,7 @@ An audit of the demo as a design and product lead would review it, and a ranked 
 6. **The pro's list is the customer's list with another name.** There is no summary of the week and no sign of what changed. Riley's three seeded visits on Wednesday, December 30 show as three identical rows. Kai, with nothing coming up, sees one past visit and two thirds of a blank screen, with no "nothing coming up" line. (`12-pro-list-375.png`, `15-kai-no-upcoming-375.png`)
 7. **The proposal screen stacks seven things.** Two of them are disabled grey slabs ("Pick a date first", "Change the date") and a line explains the second. The picked chip uses a text mark (✓). The design groups "Write to the assistant" and "Ask for a person" in one glass links group with icons; the app has a bordered button and a separate row. (`04-proposal-375.png`, `06-proposal-actions-375.png`)
 8. **The customer's date picker is a wall of chips.** Ten or more identical chips, with no grouping by week and no sign of which days fall in the window. (`25-reschedule-1440.png`)
-9. **At 1440 px the app is a narrow column between empty margins.** The wash is faint and the column's edge is hard. On a laptop in a call this is how the app will be seen. (`20-picker-1440.png`, `24-visit-1440.png`, `26-chat-first-1440.png`)
+9. **At 1440 px the app is a narrow column between empty margins.** The wash is faint and the column's edge is hard. On a laptop this is how the app will be seen. (`20-picker-1440.png`, `24-visit-1440.png`, `26-chat-first-1440.png`)
 
 ### The assistant's chat
 
@@ -54,24 +54,24 @@ WOW gain is for someone watching the demo. Effort: S is a few hours, M is a day,
 | 1 | The tray asks about the first visit whose actions include both `message_assistant` and `change_date`, else the first with `message_assistant` as today. The app reads the API's actions and adds no rule. Changes #64 criterion 3. | 1 | High: the demo's first tap stops being a dead end | S | Low: one line of selection plus a test | No | **Tonight** |
 | 2 | The tray blurs again: `Enter` leaves no transform once it has arrived, or the tray is not wrapped in it. Check the chat composer the same way. | 2 | Medium-high: the first screen stops looking broken | S | Low | No | **Tonight** |
 | 3 | The confirmed moment as designed: a small WAS tile and a large NOW tile with mono labels and big day numbers (`tileOf`, as the list's date tile already does), and the stitch at its specified dashes, thickness and end dots. One component, `MovedStitch`, so the visit screen, the chat and the pro's visit all get it. Reduced motion keeps its fade. | 4 | High: the signature moment of the product | S-M | Low-medium: one shared component, with tests | No | **Tonight** |
-| 4 | The assistant knows what happened to its drafts: the history sent to the model says when the customer turned a draft down or confirmed it, plus a new eval conversation for a message after "Not this", run on the real model (about $0.04). | 3 | High for trust: removes a false statement | M | Medium: it changes the model's input on the live demo | Yes | After the call. Until then, do not show "Not this" followed by a new request live |
-| 5 | Tappable dates in replies: the reply lists the days the run showed the model (label and id), and the app shows them as chips that send that day as the customer's message. | 12 | High: the agent feels like a product, not a chat box | M | Medium | Yes | After the call |
-| 6 | A first chat moment built from the visit: its date tile, and Dana's next open days as chips from the move-options call the picker already makes, in place of the two fixed suggestions. | 10 | Medium-high | M | Low-medium | No | After the call |
-| 7 | An honest working step: the API streams its steps (`get_visit`, `list_move_options`) so the app can say "Checking Dana's open days…" only when it is true. | 11 | Medium-high | L | Medium | Yes | After the call |
-| 8 | The customer's list: the visit that needs an answer lifted to the top as the asking card (`cardAsk`), Upcoming and Past headings, past rows quieter, the cancelled tag with an icon. | 5 | Medium | M | Low | No (shorter past labels would be an API change) | After the call |
-| 9 | A pro summary at the top of the pro's list ("This week: 5 visits"), and a "Nothing coming up" line for a pro with no upcoming visits. | 6 | Medium | S-M | Low | No | After the call |
-| 10 | App icon, splash and web favicon from each brand's patch, in the brand folder, checked by the schema and the brand scan. | 14 | Medium (the browser tab and the phone's home screen) | M | Low-medium: build config, native unverified | No | After the call |
-| 11 | Flat SVG illustrations for empty and confirmed states, drawn from tokens so both brands work. | 15 | Medium | M-L | Low, but needs a design review | No | After the call |
-| 12 | Wide web: frame the column (rounded edges and a shadow over the wash) so 1440 px reads as a designed view. | 9 | Medium | S | Low | No | After the call |
-| 13 | The proposal screen as `screens.html`: no disabled slabs, one links group with icons, the picked check as an icon. | 7 | Low-medium | S-M | Low | No | After the call |
-| 14 | The customer's picker grouped by week, with the window's days marked. | 8 | Low-medium | M | Low | No | After the call |
-| 15 | The seed: Riley's three visits on one day read as a bug on Dana's list. | 6 | Low | S | Low, but the metric's seeded history reads them | Seed only | After the call |
+| 4 | The assistant knows what happened to its drafts: the history sent to the model says when the customer turned a draft down or confirmed it, plus a new eval conversation for a message after "Not this", run on the real model (about $0.04). | 3 | High for trust: removes a false statement | M | Medium: it changes the model's input on the live demo | Yes | Later. Until then, do not show "Not this" followed by a new request live |
+| 5 | Tappable dates in replies: the reply lists the days the run showed the model (label and id), and the app shows them as chips that send that day as the customer's message. | 12 | High: the agent feels like a product, not a chat box | M | Medium | Yes | Later |
+| 6 | A first chat moment built from the visit: its date tile, and Dana's next open days as chips from the move-options call the picker already makes, in place of the two fixed suggestions. | 10 | Medium-high | M | Low-medium | No | Later |
+| 7 | An honest working step: the API streams its steps (`get_visit`, `list_move_options`) so the app can say "Checking Dana's open days…" only when it is true. | 11 | Medium-high | L | Medium | Yes | Later |
+| 8 | The customer's list: the visit that needs an answer lifted to the top as the asking card (`cardAsk`), Upcoming and Past headings, past rows quieter, the cancelled tag with an icon. | 5 | Medium | M | Low | No (shorter past labels would be an API change) | Later |
+| 9 | A pro summary at the top of the pro's list ("This week: 5 visits"), and a "Nothing coming up" line for a pro with no upcoming visits. | 6 | Medium | S-M | Low | No | Later |
+| 10 | App icon, splash and web favicon from each brand's patch, in the brand folder, checked by the schema and the brand scan. | 14 | Medium (the browser tab and the phone's home screen) | M | Low-medium: build config, native unverified | No | Later |
+| 11 | Flat SVG illustrations for empty and confirmed states, drawn from tokens so both brands work. | 15 | Medium | M-L | Low, but needs a design review | No | Later |
+| 12 | Wide web: frame the column (rounded edges and a shadow over the wash) so 1440 px reads as a designed view. | 9 | Medium | S | Low | No | Later |
+| 13 | The proposal screen as `screens.html`: no disabled slabs, one links group with icons, the picked check as an icon. | 7 | Low-medium | S-M | Low | No | Later |
+| 14 | The customer's picker grouped by week, with the window's days marked. | 8 | Low-medium | M | Low | No | Later |
+| 15 | The seed: Riley's three visits on one day read as a bug on Dana's list. | 6 | Low | S | Low, but the metric's seeded history reads them | Seed only | Later |
 
 ## Recommendation
 
 Tonight: 1, 2 and 3, each its own pull request, mobile only, no API change, each under 400 lines and verified on both brands at 375 and 1440 px. 1 and 2 fix what a viewer would see in the first minute. 3 is the only pure polish item, and it builds what `screens.html` already approved.
 
-If time is short, ship 1 and 2 and leave 3. An earlier review today warned that more visual polish is a weaker signal than outcomes, and that the biggest risk is breaking the live demo the night before. Finding 3 is the one outcome-level issue, but its fix changes the model's input and needs a real eval run, so it waits. For the call, the safer path is to not show "Not this" followed by a new request.
+If time is short, ship 1 and 2 and leave 3. An earlier review today warned that more visual polish matters less than outcomes, and that the biggest risk is breaking the live demo. Finding 3 is the one outcome-level issue, but its fix changes the model's input and needs a real eval run, so it waits. Until then, the safer path is to not show "Not this" followed by a new request.
 
 ## Not verified
 
