@@ -47,6 +47,7 @@ final class Problem
             'code' => $code,
         ] + $extra;
 
-        return new JsonResponse($body, $status, ['Content-Type' => 'application/problem+json'] + $headers);
+        // The name of a field comes from the request, so it may not be UTF-8 (#104).
+        return new JsonResponse($body, $status, ['Content-Type' => 'application/problem+json'] + $headers, JSON_INVALID_UTF8_SUBSTITUTE);
     }
 }

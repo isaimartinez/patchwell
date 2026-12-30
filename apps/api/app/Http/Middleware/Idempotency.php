@@ -41,7 +41,8 @@ final class Idempotency
 
         /** @var User $user */
         $user = $request->user();
-        $fingerprint = hash('sha256', $request->method().' '.$request->path()."\n".json_encode(Arr::sortRecursive($request->all())));
+        // Without the flag, every body that is not UTF-8 would have the same fingerprint (#104).
+        $fingerprint = hash('sha256', $request->method().' '.$request->path()."\n".json_encode(Arr::sortRecursive($request->all()), JSON_INVALID_UTF8_SUBSTITUTE));
 
         try {
             return DB::transaction(function () use ($request, $next, $user, $key, $fingerprint) {

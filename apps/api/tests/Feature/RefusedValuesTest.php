@@ -3,6 +3,7 @@
 use App\Assistant\SchedulingAssistant;
 use App\Models\AssistantMessage;
 use App\Models\User;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Routing\Route as ApiRoute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -80,6 +81,18 @@ it('still reads the tokens it made, and answers 401 for the others', function ()
         ->and($answer("9223372036854775807|{$secret}"))->toBe(401);
 });
 
+it('never reads a sign-in cookie: the token is the only way in', function (string $id) {
+    $guard = auth()->guard('web');
+    assert($guard instanceof SessionGuard);
+    $cookie = [$guard->getRecallerName() => "{$id}|x|y"];
+
+    $this->call('GET', '/api/v1/visits', cookies: $cookie)->assertUnauthorized();
+
+    auth()->forgetGuards();
+    $token = $this->scene->customer->createToken('app')->plainTextToken;
+    $this->call('GET', '/api/v1/visits', cookies: $cookie, server: ['HTTP_AUTHORIZATION' => "Bearer {$token}"])->assertOk();
+})->with(['not a number' => 'abc', 'over bigint' => '9223372036854775808']);
+
 it('answers 422 for a move with text that is not UTF-8', function (string $role, string $field, string $text) {
     Sanctum::actingAs($role === 'pro' ? $this->scene->pro : $this->scene->customer);
 
@@ -108,6 +121,31 @@ it('answers 422 for a proposal with text that is not UTF-8', function (string $f
     'a day' => ['option_ids', 'option_ids.0', ["pd_\xFF"]],
     'the note' => ['note', 'note', "Storm\xFF"],
 ]);
+
+it('answers 422 for a proposal whose list has a key that is not UTF-8', function () {
+    Sanctum::actingAs($this->scene->pro);
+
+    $this->post("{$this->visit}/proposals", ['option_ids' => ["\xFF" => 'x'], 'reason' => 'weather'], ($this->key)())
+        ->assertUnprocessable()
+        ->assertJson(['code' => 'validation_failed']);
+});
+
+it('tells two bodies apart when both hold bytes that are not UTF-8', function () {
+    Sanctum::actingAs($this->scene->customer);
+    $key = ($this->key)();
+
+    // A customer's note is ignored, so it is not validated.
+    $this->post("{$this->visit}/move", ['option_id' => ($this->day)('2026-12-26'), 'note' => "\xFF"], $key)->assertOk();
+    $this->post("{$this->visit}/move", ['option_id' => ($this->day)('2026-12-28'), 'note' => "\xFF"], $key)
+        ->assertUnprocessable()
+        ->assertJson(['code' => 'idempotency_key_reused']);
+});
+
+it('answers 422 for a sign-in with a list where a text goes', function (string $field) {
+    $this->postJson('/api/v1/auth/token', [$field => ['x']] + ['email' => 'morgan@patchwell.test', 'brand' => 'patchwell'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field);
+})->with(['email', 'brand']);
 
 it('answers 422 for a message that is not UTF-8', function () {
     AssistantScene::enable($this->scene->customer);
