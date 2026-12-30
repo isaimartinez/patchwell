@@ -35,7 +35,7 @@ final class Idempotency
     {
         $key = $request->header('Idempotency-Key');
 
-        if (! is_string($key) || $key === '' || strlen($key) > 255) {
+        if (! is_string($key) || $key === '' || strlen($key) > 255 || ! mb_check_encoding($key, 'UTF-8')) {
             return Problem::response(400, 'idempotency_key_required');
         }
 

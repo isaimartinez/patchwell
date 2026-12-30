@@ -23,7 +23,7 @@ final class SendAssistantMessageRequest extends FormRequest
     {
         // The global middleware trims strings and turns an empty one into null.
         return [
-            'body' => ['required', 'string', 'max:'.config()->integer('patchwell.assistant.message_length')],
+            'body' => ['required', 'string', 'encoding:UTF-8', 'max:'.config()->integer('patchwell.assistant.message_length')],
         ];
     }
 

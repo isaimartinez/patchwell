@@ -32,8 +32,10 @@ final readonly class VisitCursor
 
         if (! is_array($data)
             || ! in_array($data['p'] ?? null, [self::UPCOMING, self::REST], true)
-            || ! is_string($data['d'] ?? null) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['d']) !== 1
-            || ! is_string($data['i'] ?? null) || preg_match('/^[0-9a-z]{26}$/i', $data['i']) !== 1) {
+            || ! is_string($data['d'] ?? null) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $data['d'], $date) !== 1
+            // PostgreSQL fails on a date that is not on the calendar (#104).
+            || ! checkdate((int) $date[2], (int) $date[3], (int) $date[1])
+            || ! is_string($data['i'] ?? null) || preg_match('/^[0-9a-z]{26}$/iD', $data['i']) !== 1) {
             return null;
         }
 

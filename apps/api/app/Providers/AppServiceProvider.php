@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\PersonalAccessToken;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -31,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Adding days to a date returns a new date and never changes the original.
         Date::use(CarbonImmutable::class);
+
+        Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
 
         // Section 11. Limits are read on each request, so tests can lower them.
         foreach (['reads', 'changes'] as $kind) {
