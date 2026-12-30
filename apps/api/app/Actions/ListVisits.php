@@ -29,8 +29,10 @@ final class ListVisits
     {
         $size = config()->integer('patchwell.page_size');
         $column = $user->isPro() ? 'pro_id' : 'customer_id';
-        $this->expireLate($column, $user);
-        $upcoming = $this->upcoming($column, $user);
+        // One instant for the whole list: midnight can pass while it is answered (#105).
+        $now = CarbonImmutable::now();
+        $this->expireLate($column, $user, $now);
+        $upcoming = $this->upcoming($column, $user, $now);
 
         $visits = [];
         if ($after === null || $after->part === VisitCursor::UPCOMING) {
@@ -56,7 +58,7 @@ final class ListVisits
      * late proposals is expired first, each in a transaction of its own, so a released pro's
      * visit leaves the list. A failure is reported and the list still answers.
      */
-    private function expireLate(string $column, User $user): void
+    private function expireLate(string $column, User $user, CarbonImmutable $now): void
     {
         if (! config()->boolean('patchwell.flags.proposal_expiry')) {
             return;
@@ -64,7 +66,7 @@ final class ListVisits
 
         $late = RescheduleProposal::query()
             ->whereIn('visit_id', Visit::query()->where($column, $user->id)->select('id'))
-            ->lateAt(CarbonImmutable::now())
+            ->lateAt($now)
             ->lazyById();
 
         foreach ($late as $proposal) {
@@ -77,26 +79,34 @@ final class ListVisits
     }
 
     /**
-     * Upcoming, in portable SQL: for each zone of this user's properties, the visits at a
-     * property in that zone dated today or later there.
+     * Upcoming, in portable SQL. A date from `$everywhere` on is today or later in every zone, and
+     * one before `$earliest` is over in all of them, so only the visits dated in between need
+     * their property's zone (#105).
      *
      * @return callable(Builder<Visit>): void
      */
-    private function upcoming(string $column, User $user): callable
+    private function upcoming(string $column, User $user, CarbonImmutable $now): callable
     {
-        $zones = Property::query()
-            ->whereIn('id', Visit::query()->where($column, $user->id)->select('property_id'))
-            ->distinct()
-            ->pluck('timezone');
+        $earliest = $now->setTimezone('-12:00')->toDateString();
+        $everywhere = $now->setTimezone('+14:00')->toDateString();
+        $near = Property::query()
+            ->whereIn('id', Visit::query()
+                ->where($column, $user->id)
+                ->where('scheduled_date', '>=', $earliest)
+                ->where('scheduled_date', '<', $everywhere)
+                ->select('property_id'))
+            ->pluck('timezone', 'id')
+            ->groupBy(fn (string $zone) => $zone, preserveKeys: true);
 
-        return function (Builder $query) use ($zones) {
+        return function (Builder $query) use ($near, $earliest, $everywhere, $now) {
             $query->whereIn('status', [VisitStatus::Scheduled, VisitStatus::NeedsPro])
-                ->where(function (Builder $query) use ($zones) {
-                    $query->whereRaw('1 = 0');
-                    foreach ($zones as $zone) {
+                ->where('scheduled_date', '>=', $earliest)
+                ->where(function (Builder $query) use ($near, $everywhere, $now) {
+                    $query->where('scheduled_date', '>=', $everywhere);
+                    foreach ($near as $zone => $properties) {
                         $query->orWhere(fn (Builder $query) => $query
-                            ->whereIn('property_id', Property::query()->where('timezone', $zone)->select('id'))
-                            ->where('scheduled_date', '>=', CarbonImmutable::now($zone)->toDateString()));
+                            ->whereIn('property_id', $properties->keys())
+                            ->where('scheduled_date', '>=', $now->setTimezone($zone)->toDateString()));
                     }
                 });
         };
