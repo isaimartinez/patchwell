@@ -29,6 +29,12 @@ Run on 2026-12-30 on PostgreSQL 17, seeded with `migrate:fresh --seed`. The same
 | 4. `POST /auth/token`, email with a NUL character | 404 `not_found` | the same |
 | 4. `GET /visits/nope` | 404 `not_found` | the same |
 | 6. `GET /visits` with a real token | 200 | 200 |
+| 7. `GET /visits`, no token, cookie `remember_web_<hash>=abc\|x\|y` | 500 `server_error` | 401 `unauthenticated` |
+| 7. The same cookie with a real token | 500 `server_error` | 200 |
+| 7. `POST /visits/ID/proposals`, `option_ids[%FF]=x` | 500 `server_error` | 422 on `option_ids` |
+| 7. `POST /auth/token`, `email[]=x`, and the same with `brand` | 500 `server_error` | 422 on the field |
+
+The calls numbered 7 come from the review ([`review.md`](review.md)).
 
 The pro's day in the script was outside the visit's window, so the old code answered 409 before it read the note. The test uses a day inside the window, and there it was a 500.
 
@@ -38,6 +44,7 @@ The pro's day in the script was outside the visit's window, so the old code answ
 | --- | --- |
 | Token id | `PersonalAccessToken::findToken` (new) |
 | Token secret | Hashed before the query |
+| "Remember me" cookie | Not read any more: `config/sanctum.php` names no cookie guard (new). The API never made one |
 | `cursor`, two lists | `VisitCursor::decode`, `NotificationCursor::decode` |
 | `{visit}`, `{proposal}`, `{draft}` | Laravel's ULID check, before the query |
 | `Idempotency-Key` | `Idempotency`: 1 to 255 bytes, UTF-8 (new) |
@@ -50,4 +57,4 @@ A NUL character does not fail, so it got no code: PDO sends the text up to it, a
 
 ## Suites
 
-On the final code, 818 tests: PostgreSQL 817 passed and 1 skipped (race tests required), SQLite 797 passed and 21 skipped. PHPStan and Pint pass.
+On the final code, 824 tests: PostgreSQL 823 passed and 1 skipped (race tests required), SQLite 803 passed and 21 skipped. PHPStan and Pint pass.

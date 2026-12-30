@@ -33,4 +33,13 @@ Seven passed on PostgreSQL before the fix. They are kept as guards:
 
 The first version of two probes proved nothing: the proposal offered a day inside the window, so it answered 409 before saving the note, and the message had no fake assistant. Both were corrected before the fix. The table is from the corrected run.
 
+After the review, four more tests (6 cases), run before their fixes. 29 of 35 passed on PostgreSQL and 31 on SQLite:
+
+| Test | PostgreSQL | SQLite |
+| --- | --- | --- |
+| a "remember me" cookie with id `abc`, or one over `bigint` | 500, `SQLSTATE[22P02]` and `SQLSTATE[22003]` | 401, so it passed |
+| a proposal whose list has a key that is not UTF-8 | 500, `Malformed UTF-8 characters` | the same |
+| two different bodies with bytes that are not UTF-8, same key | 200, the first answer again | the same |
+| sign-in with a list in `email` or `brand` | 500, `Array to string conversion` | the same |
+
 While fixing: `PersonalAccessToken` was `final` at first, and 412 tests failed because `Sanctum::actingAs` mocks the class.
