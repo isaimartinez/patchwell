@@ -1,0 +1,82 @@
+# The same command again, from a clean copy of c0154e3, 2026-12-30
+# compare
+== query
+1064 of 1064 the same
+605 of 605 the same
+32 of 32 the same
+the same rows
+== persistent
+1064 of 1064 the same
+605 of 605 the same
+32 of 32 the same
+the same rows
+== octane
+1064 of 1064 the same
+605 of 605 the same
+32 of 32 the same
+the same rows
+== the comparison can fail: one changed body and one changed status
+1062 of 1064 the same
+  body: 1, such as list cust page 3
+  status 200 and 201: 1, such as list cust page 1
+# speed
+4 CPUs, round 1 done, 18:43:47
+4 CPUs, round 2 done, 18:45:02
+4 CPUs, round 3 done, 18:46:17
+4 CPUs, round 4 done, 18:47:32
+4 CPUs, round 5 done, 18:48:47
+# half
+half a CPU, round 1 done, 18:50:13
+half a CPU, round 2 done, 18:51:40
+half a CPU, round 3 done, 18:53:06
+# tables
+
+### 4 CPUs, mixed, 1 at once, 5 rounds
+
+| Option | Requests | Typical ms | Typical, by round | p95 ms | p99 ms | p99, by round | Requests/s | App CPU ms | PostgreSQL CPU ms | Memory MB | Not 200 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| original | 1040 | 24.3 | 24.0 to 25.2 | 32.3 | 36.7 | 33.6 to 38.2 | 42 | 13.7 | 11.3 | 51 | 0 |
+| query | 1251 | 19.3 | 18.5 to 21.6 | 25.9 | 30.4 | 24.6 to 34.4 | 50 | 13.7 | 6.9 | 52 | 0 |
+| persistent | 1973 | 12.1 | 11.9 to 12.3 | 17.3 | 18.5 | 18.1 to 19.1 | 79 | 10.1 | 2.3 | 52 | 0 |
+| octane | 2432 | 9.7 | 9.7 to 9.7 | 14.8 | 16.0 | 15.8 to 16.3 | 97 | 8.1 | 2.1 | 132 | 0 |
+
+### 4 CPUs, mixed, 8 at once, 5 rounds
+
+| Option | Requests | Typical ms | Typical, by round | p95 ms | p99 ms | p99, by round | Requests/s | App CPU ms | PostgreSQL CPU ms | Memory MB | Not 200 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| original | 5977 | 53.9 | 53.6 to 54.4 | 71.7 | 81.9 | 77.6 to 83.6 | 149 | 15.0 | 11.9 | 65 | 0 |
+| query | 8290 | 38.6 | 38.1 to 39.9 | 48.6 | 52.7 | 51.1 to 53.7 | 207 | 14.7 | 7.1 | 65 | 0 |
+| persistent | 13381 | 23.8 | 23.7 to 23.8 | 32.3 | 36.0 | 35.2 to 36.4 | 334 | 10.7 | 2.7 | 66 | 0 |
+| octane | 15391 | 20.6 | 20.3 to 20.8 | 29.3 | 34.4 | 31.9 to 40.7 | 385 | 9.0 | 2.7 | 194 | 0 |
+
+### half a CPU, mixed, 1 at once, 3 rounds
+
+| Option | Requests | Typical ms | Typical, by round | p95 ms | p99 ms | p99, by round | Requests/s | App CPU ms | PostgreSQL CPU ms | Memory MB | Not 200 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| original | 565 | 25.2 | 24.9 to 25.2 | 42.2 | 56.9 | 55.5 to 58.4 | 38 | 13.4 | 11.0 | 47 | 0 |
+| query | 565 | 20.2 | 19.9 to 20.6 | 52.7 | 63.2 | 63.2 to 64.3 | 38 | 13.4 | 6.7 | 48 | 0 |
+| persistent | 708 | 14.2 | 13.8 to 14.7 | 54.4 | 60.6 | 60.2 to 62.1 | 47 | 10.7 | 2.5 | 47 | 0 |
+| octane | 873 | 11.2 | 11.1 to 11.3 | 49.1 | 56.4 | 54.6 to 58.6 | 58 | 8.6 | 2.3 | 104 | 0 |
+
+### half a CPU, mixed, 8 at once, 3 rounds
+
+| Option | Requests | Typical ms | Typical, by round | p95 ms | p99 ms | p99, by round | Requests/s | App CPU ms | PostgreSQL CPU ms | Memory MB | Not 200 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| original | 925 | 270.7 | 269.9 to 272.1 | 302.7 | 329.1 | 313.4 to 377.2 | 31 | 16.2 | 13.4 | 49 | 0 |
+| query | 866 | 288.7 | 288.2 to 289.5 | 309.3 | 374.2 | 370.4 to 376.8 | 29 | 17.2 | 8.6 | 49 | 0 |
+| persistent | 1005 | 216.1 | 215.1 to 217.4 | 296.9 | 309.4 | 305.4 to 313.6 | 33 | 14.8 | 3.7 | 49 | 0 |
+| octane | 1216 | 198.5 | 198.2 to 198.8 | 272.6 | 285.3 | 280.0 to 292.1 | 41 | 12.2 | 3.5 | 112 | 0 |
+
+### Octane against persistent connections, 4 CPUs, 8 at once
+
+| Round | Typical | p99 |
+| --- | --- | --- |
+| 1 | 15% lower | 9% lower |
+| 2 | 13% lower | 5% higher |
+| 3 | 13% lower | 12% higher |
+| 4 | 14% lower | 11% lower |
+| 5 | 13% lower | 9% lower |
+
+At least 20% lower on both, in every round: no.
+
+real	14m38.328s

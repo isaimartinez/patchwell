@@ -23,6 +23,8 @@ The rule was written in [the plan](../plans/106-plan.md) before measuring: Octan
 | 4 | 17% lower | 14% lower |
 | 5 | 15% lower | 12% lower |
 
+The whole measurement ran a second time, from a clean copy, and says the same ([`second-run.txt`](results/second-run.txt)): 23.8 ms for persistent connections and 20.6 ms for Octane, and Octane's p99 was higher in two rounds of five.
+
 Octane is faster. It also takes three times the memory, adds three packages, and keeps the whole application between requests, so any static value that new code leaves behind reaches the next person. Persistent connections are one line in `config/database.php`:
 
 ```php
@@ -116,7 +118,7 @@ Node and Rust answered only this one route, and would be a second service to kee
 
 ## Repeat it
 
-It needs Docker with 8 CPUs, 6 GB free and 15 GB of disk, plus `jq`. It takes about 25 minutes.
+It needs Docker with 8 CPUs, 6 GB free and 15 GB of disk, plus `jq`. It took 15 minutes here, with the base images already downloaded.
 
 ```bash
 scripts/bench/run.sh
