@@ -390,3 +390,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why it was missed:** each move was tested on its own. No test and no rehearsal had the customer move after the pro did.
 - **How it was caught:** the project owner asked the live assistant for the original date.
 - **What changed:** the visit keeps the days its pro said they cannot make, with tests seen failing ([`evidence/71/refused-days.md`](evidence/71/refused-days.md)). Lesson: for each change one side can make, try the other side's next change right after it.
+
+## 2026-12-30: #106, a check that broke its own data
+
+- **What went wrong:** the check for a revoked token first added a character to the token and later took one away. The first change failed, because the column was full, and the second one ran. From then on the check failed for every option, the plain query included. Apart from that, the load generator ended before its output was written, so any result over 64 KB came out cut.
+- **Why it was missed:** the script did not stop at the failed change. The short runs were under 64 KB.
+- **How it was caught:** the plain query keeps nothing between requests, so a failure there had to be the check. The cut result did not parse.
+- **What changed:** the check reverses the token, which undoes itself, and the load generator ends after writing. Lesson: run each check on the version that cannot have the problem, too.
