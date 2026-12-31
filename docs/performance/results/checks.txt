@@ -1,0 +1,141 @@
+# between requests, and two more restarts
+query: requests served by the same application: 1, same connection: no
+query       person                             clean
+query       token                              clean
+query       flag                               clean
+query       settings                           clean
+query       locks                              clean
+query       transaction                        clean
+query       transaction, cut by exception      clean
+query       transaction, cut by exit           clean
+query       transaction, cut by memory         clean
+query       transaction, cut by time           clean
+query       settings, after all that           clean
+query       clock                              clean
+query       person, leaked on purpose          clean
+query       token, leaked on purpose           clean
+query       flag, leaked on purpose            clean
+query       clock, leaked on purpose           clean
+query       transaction, leaked on purpose     clean
+query       settings, leaked on purpose        clean
+query       locks, leaked on purpose           clean
+persistent: requests served by the same application: 1, same connection: yes
+persistent  person                             clean
+persistent  token                              clean
+persistent  flag                               clean
+persistent  settings                           clean
+persistent  locks                              clean
+persistent  transaction                        clean
+persistent  transaction, cut by exception      clean
+persistent  transaction, cut by exit           clean
+persistent  transaction, cut by memory         clean
+persistent  transaction, cut by time           clean
+persistent  settings, after all that           clean
+persistent  clock                              clean
+persistent  person, leaked on purpose          clean
+persistent  token, leaked on purpose           clean
+persistent  flag, leaked on purpose            clean
+persistent  clock, leaked on purpose           clean
+persistent  transaction, leaked on purpose     clean
+persistent  settings, leaked on purpose        left
+persistent  locks, leaked on purpose           left
+octane: requests served by the same application: 3, same connection: yes
+octane      person                             clean
+octane      token                              clean
+octane      flag                               clean
+octane      settings                           clean
+octane      locks                              clean
+octane      transaction                        clean
+octane      transaction, cut by exception      clean
+octane      transaction, cut by exit           clean
+octane      transaction, cut by memory         clean
+octane      transaction, cut by time           clean
+octane      settings, after all that           clean
+octane      clock                              clean
+octane      person, leaked on purpose          left
+octane      token, leaked on purpose           left
+octane      flag, leaked on purpose            left
+octane      clock, leaked on purpose           left
+octane      transaction, leaked on purpose     left
+octane      settings, leaked on purpose        left
+octane      locks, leaked on purpose           left
+every check did what it should
+query: PostgreSQL restarted under load
+  2432 answers, 69 failed (69 x 500)
+  it took 0.436 s. After it ended, 0 failed, the last one 0 ms later
+persistent: PostgreSQL restarted under load
+  4451 answers, 39 failed (39 x 500)
+  it took 0.331 s. After it ended, 0 failed, the last one 0 ms later
+octane: PostgreSQL restarted under load
+  4800 answers, 21 failed (21 x 500)
+  it took 0.513 s. After it ended, 4 failed, the last one 113 ms later
+every check did what it should
+query: PostgreSQL restarted under load
+  2605 answers, 41 failed (41 x 500)
+  it took 0.344 s. After it ended, 0 failed, the last one 0 ms later
+persistent: PostgreSQL restarted under load
+  4910 answers, 51 failed (51 x 500)
+  it took 0.324 s. After it ended, 0 failed, the last one 0 ms later
+octane: PostgreSQL restarted under load
+  5938 answers, 20 failed (20 x 500)
+  it took 0.31 s. After it ended, 5 failed, the last one 49 ms later
+every check did what it should
+
+# connections
+query: 8 at once: 8 connections, not 200: none
+query: 64 at once: 8 connections, not 200: none
+query: at rest 0, 5 s after the load 0
+persistent: 8 at once: 8 connections, not 200: none
+persistent: 64 at once: 8 connections, not 200: none
+persistent: at rest 0, 5 s after the load 8
+octane: 8 at once: 8 connections, not 200: none
+octane: 64 at once: 8 connections, not 200: none
+octane: at rest 0, 5 s after the load 8
+every check did what it should
+
+# limit, restart, reset, roles, memory
+query: 8 at once with 6 allowed: 1628 answers, not 200: 831 x 500
+query: then 1 at once: 201 answers, not 200: none
+persistent: 8 at once with 6 allowed: 2608 answers, not 200: 1427 x 500
+persistent: then 1 at once: 294 answers, not 200: none
+octane: 8 at once with 6 allowed: 1038 answers, not 200: 268 x 500
+octane: then 1 at once: 204 answers, not 200: none
+every check did what it should
+query: PostgreSQL restarted under load
+  2162 answers, 55 failed (55 x 500)
+  it took 0.561 s. After it ended, 0 failed, the last one 0 ms later
+persistent: PostgreSQL restarted under load
+  4488 answers, 63 failed (63 x 500)
+  it took 0.339 s. After it ended, 0 failed, the last one 0 ms later
+octane: PostgreSQL restarted under load
+  3747 answers, 15 failed (15 x 500)
+  it took 0.325 s. After it ended, 1 failed, the last one 851 ms later
+every check did what it should
+query: the nightly reset under load, exit 0
+  8031 answers, 77 failed (77 x 500)
+  it took 3.57 s. After it ended, 0 failed, the last one 0 ms later
+  then: 20 lists of a person of the new data: 20 200
+persistent: the nightly reset under load, exit 0
+  39653 answers, 161 failed (161 x 500)
+  it took 2.561 s. After it ended, 0 failed, the last one 0 ms later
+  then: 20 lists of a person of the new data: 20 200
+octane: the nightly reset under load, exit 0
+  51886 answers, 13 failed (13 x 500)
+  it took 3.219 s. After it ended, 0 failed, the last one 0 ms later
+  then: 20 lists of a person of the new data: 20 200
+every check did what it should
+query: the scheduler and the queue, most connections in 65 s: 3
+persistent: the scheduler and the queue, most connections in 65 s: 3
+octane: the scheduler and the queue, most connections in 65 s: 3
+every check did what it should
+{"sent":9000,"not200":0}
+query: PHP memory 849 KB after 1,000 requests and 783 KB after 10,000. The container: 48 MB and 49 MB
+query       memory, 9,000 more requests        clean
+{"sent":9000,"not200":0}
+persistent: PHP memory 848 KB after 1,000 requests and 783 KB after 10,000. The container: 47 MB and 49 MB
+persistent  memory, 9,000 more requests        clean
+{"sent":9000,"not200":0}
+octane: PHP memory 15054 KB after 1,000 requests and 13553 KB after 10,000. The container: 101 MB and 103 MB
+octane      memory, 9,000 more requests        clean
+octane      memory, leaked on purpose          left
+every check did what it should
