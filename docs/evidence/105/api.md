@@ -41,6 +41,17 @@ Three rounds, in turn, with the order changed each round. Every answer was a 200
 | 8 at once | 57.1 ms | 41.5 ms | 102.8 ms | 69.6 ms | 12.7 to 7.7 ms |
 | The busiest pros, one at a time | 43.7 ms | 26.3 ms | 49.4 ms | 32.8 ms | 26.1 to 8.7 ms |
 
+### With half a CPU
+
+The live task has half a CPU for three processes, so the web role was also measured with half a CPU. There, with 8 requests at once, this query alone is **slower**. Four runs of each version, in alternating order:
+
+| `GET /visits`, half a CPU, 8 at once | Before, typical | After, typical | App CPU per request |
+| --- | --- | --- | --- |
+| Its time spread over 4 cores | 266 to 272 ms | 290 to 294 ms | 16.1 to 17.6 ms |
+| All on one core (two runs each) | 217 to 219 ms | 215 to 217 ms | 14.1 to 14.2 ms |
+
+One request at a time it was still faster: 25.4 to 19.9 ms. The likely cause is that PHP's two threads wait less for PostgreSQL, so they run together more and get in each other's way. The one-core result fits that. How the live task spreads its half CPU is unverified. With persistent connections on top, the same case took 219 ms (#106).
+
 The live demo has few visits, so no visible change is expected there: unverified.
 
 ## Suites
