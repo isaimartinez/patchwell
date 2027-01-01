@@ -86,11 +86,12 @@ Every session starts by reading this file and `CLAUDE.md`.
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The "Person read" column of the last eval run is empty.
 
 ## Pending
-- Speed of the visit list, from the three plans the owner approved on 2026-12-30, one pull request each, in this order:
+- Speed of the visit list, from the three plans the owner approved on 2026-12-30, one pull request each, in this order (#107 for #104, #109 for #105, and the one of #106 on top of #109). None is merged yet:
   - #104: values that PostgreSQL refuses, such as an impossible date in a cursor or a huge token id, answered 500. They get a 4xx (`docs/plans/104-plan.md`).
   - #105: the list reads zones only for the visits close to today (`docs/evidence/105/`).
   - #106: persistent connections against Octane, measured. The report recommends persistent connections (`docs/performance/visit-list.md`). **Turning them on has no ticket yet**, and the live database's connection limit is unverified.
-- `composer audit` reports 6 advisories in 4 packages on `main`'s lock file, seen on 2026-12-30 (`egulias/email-validator`, `league/commonmark`, `nesbot/carbon`, `nette/utils`). "API checks" runs it, so pull requests that touch the API fail until they are updated. No ticket yet.
+- `composer audit` reports 6 advisories in 4 packages on `main`'s lock file, seen on 2026-12-30 (`egulias/email-validator`, `league/commonmark`, `nesbot/carbon`, `nette/utils`). "API checks" runs it, so pull requests that touch the API fail until they are updated. Pull request #108 updates them and is open, with "API checks" green.
+- `npm audit --omit=dev --audit-level=high` reports 3 high advisories on `main`'s mobile lock file, `domutils` and `node-forge` among them, seen on 2026-12-31. "Mobile checks" runs it and fails on #107 and #108 for that. No ticket yet.
 - Glass follow-ups, still open after #62 and #64:
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
   - `expo-blur`: not installed, so native shows the glass parts as a solid surface with a divider edge.
