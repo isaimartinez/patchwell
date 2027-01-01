@@ -69,6 +69,7 @@
     "resolver": "react-native-reanimated/jest/resolver"
   },
   "overrides": {
+    "css-select": "7.0.0",
     "plist": "5.0.1"
   }
 }
