@@ -398,9 +398,23 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **How it was caught:** by saving the answers to odd requests on PostgreSQL, as a reference for a load test of `GET /visits`.
 - **What changed:** each value is checked before the query, with tests seen failing on PostgreSQL ([`evidence/104/tests-seen-failing.md`](evidence/104/tests-seen-failing.md)). Lesson: for each value a request can carry, send one that its column cannot hold, on PostgreSQL.
 
+## 2026-12-30: #106, a check that broke its own data
+
+- **What went wrong:** the check for a revoked token first added a character to the token and later took one away. The first change failed, because the column was full, and the second one ran. From then on the check failed for every option, the plain query included. Apart from that, the load generator ended before its output was written, so any result over 64 KB came out cut.
+- **Why it was missed:** the script did not stop at the failed change. The short runs were under 64 KB.
+- **How it was caught:** the plain query keeps nothing between requests, so a failure there had to be the check. The cut result did not parse.
+- **What changed:** the check reverses the token, which undoes itself, and the load generator ends after writing. Lesson: run each check on the version that cannot have the problem, too.
+
 ## 2026-12-31: #105, a test that only passed on the laptop
 
 - **What went wrong:** the test that goes through every time zone failed on GitHub. PHP there lists `leapseconds`, which is not a zone. The pull request also said that "API checks" would fail on `composer audit` alone, before its checks had run.
 - **Why it was missed:** the suite ran only with the laptop's PHP, which carries its own list of zones. Ubuntu's PHP reads the system's folder.
 - **How it was caught:** the failed step was read on GitHub before calling the failure expected.
 - **What changed:** the test skips names that are not zones and expects more than 400 zones ([`evidence/105/tests-seen-failing.md`](evidence/105/tests-seen-failing.md)). Lesson: when a check is expected to fail, read which step failed.
+
+## 2027-01-02: #106, a pull request merged into another branch
+
+- **What went wrong:** #110 was opened on top of the branch of #109. Both were merged a minute apart, and #110 still had that branch as its base. GitHub showed it as merged, but the report was not on `main` and #106 stayed open.
+- **Why it was missed:** the base had to be changed by hand between the two merges. Only the text of the pull request and the chat said so, and nothing stopped the merge.
+- **How it was caught:** `git merge-base --is-ancestor` on `main` after the merge, instead of trusting the "merged" label.
+- **What changed:** a second pull request brings the same commits to `main`. Lesson: open a pull request on top of another one as a draft, and mark it ready only once its base is `main`.

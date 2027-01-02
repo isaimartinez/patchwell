@@ -2,8 +2,8 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 4 and 5. Phases 0 to 3 are done: all seven tickets, #12 to #18, are merged and closed. Four more before the demo are merged and closed too: #60 (app fixes), #62 (Glass on wide web), #64 (the assistant up front, and icons) and #71 (the demo's next level). No issue is open. The README is written, the video script is written (#43) and not recorded yet, and the demo is live on AWS, deployed from `main`.
-**Last updated:** 2026-12-21, on `main` at `5b0154e`. Checked with `gh pr list --state all`, `gh issue list --state all`, `gh run list --branch main` and the code on that commit.
+**Current phase:** 4 and 5. Phases 0 to 3 are done: all seven tickets, #12 to #18, are merged and closed. Four more before the demo are merged and closed too: #60 (app fixes), #62 (Glass on wide web), #64 (the assistant up front, and icons) and #71 (the demo's next level). #104, #105 and #106, the speed of the visit list, are done (see Pending for what is left). The README is written, the video script is written (#43) and not recorded yet, and the demo is live on AWS, deployed from `main`.
+**Last updated:** 2027-01-02 for #104 to #106 and the package advisories (#108 and #111, both merged) only. The rest is from 2026-12-21, on `main` at `5b0154e`, checked with `gh pr list --state all`, `gh issue list --state all`, `gh run list --branch main` and the code on that commit.
 **Demo:** live for anyone to open. The minimum demo deadline, Sunday 2026-12-20, was met with #12 and #13 on 2026-12-18.
 
 ## Done
@@ -86,6 +86,10 @@ Every session starts by reading this file and `CLAUDE.md`.
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The "Person read" column of the last eval run is empty.
 
 ## Pending
+- Speed of the visit list, from the three plans the owner approved on 2026-12-30: #107 for #104, #109 for #105, and #110 for #106. #110 was merged into the branch of #105 and not into `main`, so a second pull request brings the report here:
+  - #104: values that PostgreSQL refuses, such as an impossible date in a cursor or a huge token id, answered 500. They get a 4xx since #107, merged on 2027-01-02 (`docs/evidence/104/`). Not checked on the live demo.
+  - #105: the list reads zones only for the visits close to today (`docs/evidence/105/`). Merged on 2027-01-02. In the benchmark with half a CPU and 8 requests at once, this change alone was about 8% slower than before, and with persistent connections it was faster.
+  - #106: persistent connections against Octane, measured. The report recommends persistent connections (`docs/performance/visit-list.md`). **Turning them on has no ticket yet**, and the live database's connection limit is unverified.
 - Glass follow-ups, still open after #62 and #64:
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
   - `expo-blur`: not installed, so native shows the glass parts as a solid surface with a divider edge.
