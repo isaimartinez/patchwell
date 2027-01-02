@@ -411,3 +411,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why it was missed:** the suite ran only with the laptop's PHP, which carries its own list of zones. Ubuntu's PHP reads the system's folder.
 - **How it was caught:** the failed step was read on GitHub before calling the failure expected.
 - **What changed:** the test skips names that are not zones and expects more than 400 zones ([`evidence/105/tests-seen-failing.md`](evidence/105/tests-seen-failing.md)). Lesson: when a check is expected to fail, read which step failed.
+
+## 2027-01-02: #106, a pull request merged into another branch
+
+- **What went wrong:** #110 was opened on top of the branch of #109. Both were merged a minute apart, and #110 still had that branch as its base. GitHub showed it as merged, but the report was not on `main` and #106 stayed open.
+- **Why it was missed:** the base had to be changed by hand between the two merges. Only the text of the pull request and the chat said so, and nothing stopped the merge.
+- **How it was caught:** `git merge-base --is-ancestor` on `main` after the merge, instead of trusting the "merged" label.
+- **What changed:** a second pull request brings the same commits to `main`. Lesson: open a pull request on top of another one as a draft, and mark it ready only once its base is `main`.
