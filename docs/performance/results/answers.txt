@@ -1,0 +1,20 @@
+# compare
+== query
+1064 of 1064 the same
+605 of 605 the same
+32 of 32 the same
+the same rows
+== persistent
+1064 of 1064 the same
+605 of 605 the same
+32 of 32 the same
+the same rows
+== octane
+1064 of 1064 the same
+605 of 605 the same
+32 of 32 the same
+the same rows
+== the comparison can fail: one changed body and one changed status
+1062 of 1064 the same
+  body: 1, such as list cust page 3
+  status 200 and 201: 1, such as list cust page 1
