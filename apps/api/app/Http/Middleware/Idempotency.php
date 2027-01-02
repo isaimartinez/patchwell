@@ -35,13 +35,14 @@ final class Idempotency
     {
         $key = $request->header('Idempotency-Key');
 
-        if (! is_string($key) || $key === '' || strlen($key) > 255) {
+        if (! is_string($key) || $key === '' || strlen($key) > 255 || ! mb_check_encoding($key, 'UTF-8')) {
             return Problem::response(400, 'idempotency_key_required');
         }
 
         /** @var User $user */
         $user = $request->user();
-        $fingerprint = hash('sha256', $request->method().' '.$request->path()."\n".json_encode(Arr::sortRecursive($request->all())));
+        // Without the flag, every body that is not UTF-8 would have the same fingerprint (#104).
+        $fingerprint = hash('sha256', $request->method().' '.$request->path()."\n".json_encode(Arr::sortRecursive($request->all()), JSON_INVALID_UTF8_SUBSTITUTE));
 
         try {
             return DB::transaction(function () use ($request, $next, $user, $key, $fingerprint) {

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\PersonalAccessToken;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         // Adding days to a date returns a new date and never changes the original.
         Date::use(CarbonImmutable::class);
 
+        Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+
         // Section 11. Limits are read on each request, so tests can lower them.
         foreach (['reads', 'changes'] as $kind) {
             RateLimiter::for($kind, fn (Request $request) => Limit::perMinute(config()->integer("patchwell.rate_limits.{$kind}"))
@@ -50,8 +54,13 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Per person and address, so switching between sample people on one machine still works. A
-        // person is a brand and an email (#14).
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(config()->integer('patchwell.rate_limits.login'))
-            ->by($request->string('brand')->trim()->toString().'|'.mb_strtolower($request->string('email')->trim()->toString()).'|'.$request->ip()));
+        // person is a brand and an email (#14). This runs before the validation, so a value can still
+        // be a list (#104).
+        RateLimiter::for('login', function (Request $request) {
+            $text = fn (string $field) => is_string($value = $request->input($field)) ? trim($value) : '';
+
+            return Limit::perMinute(config()->integer('patchwell.rate_limits.login'))
+                ->by($text('brand').'|'.mb_strtolower($text('email')).'|'.$request->ip());
+        });
     }
 }

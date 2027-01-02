@@ -29,12 +29,13 @@ final class MoveVisitRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'option_id' => ['required', 'string'],
+            'option_id' => ['required', 'string', 'encoding:UTF-8'],
             ...($this->byPro() ? [
                 'reason' => ['required', Rule::enum(RescheduleReason::class)],
                 'note' => [
                     'nullable',
                     'string',
+                    'encoding:UTF-8',
                     'max:'.config()->integer('patchwell.proposal.note_length'),
                     // The same answer `move-options` gives the app as `note_required`. The closure
                     // runs before the reason is validated, so a reason that is not a string is

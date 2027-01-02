@@ -30,11 +30,12 @@ final class ProposeDatesRequest extends FormRequest
     {
         return [
             'option_ids' => ['required', 'array', 'list', 'min:1', 'max:'.config()->integer('patchwell.proposal.max_options')],
-            'option_ids.*' => ['required', 'string', 'distinct', 'starts_with:'.ProDay::PREFIX],
+            'option_ids.*' => ['required', 'string', 'encoding:UTF-8', 'distinct', 'starts_with:'.ProDay::PREFIX],
             'reason' => ['required', Rule::enum(RescheduleReason::class)],
             'note' => [
                 'nullable',
                 'string',
+                'encoding:UTF-8',
                 'max:'.config()->integer('patchwell.proposal.note_length'),
                 Rule::requiredIf(fn () => $this->enum('reason', RescheduleReason::class)?->noteRequired() ?? false),
             ],

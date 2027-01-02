@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Sanctum;
 
 // These cover the setup every feature depends on. The routes exist only in the tests.
 
@@ -44,7 +45,7 @@ it('answers the same 404 for a missing record and for one that belongs to someon
         Gate::authorize('see', $user);
     });
     [$me, $other] = User::factory()->count(2)->create();
-    $this->actingAs($me);
+    Sanctum::actingAs($me);
 
     $denied = $this->get("/api/v1/people/{$other->id}")->assertNotFound();
     $missing = $this->get('/api/v1/people/999')->assertNotFound();
