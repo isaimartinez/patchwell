@@ -397,3 +397,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why it was missed:** SQLite, the database of the local tests, accepts nearly all of them. CI runs the tests on both, but no test sent such a value.
 - **How it was caught:** by saving the answers to odd requests on PostgreSQL, as a reference for a load test of `GET /visits`.
 - **What changed:** each value is checked before the query, with tests seen failing on PostgreSQL ([`evidence/104/tests-seen-failing.md`](evidence/104/tests-seen-failing.md)). Lesson: for each value a request can carry, send one that its column cannot hold, on PostgreSQL.
+
+## 2026-12-31: #105, a test that only passed on the laptop
+
+- **What went wrong:** the test that goes through every time zone failed on GitHub. PHP there lists `leapseconds`, which is not a zone. The pull request also said that "API checks" would fail on `composer audit` alone, before its checks had run.
+- **Why it was missed:** the suite ran only with the laptop's PHP, which carries its own list of zones. Ubuntu's PHP reads the system's folder.
+- **How it was caught:** the failed step was read on GitHub before calling the failure expected.
+- **What changed:** the test skips names that are not zones and expects more than 400 zones ([`evidence/105/tests-seen-failing.md`](evidence/105/tests-seen-failing.md)). Lesson: when a check is expected to fail, read which step failed.
