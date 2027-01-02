@@ -397,3 +397,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why it was missed:** the script did not stop at the failed change. The short runs were under 64 KB.
 - **How it was caught:** the plain query keeps nothing between requests, so a failure there had to be the check. The cut result did not parse.
 - **What changed:** the check reverses the token, which undoes itself, and the load generator ends after writing. Lesson: run each check on the version that cannot have the problem, too.
+
+## 2026-12-31: #105, a test that only passed on the laptop
+
+- **What went wrong:** the test that goes through every time zone failed on GitHub. PHP there lists `leapseconds`, which is not a zone. The pull request also said that "API checks" would fail on `composer audit` alone, before its checks had run.
+- **Why it was missed:** the suite ran only with the laptop's PHP, which carries its own list of zones. Ubuntu's PHP reads the system's folder.
+- **How it was caught:** the failed step was read on GitHub before calling the failure expected.
+- **What changed:** the test skips names that are not zones and expects more than 400 zones ([`evidence/105/tests-seen-failing.md`](evidence/105/tests-seen-failing.md)). Lesson: when a check is expected to fail, read which step failed.
