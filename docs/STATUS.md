@@ -2,8 +2,8 @@
 
 Every session starts by reading this file and `CLAUDE.md`.
 
-**Current phase:** 4 and 5. Phases 0 to 3 are done: all seven tickets, #12 to #18, are merged and closed. Four more before the demo are merged and closed too: #60 (app fixes), #62 (Glass on wide web), #64 (the assistant up front, and icons) and #71 (the demo's next level). Three are open since 2026-12-30: #104, #105 and #106 (see Pending). The README is written, the video script is written (#43) and not recorded yet, and the demo is live on AWS, deployed from `main`.
-**Last updated:** 2026-12-30 for #104 to #106 only. The rest is from 2026-12-21, on `main` at `5b0154e`, checked with `gh pr list --state all`, `gh issue list --state all`, `gh run list --branch main` and the code on that commit.
+**Current phase:** 4 and 5. Phases 0 to 3 are done: all seven tickets, #12 to #18, are merged and closed. Four more before the demo are merged and closed too: #60 (app fixes), #62 (Glass on wide web), #64 (the assistant up front, and icons) and #71 (the demo's next level). #104 is merged and closed, and #105 and #106 are open (see Pending). The README is written, the video script is written (#43) and not recorded yet, and the demo is live on AWS, deployed from `main`.
+**Last updated:** 2027-01-02 for #104 to #106 and the package advisories (#108 and #111, both merged) only. The rest is from 2026-12-21, on `main` at `5b0154e`, checked with `gh pr list --state all`, `gh issue list --state all`, `gh run list --branch main` and the code on that commit.
 **Demo:** live for anyone to open. The minimum demo deadline, Sunday 2026-12-20, was met with #12 and #13 on 2026-12-18.
 
 ## Done
@@ -86,12 +86,10 @@ Every session starts by reading this file and `CLAUDE.md`.
   Unverified: native (iOS and Android), reduced motion in the browser (Jest covers it) and a screen reader. The GIF of `/both` in the README is from before #84. The "Person read" column of the last eval run is empty.
 
 ## Pending
-- Speed of the visit list, from the three plans the owner approved on 2026-12-30, one pull request each, in this order (#107 for #104, #109 for #105, and the one of #106 on top of #109). None is merged yet:
-  - #104: values that PostgreSQL refuses, such as an impossible date in a cursor or a huge token id, answered 500. They get a 4xx (`docs/plans/104-plan.md`).
+- Speed of the visit list, from the three plans the owner approved on 2026-12-30, one pull request each, in this order (#107 for #104, #109 for #105, and the one of #106 on top of #109). #107 is merged, the other two are open:
+  - #104: values that PostgreSQL refuses, such as an impossible date in a cursor or a huge token id, answered 500. They get a 4xx since #107, merged on 2027-01-02 (`docs/evidence/104/`). Not checked on the live demo.
   - #105: the list reads zones only for the visits close to today (`docs/evidence/105/`).
   - #106: persistent connections against Octane, measured. The report recommends persistent connections (`docs/performance/visit-list.md`). **Turning them on has no ticket yet**, and the live database's connection limit is unverified.
-- `composer audit` reports 6 advisories in 4 packages on `main`'s lock file, seen on 2026-12-30 (`egulias/email-validator`, `league/commonmark`, `nesbot/carbon`, `nette/utils`). "API checks" runs it, so pull requests that touch the API fail until they are updated. Pull request #108 updates them and is open, with "API checks" green.
-- `npm audit --omit=dev --audit-level=high` reports 3 high advisories on `main`'s mobile lock file, `domutils` and `node-forge` among them, seen on 2026-12-31. "Mobile checks" runs it and fails on #107 and #108 for that. No ticket yet.
 - Glass follow-ups, still open after #62 and #64:
   - Night mode: off (`followDeviceTheme = false`, and `userInterfaceStyle: 'light'` in `app.config.ts`) until every screen reads its colors from `useTheme()`.
   - `expo-blur`: not installed, so native shows the glass parts as a solid surface with a divider edge.

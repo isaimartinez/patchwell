@@ -35,9 +35,12 @@ return [
     | are able to authenticate the request, Sanctum will use the bearer
     | token that's present on an incoming request for authentication.
     |
+    | None here: tokens only. The `web` guard would send the id in a "remember
+    | me" cookie to the database as it came, and PostgreSQL can fail on it (#104).
+    |
     */
 
-    'guard' => ['web'],
+    'guard' => [],
 
     /*
     |--------------------------------------------------------------------------

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use Illuminate\Support\Str;
+
 /**
  * Where a page of notices ends: the time and id of the last one, newest first. The time is a plain
  * `Y-m-d H:i:s` string in UTC, as the column holds it. Opaque to the app, like VisitCursor.
@@ -26,8 +28,10 @@ final readonly class NotificationCursor
         $data = $json === false ? null : json_decode($json, true);
 
         if (! is_array($data)
-            || ! is_string($data['c'] ?? null) || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $data['c']) !== 1
-            || ! is_string($data['i'] ?? null) || preg_match('/^[0-9a-f-]{36}$/i', $data['i']) !== 1) {
+            // PostgreSQL fails on a time or an id that its column cannot hold (#104).
+            || ! is_string($data['c'] ?? null) || preg_match('/^(\d{4})-(\d{2})-(\d{2}) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/D', $data['c'], $time) !== 1
+            || ! checkdate((int) $time[2], (int) $time[3], (int) $time[1])
+            || ! is_string($data['i'] ?? null) || ! Str::isUuid($data['i'])) {
             return null;
         }
 

@@ -391,6 +391,13 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **How it was caught:** the project owner asked the live assistant for the original date.
 - **What changed:** the visit keeps the days its pro said they cannot make, with tests seen failing ([`evidence/71/refused-days.md`](evidence/71/refused-days.md)). Lesson: for each change one side can make, try the other side's next change right after it.
 
+## 2026-12-30: #104, bad values that only PostgreSQL refuses
+
+- **What went wrong:** a cursor with a date that does not exist, a token with a huge id, and text that is not UTF-8 answered 500 on PostgreSQL. The API checked how a value looked and left the rest to the database.
+- **Why it was missed:** SQLite, the database of the local tests, accepts nearly all of them. CI runs the tests on both, but no test sent such a value.
+- **How it was caught:** by saving the answers to odd requests on PostgreSQL, as a reference for a load test of `GET /visits`.
+- **What changed:** each value is checked before the query, with tests seen failing on PostgreSQL ([`evidence/104/tests-seen-failing.md`](evidence/104/tests-seen-failing.md)). Lesson: for each value a request can carry, send one that its column cannot hold, on PostgreSQL.
+
 ## 2026-12-30: #106, a check that broke its own data
 
 - **What went wrong:** the check for a revoked token first added a character to the token and later took one away. The first change failed, because the column was full, and the second one ran. From then on the check failed for every option, the plain query included. Apart from that, the load generator ended before its output was written, so any result over 64 KB came out cut.
