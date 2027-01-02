@@ -144,14 +144,22 @@ it('reads the zones of the visits close to today only', function () {
 
 it('covers every zone there is', function () {
     $outside = [];
+    $read = 0;
     foreach (DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC) as $name) {
+        try {
+            $zone = new DateTimeZone($name);
+        } catch (DateInvalidTimeZoneException) {
+            continue; // Ubuntu's PHP also lists files that are not zones, such as "leapseconds".
+        }
+        $read++;
         foreach (range(0, 23) as $month) {
-            $offset = (new DateTimeImmutable("first day of +{$month} months", new DateTimeZone($name)))->getOffset();
+            $offset = (new DateTimeImmutable("first day of +{$month} months", $zone))->getOffset();
             if ($offset < -12 * 3600 || $offset > 14 * 3600) {
                 $outside[$name] = $offset;
             }
         }
     }
 
-    expect($outside)->toBe([]);
+    expect($outside)->toBe([])
+        ->and($read)->toBeGreaterThan(400);
 });

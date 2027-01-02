@@ -390,3 +390,10 @@ No branch of that name exists on GitHub afterwards. The permission rules and the
 - **Why it was missed:** each move was tested on its own. No test and no rehearsal had the customer move after the pro did.
 - **How it was caught:** the project owner asked the live assistant for the original date.
 - **What changed:** the visit keeps the days its pro said they cannot make, with tests seen failing ([`evidence/71/refused-days.md`](evidence/71/refused-days.md)). Lesson: for each change one side can make, try the other side's next change right after it.
+
+## 2026-12-31: #105, a test that only passed on the laptop
+
+- **What went wrong:** the test that goes through every time zone failed on GitHub. PHP there lists `leapseconds`, which is not a zone. The pull request also said that "API checks" would fail on `composer audit` alone, before its checks had run.
+- **Why it was missed:** the suite ran only with the laptop's PHP, which carries its own list of zones. Ubuntu's PHP reads the system's folder.
+- **How it was caught:** the failed step was read on GitHub before calling the failure expected.
+- **What changed:** the test skips names that are not zones and expects more than 400 zones ([`evidence/105/tests-seen-failing.md`](evidence/105/tests-seen-failing.md)). Lesson: when a check is expected to fail, read which step failed.
